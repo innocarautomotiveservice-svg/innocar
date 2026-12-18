@@ -2630,9 +2630,9 @@ function ocrTotal(r){if(!r||!r.lineas||!r.lineas.length)return null;var L=r.line
  if(suma)return{v:suma,seguro:true};return null}
 var OCR_ESP={};
 window.INNOCAR_OCR=function(id,r){var f=OCR_ESP[id];delete OCR_ESP[id];if(f)f(r)};
-function ocrLeer(img,cb){if(!window.InnocarAndroid||InnocarAndroid.__web||!InnocarAndroid.leerTexto){cb(null);return}var id='o'+Date.now();OCR_ESP[id]=cb;setTimeout(function(){if(OCR_ESP[id]){delete OCR_ESP[id];cb(null)}},20000);try{InnocarAndroid.leerTexto(id,img)}catch(e){delete OCR_ESP[id];cb(null)}}
+function ocrLeer(img,cb){if(!window.InnocarAndroid||!InnocarAndroid.leerTexto){cb(null);return}var id='o'+Date.now();OCR_ESP[id]=cb;setTimeout(function(){if(OCR_ESP[id]){delete OCR_ESP[id];cb(null)}},InnocarAndroid.__web?90000:20000);try{InnocarAndroid.leerTexto(id,img)}catch(e){delete OCR_ESP[id];cb(null)}}
 function fxAutoTotal(f){var img=FX.out;if(!img)return;var c=$('#fx-calc');var i=$('#fx-total');if(!i||i.value)return;
- if(!window.InnocarAndroid||InnocarAndroid.__web||!InnocarAndroid.leerTexto)return;
+ if(!window.InnocarAndroid||!InnocarAndroid.leerTexto)return;
  i.placeholder='Leyendo el total…';i.classList.add('fx-leyendo');
  ocrLeer(img,function(r){var i2=$('#fx-total');if(!i2||FX.edit!==f)return;i2.classList.remove('fx-leyendo');i2.placeholder='$0';
   var t=null;try{t=ocrTotal(r)}catch(e){}
@@ -2668,8 +2668,8 @@ function cotCodigo(t){var m=cotSinAc(t).match(/(?:COD(?:IGO)?\.?|SKU|REF\.?|N[°
   if(k.length<5||k.length>24)continue;if(/^\d{1,2}W-?\d{2}$/.test(k))continue;if(/^\$/.test(k)||/^\d{1,3}([.,]\d{3})+$/.test(k))continue;if(/^\d{1,2}[:\/]\d{2}/.test(k))continue;if(/^[A-HJ-NPR-Z0-9]{17}$/.test(k)&&/[A-Z]/.test(k))continue;
   if(/\d/.test(k)&&/[A-Z]/.test(k)&&/^[A-Z0-9\-\/\.]+$/.test(k)&&(k.match(/\d/g)||[]).length>=2)return k;if(/^\d{6,14}$/.test(k))return k;if(/^\d{3,6}[\-\.]\d{2,6}([\-\.][A-Z0-9]{1,6})?$/.test(k)&&!/^\d{1,3}\.\d{3}$/.test(k))return k}return''}
 function cotProveedor(filas){for(var i=0;i<Math.min(filas.length,12);i++){var T=cotSinAc(filas[i]);var m=T.match(/(ULT\.?\s*VEZ|EN LINEA|HACE \d+\s*MIN|ESCRIBIENDO|ONLINE|LAST SEEN)/);if(!m)continue;
-  var antes=filas[i].slice(0,T.indexOf(m[1])).trim(),k=i-1;while(k>0&&i-k<5&&!/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(filas[k]||''))k--;var c=antes||filas[k]||'';c=c.replace(/(\.\.\.|…).*$/,'').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&'-]/g,' ').replace(/\s+/g,' ').trim();
-  c=c.replace(/\s+\S{1,2}$/,'').trim();if(c.length>=3)return c}return''}
+  var antes=filas[i].slice(0,T.indexOf(m[1])).trim(),k=i-1;while(k>0&&i-k<5&&!/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(filas[k]||''))k--;var lim=function(x){x=String(x||'').replace(/(\.\.\.|…).*$/,'').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&'-]/g,' ').replace(/\s+/g,' ').trim();return x.replace(/\s+\S{1,2}$/,'').replace(/^\S{1,2}\s+/,'').trim()};var c=lim(antes);if(c.length<3)c=lim(filas[k]);
+  if(c.length>=3)return c}return''}
 function cotProvMatch(n){var t=norm(n);if(!t)return'';var l=provLista(),i;for(i=0;i<l.length;i++)if(norm(l[i])===t)return l[i];for(i=0;i<l.length;i++){var x=norm(l[i]);if(x.indexOf(t)===0||t.indexOf(x)===0)return l[i]}return''}
 function cotLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var d=[],i,j;for(i=0;i<=a.length;i++)d[i]=[i];for(j=0;j<=b.length;j++)d[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 function cotPalabras(t){return cotSinAc(t).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(function(w){return w.length>=4})}
@@ -2712,7 +2712,7 @@ function cotParse(r){var filas=cotFilas(r).map(function(t){return String(t).repl
  out.forEach(function(x){x.n=cotBonito(x.n)});
  out.prov=prov;return out}
 function cotMoLista(){return(S.d.items||[]).filter(function(it){return itCat(it)==='mo'}).map(function(it){return{id:itId(it),n:itNom(it)}})}
-function cotAbrir(){if(S.d.doc===RVD)return;var hay=window.InnocarAndroid&&!InnocarAndroid.__web&&InnocarAndroid.leerTexto;
+function cotAbrir(){if(S.d.doc===RVD)return;var hay=window.InnocarAndroid&&InnocarAndroid.leerTexto;
  hoja('Leer cotización del proveedor','<p class="h">Saca un pantallazo de lo que te mandó el proveedor (WhatsApp, correo o web). La app busca los repuestos, sus códigos y precios para '+esc(String(derive().mm||'el auto de esta orden'))+'.</p>'
   +'<div class="cot-or">'+(hay?'<button type="button" class="b" data-a="cot:img">🖼️ Elegir pantallazo o foto</button><button type="button" class="b2" data-a="cot:cam">📷 Sacar foto</button>':'')+'<button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>'
   +(hay?'':'<p class="h">En este equipo copia el texto del mensaje del proveedor y pégalo aquí.</p>')
@@ -2809,6 +2809,15 @@ try{if(S.cfg&&S.cfg.mt==null)S.cfg.mt=.1}catch(e){}
  document.addEventListener('focusin',function(e){if(esCampo(e.target))document.body.classList.add('kb')});
  document.addEventListener('focusout',function(){setTimeout(function(){if(!esCampo(document.activeElement))document.body.classList.remove('kb')},120)});
  if(window.visualViewport){var h0=window.visualViewport.height;window.visualViewport.addEventListener('resize',function(){var h=window.visualViewport.height;if(h>h0)h0=h;if(h>h0-120&&!esCampo(document.activeElement))document.body.classList.remove('kb')})}})();
+/* atajos de teclado (computador e iPad con teclado) */
+document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerCase(),mod=e.ctrlKey||e.metaKey;
+ if(mod&&k==='s'){e.preventDefault();try{flush();save();toast('✓ Guardado')}catch(x){}return}
+ if(mod&&k==='k'){e.preventDefault();try{go('buscar');setTimeout(function(){var i=$('#bi');if(i)i.focus()},120)}catch(x){}return}
+ if(k==='escape'){var h=$('#hoja');if(h&&h.classList.contains('on')){e.preventDefault();cerrarHoja();return}
+  var t=$('#taller');if(t&&t.classList.contains('on')){try{tlCerrar()}catch(x){}return}
+  var f=$('#facs');if(f&&f.classList.contains('on')){try{fxCerrar()}catch(x){}return}
+  var c=$('#caja');if(c&&c.classList.contains('on')){try{cjCerrar()}catch(x){}return}}
+});
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

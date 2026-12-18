@@ -19,6 +19,36 @@
   }
 
   // ---------- Librerías de PDF (se cargan solo cuando se necesitan) ----------
+  // ---------- Lector de texto en fotos (facturas y cotizaciones), en el mismo equipo ----------
+  var ocrW = null;
+  function ocrWorker() {
+    if (ocrW) return ocrW;
+    ocrW = new Promise(function (ok, mal) {
+      if (window.Tesseract) return ok();
+      var s = document.createElement('script'); s.src = 'vendor/ocr/tesseract.min.js'; s.onload = ok; s.onerror = function () { mal(new Error('sin lector')); }; document.head.appendChild(s);
+    }).then(function () {
+      var base = new URL('vendor/ocr/', location.href).href;
+      return window.Tesseract.createWorker('spa', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, cacheMethod: 'write' });
+    });
+    ocrW.catch(function () { ocrW = null; });
+    return ocrW;
+  }
+  function leerTexto(id, img) {
+    var fin = function (r) { try { if (window.INNOCAR_OCR) window.INNOCAR_OCR(id, r); } catch (e) {} };
+    var src = /^data:/.test(img) ? img : 'data:image/jpeg;base64,' + img;
+    var im = new Image();
+    im.onload = function () {
+      ocrWorker().then(function (w) { return w.recognize(im); }).then(function (r) {
+        var d = r && r.data, lineas = [];
+        ((d && d.lines) || []).forEach(function (l) { var t = String(l.text || '').replace(/\s+$/, ''); if (!t.trim()) return; var b = l.bbox; lineas.push({ t: t, x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }); });
+        fin({ lineas: lineas, ancho: im.naturalWidth, alto: im.naturalHeight });
+      }).catch(function () { fin(null); });
+    };
+    im.onerror = function () { fin(null); };
+    im.src = src;
+  }
+  window.INNOCAR_OCR_WEB = leerTexto;
+
   var libs = null;
   function cargarLibs() {
     if (libs) return libs;
@@ -193,6 +223,8 @@
   // ---------- El "puente" que usa la app (mismo nombre que en Android) ----------
   window.InnocarAndroid = { __web: true,
     openExternal: abrir,
+    leerTexto: function (id, img) { leerTexto(id, img); },
+    ocrOk: function () { return true; },
     toast: function (t) { avisar(String(t)); },
     copiar: function (t) { copiar(String(t)); },
     vibrar: function (p) { try { var v = JSON.parse(p); if (navigator.vibrate) navigator.vibrate(v); else if (window.INNOCAR_HAPTIC) window.INNOCAR_HAPTIC(v); } catch (e) {} },

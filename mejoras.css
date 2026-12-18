@@ -89,3 +89,49 @@ nav button.on i::after{content:"";position:absolute;left:50%;top:-4px;transform:
 body.mj-contotal{padding-bottom:140px}
 .mj-acciones>button.b2{grid-column:1/-1}
 .mj-acciones>button.b2[data-a=share],.mj-acciones>button.b2[data-a=cpname]{grid-column:auto}
+
+/* ===== Pantallas grandes: iPad y computador (en celular no cambia nada) ===== */
+@media screen and (min-width:760px){
+  .v{max-width:1100px;padding-left:20px;padding-right:20px}
+  /* ventanas: al centro, como un cuadro, en vez de subir desde abajo */
+  html body #hoja .hpanel{left:50%;right:auto;top:50%;bottom:auto;width:min(640px,92vw);max-height:86vh;border-radius:22px;transform:translate(-50%,-46%) scale(.97);opacity:0;transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .22s;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+  html body #hoja.on .hpanel{transform:translate(-50%,-50%);opacity:1}
+  /* barra del total, avisos y selección: tarjeta flotante a la derecha */
+  .mj-total{left:auto;right:24px;width:380px;bottom:24px}
+  #selbar,#snack{left:auto;right:24px;width:440px}
+  .toast{bottom:24px}
+  /* inicio más ancho */
+  .in-cont{max-width:980px;padding-left:28px;padding-right:28px}
+  .in-crear{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  /* tablero del taller: fases una al lado de la otra */
+  .tl-cont{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;max-width:1400px;margin:0 auto}
+  .tl-cont>*{margin-bottom:0!important}
+  .tl-cont>.tl-nota,.tl-cont>p{grid-column:1/-1}
+  /* listas (órdenes, clientes, inventario): en dos columnas */
+  #v-ordenes .li,#v-cli .li,#v-veh .li,#v-inv .li,#v-prov .li{break-inside:avoid}
+  /* con mouse: que se note dónde se puede tocar */
+  @media (hover:hover){
+    button,.li,[data-a],summary,label[for]{cursor:pointer}
+    .li:hover,.in-fila:hover,.tl-ab:hover{filter:brightness(1.04);box-shadow:0 4px 14px rgba(10,35,80,.12)}
+    nav button:hover{background:rgba(0,55,129,.06)}
+    body.tt nav button:hover{background:rgba(255,198,41,.08)}
+  }
+}
+@media screen and (min-width:1000px){
+  /* menú al costado izquierdo, como en una app de computador */
+  body{padding-left:96px!important;padding-bottom:24px}
+  nav{position:fixed!important;left:0;top:0;bottom:0;right:auto;width:96px;max-width:none!important;margin:0!important;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;padding:14px 8px calc(14px + env(safe-area-inset-bottom));border-top:0!important;border-right:1px solid #b7cbe8;z-index:7;overflow-y:auto}
+  body.tt nav{border-right:1px solid #2b4479!important}
+  nav button{flex:none!important;min-height:74px;border-radius:16px;font-size:12px!important}
+  nav button i{display:block;margin:0 auto 4px}
+  nav button.on{background:rgba(0,55,129,.1)}
+  body.tt nav button.on{background:rgba(255,198,41,.12);color:#ffc629!important}
+  .tl-cont{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* inicio: una columna cómoda y centrada, con botones grandes */
+  .in-cont{max-width:760px}
+  .in-crear{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* órdenes y listas en dos columnas */
+  #v-ordenes.on .card,#v-cli.on .card,#v-inv.on .card,#v-prov.on .card,#v-veh.on .card{columns:2;column-gap:14px}
+  #v-ordenes.on .card>h2,#v-ordenes.on .card>h3,#v-ordenes.on .card>p,#v-ordenes.on .card>input,#v-ordenes.on .card>div:not(.li),
+  #v-cli.on .card>:not(.li),#v-inv.on .card>:not(.li),#v-prov.on .card>:not(.li),#v-veh.on .card>:not(.li){column-span:all}
+}

@@ -234,6 +234,48 @@
   }
   document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('#av-perm'); if (t) { try { window.InnocarAndroid.segundoPlano(); } catch (x) {} } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(tarjetaAvisos, 500); });
-  new MutationObserver(function () { tarjeta(); tarjetaAvisos(); }).observe(document.body, { childList: true, subtree: true });
+  // ---------- Aviso por WhatsApp (CallMeBot, gratis): te llega un WhatsApp cuando el cliente responde ----------
+  function tarjetaWa() {
+    var v = document.getElementById('v-cfg');
+    if (!v || !v.firstChild || v.querySelector('#wa-card')) return;
+    var c = document.createElement('div'); c.className = 'card'; c.id = 'wa-card';
+    var l = cfg.wa || [], fila = function (i) { var x = l[i] || {}; return '<div class="wa-f" style="display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0;padding:10px;border-radius:12px;background:rgba(0,55,129,.06)">'
+      + '<b style="font-size:13px">Persona ' + (i + 1) + (i === 2 ? ' (opcional)' : '') + '</b>'
+      + '<input data-wa="' + i + ':n" placeholder="Nombre (ej.: Matías)" autocomplete="off" value="' + esc(x.n || '') + '">'
+      + '<input data-wa="' + i + ':tel" inputmode="tel" placeholder="Número con +56 (ej.: +56912345678)" autocomplete="off" value="' + esc(x.tel || '') + '">'
+      + '<input data-wa="' + i + ':key" inputmode="numeric" placeholder="Clave que te mandó CallMeBot" autocomplete="off" autocapitalize="off" value="' + esc(x.key || '') + '"></div>'; };
+    c.innerHTML = '<h3>📲 Aviso por WhatsApp</h3><p class="h">Cuando un cliente aprueba o rechaza, les llega un WhatsApp a cada persona de esta lista. Cada uno activa CallMeBot desde <b>su propio WhatsApp</b> y pega aquí la clave que le llega.</p>'
+      + '<button type="button" class="b2" id="wa-como">¿Cómo saco mi clave?</button>' + fila(0) + fila(1) + fila(2)
+      + '<p class="h" id="wa-est" style="margin:6px 0"></p><button type="button" class="b" id="wa-ok">Guardar y mandar mensaje de prueba</button>';
+    var av = v.querySelector('#av-card') || v.querySelector('#dv-card'); if (av) av.after(c); else v.appendChild(c);
+  }
+  function waLista() {
+    var l = [0, 1, 2].map(function (i) { var g = function (k) { var e = document.querySelector('[data-wa="' + i + ':' + k + '"]'); return e ? e.value.trim() : ''; };
+      var tel = g('tel').replace(/[^\d+]/g, ''); if (/^9\d{8}$/.test(tel)) tel = '+56' + tel; else if (/^569\d{8}$/.test(tel)) tel = '+' + tel;
+      return { n: g('n'), tel: tel, key: g('key').replace(/\s/g, '') }; });
+    return l;
+  }
+  document.addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'wa-como') {
+      A.openExternal('https://www.callmebot.com/blog/free-api-whatsapp-messages/');
+    } else if (id === 'wa-ok') {
+      var l = waLista(), est = document.getElementById('wa-est'), usar = l.filter(function (x) { return x.tel && x.key; });
+      cfg.wa = l; grabar(KC, cfg);
+      if (!cfg.url) { A.toast('Primero conecta el script de Google (arriba)'); return; }
+      if (l.some(function (x) { return (x.tel || x.key) && !(x.tel && x.key); })) { if (est) est.textContent = '⚠️ A una persona le falta el número o la clave.'; return; }
+      if (est) est.textContent = 'Guardando y mandando la prueba…';
+      fetch(cfg.url + '?accion=avisowa&prueba=1&clave=' + encodeURIComponent(cfg.clave) + '&lista=' + encodeURIComponent(JSON.stringify(usar)))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok) { if (est) est.textContent = '❌ ' + ((d && d.error) || 'No se pudo guardar'); return; }
+          if (!d.n) { if (est) est.textContent = '✓ Guardado. No hay nadie en la lista: los avisos por WhatsApp quedan apagados.'; return; }
+          var r = d.prueba || [];
+          if (est) est.innerHTML = r.map(function (x) { return (x.ok ? '✅ ' : '❌ ') + esc(x.n) + (x.ok ? ': revisa tu WhatsApp, debería llegarte la prueba.' : ': ' + esc(x.msg === 'falta permiso' ? 'falta dar permiso en el script (ver pasos)' : x.msg || 'no llegó')); }).join('<br>');
+        })
+        .catch(function () { if (est) est.textContent = '❌ Sin conexión con el script. Revisa tu internet.'; });
+    }
+  });
+  new MutationObserver(function () { tarjeta(); tarjetaAvisos(); tarjetaWa(); }).observe(document.body, { childList: true, subtree: true });
   tarjeta();
 })();

@@ -2636,6 +2636,103 @@ function fxAutoTotal(f){var img=FX.out;if(!img)return;var c=$('#fx-calc');var i=
 (function(){var st=document.createElement('style');st.textContent='#fx-total.fx-leyendo{background:linear-gradient(90deg,#e3ebf7,#f3f6fc,#e3ebf7);background-size:200% 100%;animation:fxley 1s linear infinite}@keyframes fxley{to{background-position:-200% 0}}#fx-total.fx-auto{border-color:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18)}.fx-ok{color:#16a34a;font-weight:700}body.tt #fx-total.fx-leyendo{background:linear-gradient(90deg,#1d2c58,#2b4479,#1d2c58);background-size:200% 100%}body.tt .fx-ok{color:#4ade80}';document.head.appendChild(st)})();
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='fx-total')e.target.classList.remove('fx-auto')},true);
 
+/* ===== v3.6: proveedor escrito a mano + leer cotización del proveedor (foto o texto) ===== */
+function provLista(){var m={};S.prov.forEach(function(p){if(p.nombre)m[norm(p.nombre)]=p.nombre});(S.fac||[]).forEach(function(x){if(x.prov&&!m[norm(x.prov)])m[norm(x.prov)]=x.prov});return Object.keys(m).map(function(k){return m[k]}).sort()}
+function provNuevo(n){n=String(n||'').trim();if(!n||S.prov.some(function(p){return norm(p.nombre||'')===norm(n)}))return false;S.prov.push({id:nextId(S.prov),nombre:n,fono:'',marcas:'',cats:'',notas:'Agregado desde la app: completa sus datos'});return true}
+function provCampo(inp){if(!inp||inp.__pc)return;inp.__pc=1;inp.removeAttribute('list');var box=document.createElement('div');box.className='pc-sug';inp.parentNode.insertBefore(box,inp.nextSibling);
+ var pinta=function(){var v=inp.value.trim(),n=norm(v),l=provLista(),ex=l.some(function(x){return norm(x)===n});
+  var m=l.filter(function(x){return!n||norm(x).indexOf(n)>=0}).filter(function(x){return norm(x)!==n}).slice(0,6);
+  box.innerHTML=(document.activeElement===inp?m.map(function(x){return'<button type="button" class="pc-op">'+esc(x)+'</button>'}).join(''):'')+(v&&!ex?'<span class="pc-nuevo">➕ Proveedor nuevo: se agrega a tu lista al guardar</span>':'')};
+ box.addEventListener('pointerdown',function(e){var b=e.target.closest('.pc-op');if(!b)return;e.preventDefault();inp.value=b.textContent;inp.dispatchEvent(new Event('input',{bubbles:true}));vibrar(8);inp.blur();pinta()});
+ inp.addEventListener('input',pinta);inp.addEventListener('focus',pinta);inp.addEventListener('blur',function(){setTimeout(pinta,150)});pinta()}
+new MutationObserver(function(){var i=document.getElementById('fx-prov');if(i&&!i.__pc)provCampo(i)}).observe(document.body,{childList:true,subtree:true});
+
+/* --- lectura de cotizaciones --- */
+var COT={l:[],prov:'',iva:false,inv:true,mo:''};
+function cotNum(s){var v=+String(s).replace(/[.,\s]/g,'');return v}
+function cotFilas(r){if(typeof r==='string')return r.split(/\r?\n/).map(function(t){return t.trim()}).filter(Boolean);
+ var L=(r&&r.lineas||[]).map(function(l){return{t:String(l.t||''),x:l.x||0,y:l.y||0,h:Math.max(8,l.h||20)}}).sort(function(a,b){return(a.y+a.h/2)-(b.y+b.h/2)}),F=[];
+ L.forEach(function(l){var c=l.y+l.h/2,f=F.length?F[F.length-1]:null;if(f&&Math.abs(c-f.c)<Math.min(f.h,l.h)*.6){f.p.push(l);f.c=(f.c+c)/2}else F.push({c:c,h:l.h,p:[l]})});
+ return F.map(function(f){return f.p.sort(function(a,b){return a.x-b.x}).map(function(x){return x.t}).join('  ')})}
+function cotCodigo(t){var m=String(t).toUpperCase().match(/(?:C[OÓ]D(?:IGO)?\.?|SKU|REF\.?|N[°º]?\s*PARTE)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/);if(m)return m[1];
+ var tk=String(t).toUpperCase().split(/[\s,;|()]+/);for(var i=0;i<tk.length;i++){var k=tk[i].replace(/^[\-\.\/]+|[\-\.\/:]+$/g,'');
+  if(k.length<5||k.length>24)continue;if(/^\d{1,2}W-?\d{2}$/.test(k))continue;if(/^\$/.test(k)||/^\d{1,3}([.,]\d{3})+$/.test(k))continue;if(/^\d{1,2}[:\/]\d{2}/.test(k))continue;
+  if(/\d/.test(k)&&/[A-Z]/.test(k)&&/^[A-Z0-9\-\/\.]+$/.test(k)&&(k.match(/\d/g)||[]).length>=2)return k;if(/^\d{6,14}$/.test(k))return k;if(/^\d{3,6}[\-\.]\d{2,6}([\-\.][A-Z0-9]{1,6})?$/.test(k)&&!/^\d{1,3}\.\d{3}$/.test(k))return k}return''}
+function cotParse(r){var filas=cotFilas(r),out=[],pend=null,ruido=/^(SUB\s*TOTAL|TOTAL|NETO|I\.?V\.?A|DESCUENTO|DESPACHO|ENVIO|ENV[IÍ]O|FLETE|VALIDEZ|FORMA DE PAGO|TRANSFER|BANCO|CTA|CUENTA|RUT|FECHA|HORA|COTIZACI[OÓ]N\s*N|ATENTAMENTE|SALUDOS|GRACIAS|HOY|AYER)\b/i;
+ filas.forEach(function(t0){var t=t0.replace(/\s+/g,' ').trim();if(!t)return;var T=t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(ruido.test(T)||/^\d{1,2}:\d{2}(\s*[AP]\.?M\.?)?\s*[✓✔]*$/i.test(t)){pend=null;return}
+  var am=[],re=/\$\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,8})|(?:^|\s)(\d{1,3}(?:[.,]\d{3})+)(?=\s|$|[^\d])/g,m;while((m=re.exec(t))){var v=cotNum(m[1]||m[2]);if(v>=300&&v<=20000000)am.push({v:v,i:m.index,s:m[0]})}
+  var letras=(t.replace(/\$\s*[\d.,]+/g,'').match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/g)||[]).length;
+  if(!am.length){if(letras){pend=pend&&!/[:]$/.test(pend)&&pend.length<50&&!cotCodigo(t)&&!cotCodigo(pend)?pend+' '+t:t}return}
+  var txt=letras?t:(pend||'');if(!txt){return}
+  var q=1,pu=am[am.length-1].v;if(am.length>=2){var a=am[0].v,b=am[am.length-1].v;if(a===b)pu=a;else if(b>a&&b%a===0&&b/a<=50){pu=a;q=b/a}else pu=b}
+  /* con un solo precio, la cantidad queda en 1 y el texto (x2, 2 un) se mantiene en el nombre: el precio es por lo descrito */
+  var cod=cotCodigo(txt)||cotCodigo(t);
+  var n=txt;am.forEach(function(x){n=n.replace(x.s,' ')});if(cod)n=n.replace(new RegExp('(C[OÓ]D(IGO)?\\.?|SKU|REF\\.?)?\\s*[:#]?\\s*'+cod.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&'),'i'),' ');
+  if(q>1)n=n.replace(/\b(CANT(IDAD)?\.?\s*:?\s*\d{1,2}|X\s?\d{1,2}|\d{1,2}\s*(UN|UND|UNID|UNIDADES|PZ|PZS)\.?)\b/ig,' ');n=n.replace(/\b(PRECIO|VALOR|C\/U|UNIT(ARIO)?|NETO|C\/IVA|IVA INCL(UIDO)?\.?)\b/ig,' ').replace(/[$•·*\-–—:|]+/g,' ').replace(/\s+/g,' ').trim();
+  if(n.length<3){pend=null;return}n=n.charAt(0).toUpperCase()+n.slice(1);if(n.length>70)n=n.slice(0,70).trim();
+  var tipo=/\b(ORIGINAL|GENUIN[OA]|OEM|MOPAR|MOTORCRAFT|TOYOTA GENUINE)\b/.test(T)?'Original':'Alternativo';
+  out.push({ok:true,n:n,cod:cod,q:q,pu:pu,t:tipo});pend=null});
+ return out.slice(0,30)}
+function cotMoLista(){return(S.d.items||[]).filter(function(it){return itCat(it)==='mo'}).map(function(it){return{id:itId(it),n:itNom(it)}})}
+function cotAbrir(){if(S.d.doc===RVD)return;var hay=window.InnocarAndroid&&!InnocarAndroid.__web&&InnocarAndroid.leerTexto;
+ hoja('Leer cotización del proveedor','<p class="h">Saca un pantallazo de lo que te mandó el proveedor (WhatsApp, correo o web). La app busca los repuestos, sus códigos y precios para '+esc(String(derive().mm||'el auto de esta orden'))+'.</p>'
+  +'<div class="cot-or">'+(hay?'<button type="button" class="b" data-a="cot:img">🖼️ Elegir pantallazo o foto</button><button type="button" class="b2" data-a="cot:cam">📷 Sacar foto</button>':'')+'<button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>'
+  +(hay?'':'<p class="h">En este equipo copia el texto del mensaje del proveedor y pégalo aquí.</p>')
+  +'<input type="file" id="cot-gal" accept="image/*" hidden><input type="file" id="cot-cam" accept="image/*" capture="environment" hidden>');
+ ['cot-gal','cot-cam'].forEach(function(k){var i=$('#'+k);if(i)i.onchange=function(){var f=i.files&&i.files[0];if(f)cotImagen(f)}})}
+function cotImagen(file){toast('Leyendo la cotización…');var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  ocrLeer(c.toDataURL('image/jpeg',.9),function(res){if(!res){toast('No se pudo leer la imagen. Prueba de nuevo o pega el texto.');return}cotRevisar(cotParse(res))})};im.onerror=function(){toast('No se pudo abrir la imagen')};im.src=r.result};r.readAsDataURL(file)}
+function cotTexto(){hoja('Pegar cotización','<p class="h">Copia el mensaje del proveedor y pégalo aquí. Una línea por repuesto, con su precio.</p><textarea id="cot-ta" rows="9" placeholder="Pastilla freno del. Bosch 0986BB0587 $32.990&#10;Disco freno del. x2 $59.980"></textarea><div class="g2"><button type="button" class="b" data-a="cot:leertxt">Buscar repuestos</button><button type="button" class="b2" data-a="cot:volver">Volver</button></div>');setTimeout(function(){var t=$('#cot-ta');if(t)t.focus()},300)}
+function cotRevisar(l){COT.l=l;if(!l.length){hoja('Leer cotización del proveedor','<p class="h">No encontré repuestos con precio en esa imagen.</p><p class="h">Prueba con un pantallazo más cerca o pega el texto del mensaje.</p><div class="g2"><button type="button" class="b" data-a="cot:volver">Intentar de nuevo</button><button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>');return}
+ var mos=cotMoLista();if(COT.mo&&!mos.some(function(m){return m.id===COT.mo}))COT.mo='';
+ hoja('Repuestos encontrados','<p class="h">Revisa y corrige si algo quedó mal. Desmarca lo que no quieras agregar.</p>'
+  +'<label>Proveedor</label><input id="cot-prov" value="'+esc(COT.prov)+'" placeholder="Ej.: Repuestos Talcahuano" autocomplete="off">'
+  +(mos.length?'<label>¿Para qué mano de obra?</label><select id="cot-mo"><option value="">Sin asignar</option>'+mos.map(function(m){return'<option value="'+esc(m.id)+'"'+(COT.mo===m.id?' selected':'')+'>'+esc(m.n)+'</option>'}).join('')+'</select>':'')
+  +'<div id="cot-l">'+l.map(function(x,i){return'<div class="cot-it'+(x.ok?'':' off')+'" data-i="'+i+'"><label class="cot-ck"><input type="checkbox" data-cf="ok"'+(x.ok?' checked':'')+'></label><div class="cot-cu">'
+   +'<input data-cf="n" value="'+esc(x.n)+'" aria-label="Repuesto">'
+   +'<div class="cot-fi"><input data-cf="cod" value="'+esc(x.cod)+'" placeholder="Código" aria-label="Código"><input data-cf="q" inputmode="numeric" value="'+x.q+'" aria-label="Cantidad"><input data-cf="pu" inputmode="numeric" value="'+money(x.pu)+'" aria-label="Precio"></div>'
+   +'<div class="cot-tp"><button type="button" class="'+(x.t==='Original'?'on':'')+'" data-a="cot:tipo:'+i+':Original">Original</button><button type="button" class="'+(x.t==='Alternativo'?'on':'')+'" data-a="cot:tipo:'+i+':Alternativo">Alternativo</button></div></div></div>'}).join('')+'</div>'
+  +'<label class="cot-op"><input type="checkbox" id="cot-iva"'+(COT.iva?' checked':'')+'> Los precios son <b>+ IVA</b> (les sumo el 19%)</label>'
+  +'<label class="cot-op"><input type="checkbox" id="cot-inv"'+(COT.inv?' checked':'')+'> Guardar en el <b>Inventario</b> con su código y proveedor</label>'
+  +'<div class="g2"><button type="button" class="b" data-a="cot:agregar" id="cot-ok">Agregar</button><button type="button" class="b2" data-a="cot:volver">Otra imagen</button></div>');
+ provCampo($('#cot-prov'));cotCuenta()}
+function cotCuenta(){var n=COT.l.filter(function(x){return x.ok}).length,b=$('#cot-ok');if(b)b.textContent=n?'Agregar '+n+' repuesto'+(n>1?'s':''):'Nada marcado'}
+document.addEventListener('input',function(e){var t=e.target;if(!t||!t.getAttribute)return;var f=t.getAttribute('data-cf');if(f){var r=t.closest('.cot-it');if(!r)return;var x=COT.l[+r.getAttribute('data-i')];if(!x)return;
+  if(f==='ok'){x.ok=t.checked;r.classList.toggle('off',!x.ok);cotCuenta();vibrar(8)}else if(f==='pu'){var v=mNum(t.value);x.pu=v||0;t.value=v?money(v):''}else if(f==='q'){x.q=Math.max(1,parseInt(t.value,10)||1)}else x[f]=t.value;return}
+ if(t.id==='cot-prov')COT.prov=t.value;if(t.id==='cot-iva')COT.iva=t.checked;if(t.id==='cot-inv')COT.inv=t.checked;if(t.id==='cot-mo')COT.mo=t.value},true);
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='cot-mo')COT.mo=t.value;if(t&&(t.id==='cot-iva'||t.id==='cot-inv'))COT[t.id.slice(4)]=t.checked},true);
+function cotAgregar(){var l=COT.l.filter(function(x){return x.ok&&String(x.n).trim()&&x.pu>0});if(!l.length){toast('Marca al menos un repuesto con precio');return}
+ var libre=15-S.d.items.length;if(libre<=0){toast('La orden ya tiene 15 ítems (el máximo)');return}if(l.length>libre){toast('Solo caben '+libre+' ítems más: agrego los primeros');l=l.slice(0,libre)}
+ var prov=String(COT.prov||'').trim(),nuevo=prov?provNuevo(prov):false,cf=S.cfg,D=derive(),auto=String(D.mm||'').trim(),nInv=0;
+ l.forEach(function(x){var costo=Math.round(COT.iva?x.pu*(1+cf.iva):x.pu),it={q:String(x.q),n:String(x.n).trim(),t:x.t,c:String(costo)};
+  if(COT.mo)it.mo=COT.mo;itId(it);
+  if(COT.inv){var cod=String(x.cod||'').trim(),ex=cod?S.inv.filter(function(y){return norm(y.code)===norm(cod)})[0]:null;
+   var venta=Math.round(x.t==='Original'?costo/(1-cf.mo):costo/(1-cf.ma));
+   if(ex){ex.cost=costo;ex.price=venta;if(prov&&String(ex.notes||'').indexOf(prov)<0)ex.notes=(ex.notes?ex.notes+' · ':'')+'Proveedor: '+prov}
+   else if(cod||!S.inv.some(function(y){return norm(y.name)===norm(it.n)})){S.inv.push({id:nextId(S.inv),code:cod,name:it.n,cat:'',tipo:'Producto',brand:'',cost:costo,price:venta,notes:[prov?'Proveedor: '+prov:'',auto?'Para: '+auto:''].filter(Boolean).join(' · '),comp:''});nInv++}}
+  S.d.items.push(it)});
+ try{ordenarItems()}catch(e){}
+ try{regAdd(S.d,'edit','Agregó '+l.length+' repuesto(s) desde cotización'+(prov?' de '+prov:''))}catch(e){}
+ save();flush();cerrarHoja();go('trabajo');vibrar(25);
+ toast(l.length+' repuesto'+(l.length>1?'s':'')+' agregado'+(l.length>1?'s':'')+(nInv?' · '+nInv+' nuevo'+(nInv>1?'s':'')+' en Inventario':'')+(nuevo?' · proveedor nuevo: '+prov:''))}
+var _act36=act;act=function(a,e){if(a.indexOf('cot:')!==0)return _act36.apply(this,arguments);var p=a.split(':'),k=p[1];
+ if(k==='abrir'||k==='volver'){cotAbrir();return}
+ if(k==='img'||k==='cam'){var i=$(k==='img'?'#cot-gal':'#cot-cam');if(i){i.value='';i.click()}return}
+ if(k==='txt'){cotTexto();return}
+ if(k==='leertxt'){var t=$('#cot-ta');cotRevisar(cotParse(t?t.value:''));return}
+ if(k==='tipo'){var x=COT.l[+p[2]];if(!x)return;x.t=p[3];var r=document.querySelector('.cot-it[data-i="'+p[2]+'"]');if(r)Array.prototype.forEach.call(r.querySelectorAll('.cot-tp button'),function(b){b.classList.toggle('on',b.textContent===x.t)});vibrar(8);return}
+ if(k==='agregar'){cotAgregar();return}};
+function cotBoton(){var v=$('#v-trabajo');if(!v||!S.d||S.d.doc===RVD||v.querySelector('[data-a="cot:abrir"]'))return;var b=v.querySelector('[data-a="addi"]');if(!b||!b.parentNode)return;
+ var n=document.createElement('button');n.type='button';n.className='b cot-btn';n.setAttribute('data-a','cot:abrir');n.innerHTML='📸 Leer cotización del proveedor';b.parentNode.insertBefore(n,b.nextSibling)}
+new MutationObserver(function(){if(view==='trabajo')cotBoton()}).observe(document.body,{childList:true,subtree:true});
+(function(){var st=document.createElement('style');st.textContent='.pc-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.pc-sug:empty{display:none}.pc-op{border:1px solid #c9d6ea;background:#eef3fc;color:#003781;border-radius:20px;padding:8px 12px;font-size:14px;min-height:36px}.pc-nuevo{font-size:13px;color:#16a34a;font-weight:600;width:100%}'
+ +'.cot-btn{grid-column:1/-1;width:100%;background:#1d5bb8!important;color:#fff!important}.cot-or{display:grid;gap:8px;margin:10px 0}.cot-or .b,.cot-or .b2{min-height:50px;font-size:16px}#cot-ta{width:100%;font-size:16px;border-radius:12px;padding:10px;border:1px solid #c9d6ea}'
+ +'.cot-it{display:flex;gap:8px;align-items:flex-start;border:1px solid #c9d6ea;background:#f3f6fc;border-radius:14px;padding:10px;margin:8px 0;transition:opacity .2s}.cot-it.off{opacity:.45}.cot-ck input{width:24px;height:24px;margin-top:8px}.cot-cu{flex:1;min-width:0;display:grid;gap:6px}.cot-cu input{width:100%;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #c9d6ea;min-height:40px}'
+ +'.cot-fi{display:grid;grid-template-columns:1.4fr .6fr 1fr;gap:6px}.cot-tp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cot-tp button{min-height:36px;border-radius:10px;border:1px solid #c9d6ea;background:#fff;font-weight:600;color:#003781}.cot-tp button.on{background:#003781;color:#fff;border-color:#003781}'
+ +'.cot-op{display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px}.cot-op input{width:22px;height:22px;flex:none}'
+ +'body.tt .pc-op{background:#22325e;border-color:#2b4479;color:#eef3fc}body.tt .pc-nuevo{color:#4ade80}body.tt .cot-it{background:#1d2c58;border-color:#2b4479}body.tt .cot-cu input,body.tt #cot-ta{background:#101c3d;color:#eef3fc;border-color:#2b4479}body.tt .cot-tp button{background:#101c3d;color:#eef3fc;border-color:#2b4479}body.tt .cot-tp button.on{background:#ffc629;color:#1b1400;border-color:#ffc629}';document.head.appendChild(st)})();
+
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

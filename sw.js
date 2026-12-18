@@ -1,0 +1,8 @@
+// INNOCAR: guarda la app en el equipo para que abra sin internet.
+const C='innocar-web-3.3';
+const F=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./logo-innocar.png','./mejoras.css','./mejoras.js','./drive.js','./android-bridge.js','./web-puente.js','./vendor/html2canvas.min.js','./vendor/jspdf.umd.min.js'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+ if(/\/(cliente\.html|o\/)/.test(u.pathname))return; // la página del cliente siempre fresca
+ e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>{const n=fetch(e.request).then(x=>{if(x&&x.ok){const y=x.clone();caches.open(C).then(c=>c.put(e.request,y))}return x}).catch(()=>r);return r||n}))});

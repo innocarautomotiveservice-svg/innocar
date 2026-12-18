@@ -1,0 +1,239 @@
+/* ===== INNOCAR · Guardado automático en Google Drive (solo en la app Android) =====
+   - Órdenes finalizadas (y opcionalmente presupuestos aprobados y revisiones) -> PDF en
+     INNOCAR/<tipo>/<MARCA>/<MODELO>/<AÑO>/
+   - Respaldo diario -> INNOCAR/Respaldos (el script guarda los últimos 30)
+   Android genera el PDF y lo sube; si no hay internet queda en espera y se sube después. */
+(function () {
+  var A = window.InnocarAndroid, API = window.INNOCAR_API;
+  if (!A || !A.driveEncolar || !API) return;
+
+  var KC = 'innocar_drive_cfg', KS = 'innocar_drive_subidos', KR = 'innocar_drive_ultimo_respaldo';
+  function leer(k, def) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
+  function grabar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function claveNueva() { var a = new Uint8Array(18); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+
+  var cfg = leer(KC, null) || {};
+  if (!cfg.clave) cfg.clave = claveNueva();
+  if (cfg.ordenes == null) cfg.ordenes = true;
+  if (cfg.presupuestos == null) cfg.presupuestos = false;
+  if (cfg.revisiones == null) cfg.revisiones = false;
+  if (cfg.respaldo == null) cfg.respaldo = true;
+  grabar(KC, cfg);
+  function enviarCfg() { A.driveConfig(cfg.url || '', cfg.clave); }
+  enviarCfg();
+
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function limpio(t) { return String(t || '').replace(/[\\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function mayus(t) { return limpio(t).toUpperCase(); }
+
+  // Qué documentos se suben
+  function tipoDe(a) {
+    if (a.revision) return cfg.revisiones && a.estado === 'Finalizada' ? { base: 'Revisiones pre-compra', corto: 'REV' } : null;
+    if (a.doc === 'Orden de Trabajo') return cfg.ordenes && a.estado === 'Finalizada' ? { base: 'Órdenes finalizadas', corto: 'OT' } : null;
+    if (a.doc === 'Presupuesto') return cfg.presupuestos && a.estado === 'Aprobado' ? { base: 'Presupuestos aprobados', corto: 'PPT' } : null;
+    return null;
+  }
+  // Carpetas: tipo / MARCA / MODELO (nombre corto) / AÑO
+  function carpetas(a, t) {
+    var marca = mayus(a.marca), modelo = mayus(a.modelo), anio = (String(a.anio).match(/(19|20)\d\d/) || [''])[0];
+    if (!marca) return [t.base, 'Sin datos del vehículo'];
+    if (modelo.indexOf(marca + ' ') === 0) modelo = modelo.slice(marca.length + 1);
+    var corto = (modelo.split(' ')[0] || 'Sin modelo') + (a.cil ? ' ' + a.cil : '');
+    return [t.base, marca, corto, anio || 'Sin año'];
+  }
+  function nombre(a, t) {
+    return [t.corto + ' ' + limpio(a.num), limpio(a.fecha), limpio(a.cliente) || 'Sin cliente', mayus(a.patente) || 'Sin patente'].join(' - ') + '.pdf';
+  }
+
+  var ultFirma = '', ultCambio = 0;
+  function escribiendo() { var e = document.activeElement; return e && /INPUT|TEXTAREA|SELECT/.test(e.tagName); }
+
+  function revisar(forzar) {
+    if (!cfg.url) return;
+    var a; try { a = API.actual(); } catch (e) { return; }
+    var t = tipoDe(a);
+    if (!t || !a.uid) return;
+    if (a.firma !== ultFirma) { ultFirma = a.firma; ultCambio = Date.now(); if (!forzar) return; }
+    var subidos = leer(KS, {});
+    if (!forzar && subidos[a.uid] === a.firma) return;
+    // Espera a que termines de editar: 6 s sin cambios y sin un campo abierto
+    if (!forzar && (Date.now() - ultCambio < 4000 || escribiendo())) return;
+    var html = API.prepararPdf();
+    var ok = A.driveEncolar(JSON.stringify({ tipo: 'pdf', uid: a.uid, carpetas: carpetas(a, t), nombre: nombre(a, t), html: html }));
+    if (ok) {
+      subidos[a.uid] = a.firma; grabar(KS, subidos);
+    }
+  }
+
+  // ---------- Página del cliente: se sube al enviar el link y se actualiza sola ----------
+  var KP = 'innocar_portal_subidos', pFirma = '', pCambio = 0;
+  function sitio() { var si = String(cfg.sitio || '').trim().replace(/\/+$/, ''); if (si && !/^https?:\/\//.test(si)) si = 'https://' + si; return si; }
+  // Con sitio propio: tu página, sin franja de Google. Sin sitio: la página que entrega Google.
+  function link(tok) { var si = sitio(); return si ? si + '/o/' + tok : cfg.url + '?o=' + tok; }
+  function encolarPortal(a) {
+    var ok = A.driveEncolar(JSON.stringify({ tipo: 'portal', cola: 'portal_' + a.uid, uid: a.uid, tok: a.tok, datos: API.portalDatos() }));
+    if (ok) { var s = leer(KP, {}); s[a.uid] = a.firma; grabar(KP, s); }
+    return ok;
+  }
+  function revisarPortal() {
+    if (!cfg.url) return;
+    var a; try { a = API.actual(); } catch (e) { return; }
+    if (!a.tok || a.revision) return;
+    if (a.firma !== pFirma) { pFirma = a.firma; pCambio = Date.now(); return; }
+    if (leer(KP, {})[a.uid] === a.firma) return;
+    if (Date.now() - pCambio < 3000 || escribiendo()) return;
+    encolarPortal(a);
+  }
+  function prepararLink() {
+    if (!cfg.url) { A.toast('Primero conecta Google Drive en Ajustes'); return ''; }
+    var tok = API.portalToken();
+    if (!tok) return '';
+    encolarPortal(API.actual());
+    var e = document.getElementById('pxl-estado'); if (e) e.textContent = 'Link activo para esta orden. Se actualiza solo cuando cambias algo.';
+    return link(tok);
+  }
+
+  // Botón Guardar: sube ya, sin esperar
+  window.INNOCAR_DRIVE_AHORA = function () {
+    if (!cfg.url) return false;
+    var a; try { a = API.actual(); } catch (e) { return false; }
+    if (tipoDe(a)) revisar(true);
+    if (a.tok && !a.revision) { pFirma = a.firma; encolarPortal(a); }
+    A.driveSubirPendientes();
+    return true;
+  };
+
+  window.INNOCAR_DRIVE_LINK = prepararLink;
+
+  function respaldoDiario(forzar) {
+    if (!cfg.url || (!forzar && (!cfg.respaldo || leer(KR, '') === hoy()))) return;
+    var ok = A.driveEncolar(JSON.stringify({ tipo: 'respaldo', carpetas: ['Respaldos'], nombre: 'respaldo_INNOCAR_' + hoy() + '.json', texto: (API.respaldoLiviano || API.respaldo)() }));
+    if (ok) grabar(KR, hoy());
+  }
+
+  // Fotos: cada una se sube una sola vez a INNOCAR/Respaldos/Fotos (el respaldo diario ya no las repite)
+  var KF = 'innocar_fotos_hasta';
+  function respaldarFotos() {
+    if (!cfg.url || !cfg.respaldo || !API.fotosNuevas) return;
+    var l = API.fotosNuevas(leer(KF, ''), 40), hasta = '';
+    for (var i = 0; i < l.length; i++) {
+      if (!A.driveEncolar(JSON.stringify({ tipo: 'foto', carpetas: ['Respaldos', 'Fotos'], nombre: l[i].id + '.jpg', base64: l[i].b64 }))) break;
+      hasta = l[i].id;
+    }
+    if (hasta) grabar(KF, hasta);
+  }
+  window.INNOCAR_FOTOS_SUBIR = respaldarFotos; // la sincronización sube las fotos nuevas al tiro
+  setTimeout(respaldarFotos, 20000);
+  setInterval(respaldarFotos, 10 * 60 * 1000);
+  setInterval(function () { revisar(false); revisarPortal(); }, 3000);
+  setTimeout(function () { respaldoDiario(false); }, 8000);
+  setInterval(function () { respaldoDiario(false); }, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { revisar(false); revisarPortal(); } else { respaldoDiario(false); A.driveSubirPendientes(); } });
+
+  // Estado que informa Android (pendientes, último envío, errores)
+  var estado = { pendientes: 0, ultimo: '', error: '' };
+  window.INNOCAR_DRIVE_ESTADO = function (e) { estado = e || estado; pintarEstado(); };
+
+  // ---------- Tarjeta en Más > Ajustes y respaldo ----------
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function chk(k, txt) { return '<label class="prov-chk"><input type="checkbox" data-dv="' + k + '"' + (cfg[k] ? ' checked' : '') + '><span>' + txt + '</span></label>'; }
+  function pintarEstado() {
+    var el = document.getElementById('dv-estado');
+    if (!el) return;
+    var p = [];
+    if (!cfg.url) p.push('Sin conectar. Pega el link del script para activar.');
+    else {
+      p.push(estado.pendientes ? '⏳ ' + estado.pendientes + ' archivo(s) esperando internet' : '✓ Todo subido');
+      if (estado.ultimo) p.push('Último: ' + estado.ultimo);
+      if (estado.error) p.push('<span style="color:var(--er)">' + esc(estado.error) + '</span>');
+    }
+    el.innerHTML = p.join('<br>');
+  }
+  function tarjeta() {
+    var v = document.getElementById('v-cfg');
+    if (!v || !v.firstChild || v.querySelector('#dv-card')) return;
+    var c = document.createElement('div');
+    c.className = 'card'; c.id = 'dv-card';
+    c.innerHTML = '<h3>Guardar en Google Drive</h3><p class="h">Las órdenes finalizadas se guardan solas en PDF en tu Drive, en <b>INNOCAR › Órdenes finalizadas › Marca › Modelo › Año</b>. Si no hay internet, se suben después.</p>'
+      + '<label>Link del script de Google</label><input id="dv-url" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(cfg.url || '') + '">'
+      + chk('ordenes', 'Órdenes de trabajo finalizadas') + chk('presupuestos', 'Presupuestos aprobados') + chk('revisiones', 'Revisiones pre-compra finalizadas') + chk('respaldo', 'Respaldo automático diario (guarda los últimos 30)')
+      + '<label>Tu página web (para el link del cliente)</label><input id="dv-sitio" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Ej.: innocar.netlify.app" value="' + esc(cfg.sitio || '') + '">'
+      + '<p class="h">Sube a tu página el archivo cliente.html (botón de abajo) junto con _redirects. Así el cliente ve tu página, sin la franja de Google.</p><button type="button" class="b2" id="dv-cliente">Descargar cliente.html</button>'
+      + '<p class="h" id="dv-estado" style="margin:8px 0"></p>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="b" id="dv-probar">Probar conexión</button><button type="button" class="b2" id="dv-ahora">Subir documento abierto</button><button type="button" class="b2" id="dv-resp">Subir respaldo ahora</button></div>'
+      + '<details style="margin-top:8px"><summary class="h">Clave de seguridad</summary><p class="h">Solo esta app puede subir archivos a tu script. Si reinstalas la app, pega aquí la clave anterior (o reinicia la clave en el script).</p><input id="dv-clave" autocomplete="off" autocapitalize="off" value="' + esc(cfg.clave) + '"></details>';
+    v.insertBefore(c, v.firstChild);
+    pintarEstado();
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.getAttribute && t.getAttribute('data-dv')) { cfg[t.getAttribute('data-dv')] = t.checked; grabar(KC, cfg); }
+    else if (t.id === 'dv-url') { cfg.url = t.value.trim(); grabar(KC, cfg); enviarCfg(); pintarEstado(); }
+    else if (t.id === 'dv-sitio') { cfg.sitio = t.value.trim(); grabar(KC, cfg); }
+    else if (t.id === 'dv-clave' && t.value.trim()) { cfg.clave = t.value.trim(); grabar(KC, cfg); enviarCfg(); }
+  }, true);
+  document.addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'dv-probar') {
+      var u = document.getElementById('dv-url'); if (u) { cfg.url = u.value.trim(); grabar(KC, cfg); enviarCfg(); }
+      if (!cfg.url) { A.toast('Primero pega el link del script'); return; }
+      A.toast('Probando conexión…'); A.drivePrueba();
+    } else if (id === 'dv-ahora') {
+      var a = API.actual(), t = tipoDe(a) || { base: 'Otros documentos', corto: a.revision ? 'REV' : a.doc === 'Presupuesto' ? 'PPT' : 'OT' };
+      if (!cfg.url) { A.toast('Primero pega el link del script'); return; }
+      if (A.driveEncolar(JSON.stringify({ tipo: 'pdf', uid: a.uid, carpetas: carpetas(a, t), nombre: nombre(a, t), html: API.prepararPdf() }))) A.toast('Subiendo ' + nombre(a, t));
+    } else if (id === 'pxl-wa') {
+      var u1 = prepararLink(); if (!u1) return;
+      var w = API.portalWa(), doc = w.doc === 'Presupuesto' ? 'presupuesto' : 'orden de trabajo';
+      var msg = 'Hola' + (w.nombre ? ' ' + w.nombre : '') + ' 👋\nAquí puedes ver el detalle de tu ' + doc + ' #' + w.num + (w.marca ? ' de tu ' + w.marca : '') + ', con todas las fotos' + (w.doc === 'Presupuesto' ? '. Al final de la página puedes aprobarlo' : '') + ':\n' + u1 + '\n\nINNOCAR · Servicios y Mantenimiento Automotriz';
+      A.openExternal((w.tel ? 'https://wa.me/' + w.tel + '?text=' : 'https://api.whatsapp.com/send?text=') + encodeURIComponent(msg));
+      if (API.marcarEnviado) API.marcarEnviado();
+    } else if (id === 'pxl-copy') {
+      var u2 = prepararLink(); if (!u2) return;
+      try { navigator.clipboard.writeText(u2).then(function () { A.toast('Link copiado'); }, function () { A.toast(u2); }); } catch (x) { A.toast(u2); }
+    } else if (id === 'pxl-ver') {
+      var a3 = API.actual(); if (a3.tok && cfg.url) A.openExternal(link(a3.tok) + (sitio() ? '?yo=1' : '&yo=1'));
+    } else if (id === 'dv-cliente') {
+      var uu = document.getElementById('dv-url'); if (uu) { cfg.url = uu.value.trim(); grabar(KC, cfg); enviarCfg(); }
+      if (!/^https:\/\/script\.google\.com\//.test(cfg.url || '')) { A.toast('Primero pega el link del script de Google'); return; }
+      fetch('cliente.html').then(function (r) { return r.text(); }).then(function (h) {
+        h = h.replace('__SCRIPT_URL__', cfg.url);
+        A.saveFile('cliente.html', 'text/html', btoa(unescape(encodeURIComponent(h))));
+      }).catch(function () { A.toast('No se pudo preparar cliente.html'); });
+    } else if (id === 'dv-resp') {
+      if (!cfg.url) { A.toast('Primero pega el link del script'); return; }
+      respaldoDiario(true); A.toast('Subiendo respaldo…');
+    }
+  });
+  // ---------- Respuestas de clientes (vio / aprobó / rechazó) ----------
+  var KN = 'innocar_novedades_desde', nTrabajando = false;
+  function revisarNovedades() {
+    if (!cfg.url || nTrabajando || document.hidden || !API.aplicarNovedades) return;
+    nTrabajando = true;
+    var desde = leer(KN, '');
+    fetch(cfg.url + '?accion=novedades&clave=' + encodeURIComponent(cfg.clave) + (desde ? '&desde=' + encodeURIComponent(desde) : ''))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok) { if (d.lista && d.lista.length) API.aplicarNovedades(d.lista); grabar(KN, d.ahora); } })
+      .catch(function () {}).then(function () { nTrabajando = false; });
+  }
+  setTimeout(revisarNovedades, 2500);
+  setInterval(revisarNovedades, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(revisarNovedades, 800); });
+  // ---------- Avisos al instante (solo Android): permitir que revise con la app cerrada ----------
+  function tarjetaAvisos() {
+    var v = document.getElementById('v-cfg'), A2 = window.InnocarAndroid;
+    if (!v || !v.firstChild || !A2 || typeof A2.segundoPlanoOk !== 'function') return;
+    var ok = false; try { ok = A2.segundoPlanoOk(); } catch (x) {}
+    var c = v.querySelector('#av-card');
+    if (c && c.getAttribute('data-ok') === String(ok)) return;
+    if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'av-card'; var dv = v.querySelector('#dv-card'); if (dv) dv.after(c); else v.appendChild(c); }
+    c.setAttribute('data-ok', String(ok));
+    c.innerHTML = '<h3>🔔 Avisos cuando el cliente responde</h3>'
+      + (ok ? '<p class="h">✓ Activado. INNOCAR revisa cada 5 minutos, aunque la app esté cerrada, y te avisa con una notificación cuando un cliente aprueba o rechaza.</p>'
+        : '<p class="h">Para que te llegue la notificación con la app cerrada, el celular tiene que dejar a INNOCAR revisar en segundo plano. Toca el botón y elige <b>Permitir</b>.</p><button type="button" class="b" id="av-perm">Permitir avisos en segundo plano</button>');
+  }
+  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('#av-perm'); if (t) { try { window.InnocarAndroid.segundoPlano(); } catch (x) {} } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(tarjetaAvisos, 500); });
+  new MutationObserver(function () { tarjeta(); tarjetaAvisos(); }).observe(document.body, { childList: true, subtree: true });
+  tarjeta();
+})();

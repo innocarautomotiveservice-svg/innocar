@@ -492,7 +492,7 @@ function IR(i,it){var c=it.k==='c',q='<div><label>Cant.</label><input inputmode=
  if(c)h+='<div><label>Del catálogo</label><div class="ro" style="padding:10px;border-radius:8px;min-height:44px">'+esc(it.n)+'</div></div></div>';
  else h+='<div><label>Ítem manual: escribe el nombre</label><input autocomplete="off" data-it="'+i+'" data-f="n" value="'+esc(it.n)+'"></div></div><div class="g2"><div><label>Tipo</label><select data-it="'+i+'" data-f="t">'+['','Original','Alternativo','Mano de obra','Insumo'].map(function(t){return'<option'+(it.t===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div><div><label>Costo (o precio final)</label><input inputmode="decimal" data-it="'+i+'" data-f="c" value="'+esc(it.c)+'"></div></div>';
  return h+'<div class="res" id="rs'+i+'"></div><button type="button" class="b2" style="min-height:36px" data-a="mvi:'+i+':-1">▲ Subir</button> <button type="button" class="b2" style="min-height:36px" data-a="mvi:'+i+':1">▼ Bajar</button> <button type="button" class="bd" data-a="deli:'+i+'">Quitar ítem</button></div>'}
-var FI2=function(x){return[x.code,x.name,x.cat,x.brand].join(' ')};
+var FI2=function(x){return[x.code,x.name,x.cat,x.brand,x.notes].join(' ')};
 function sCat(){var q=$('#cq').value,r=srch(S.inv,q,FI2,8);$('#cqr').innerHTML=!q.trim()?'':(r.n?'<p class="h">'+r.n+' resultado(s)'+(r.n>r.rows.length?' · se muestran '+r.rows.length+', agrega más palabras':'')+'</p>':'<p class="h">No está en el catálogo: usa "+ Ítem manual".</p>')+r.rows.map(function(x){return itemLi(x,'<button type="button" class="b" data-a="addinv:'+x.id+'">+ Agregar</button>')}).join('')}
 function rItems(){$('#items').innerHTML=S.d.items.map(function(it,i){return IR(i,it)}).join('')||'<p class="h">Aún no hay ítems.</p>';upd()}
 function upd(){var D=derive();S.d.items.forEach(function(it,i){var e=$('#rs'+i);if(!e)return;var r=calc(it);
@@ -516,7 +516,7 @@ function badgeClass(est){
  if(est==='Pendiente de aprobación')return'pend';
  if(est==='Aprobado'||est==='Finalizada')return'okp';
  return'proc'}
-function srch(list,q,fn,lim){var t=norm(q).split(' ').filter(Boolean),out=[];if(!t.length)return{n:0,rows:[]};list.forEach(function(x){var h=norm(fn(x));for(var i=0;i<t.length;i++)if(h.indexOf(t[i])<0)return;out.push(x)});return{n:out.length,rows:out.slice(0,lim)}}
+function srch(list,q,fn,lim){var t0=norm(q).split(' ').filter(Boolean),t=t0.filter(function(w){return!/^(de|del|la|las|el|los|para|con|y|a|en)$/.test(w)}),out=[];if(!t.length)t=t0;if(!t.length)return{n:0,rows:[]};list.forEach(function(x){var h=norm(fn(x));for(var i=0;i<t.length;i++)if(h.indexOf(t[i])<0&&!(t[i].length>5&&h.indexOf(t[i].slice(0,5))>=0))return;out.push(x)});return{n:out.length,rows:out.slice(0,lim)}}
 var FI=function(x){return[x.code,x.name,x.cat,x.brand,x.notes,x.comp].join(' ')},FC=function(x){return[x.name,x.rut,x.cel,x.dir,x.email,x.obs,vehsDe(x).map(function(v){return v.patente+' '+(v.marca||'')+' '+(v.modelo||'')}).join(' ')].join(' ')};
 function marg(x){return x.cost&&x.price?Math.round((1-x.cost/(x.price/(1+S.cfg.iva)))*100)+'%':''}
 function itemLi(x,btn){return'<div class="li"><span class="p">'+money(x.price)+'</span><b>'+esc(x.name)+'</b><small>'+esc(x.code)+' · '+esc(x.cat)+(x.brand?' · '+esc(x.brand):'')+(x.notes?' · '+esc(x.notes):'')+'</small>'+btn+'</div>'}
@@ -2728,8 +2728,13 @@ var COT_DEB={KIT:1,JUEGO:1,SET:1,MOTOR:1,COMPL:1,ORIGI:1,ALTER:1,REPUE:1,CAMBI:1
 function cotRaices(t){var o={};cotSinAc(cotBonito(t)).replace(/\b(\d{1,2})W-(\d{2})\b/g,'$1W$2').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).forEach(function(w){if(w.length<4||/^\d+$/.test(w))return;var r=w.slice(0,5);r=COT_SIN[r]||r;o[r]=COT_DEB[r]?.35:1});return o}
 function cotPuntaje(a,b){var A=cotRaices(a),B=cotRaices(b),p=0;Object.keys(A).forEach(function(k){if(B[k])p+=Math.min(A[k],B[k])});return p}
 function cotMisRep(){return(S.d.items||[]).filter(function(it){return itCat(it)==='rep'&&String(it.n||'').trim()}).map(function(it){return{id:itId(it),n:itNom(it),c:it.c}})}
-function cotEmparejar(l){var mis=cotMisRep(),par=[];l.forEach(function(x,i){x.rep='';if(!x.ok)return;mis.forEach(function(m){var p=cotPuntaje(x.n,m.n);if(p>=1)par.push({i:i,id:m.id,p:p+(num(m.c)===null?.2:0)+(x.ok?.5:0)})})});
+function cotEmparejar(l){var mis=cotMisRep(),par=[];l.forEach(function(x,i){x.rep='';if(!x.ok)return;mis.forEach(function(m){if(num(m.c)!==null&&m.c!=='')return;var p=cotPuntaje(x.n,m.n);if(p>=1)par.push({i:i,id:m.id,p:p+(num(m.c)===null?.2:0)+(x.ok?.5:0)})})});
  par.sort(function(a,b){return b.p-a.p});var usado={},hecho={};par.forEach(function(q){if(usado[q.id]||hecho[q.i])return;usado[q.id]=1;hecho[q.i]=1;l[q.i].rep=q.id})}
+function cotCat(n){var c=norm(n);for(var i=0;i<TAGS.length;i++)if(TAGS[i][0].test(c))return TAGS[i][1];return''}
+function cotFam(n){var w=norm(cotBonito(String(n||''))).split(' ').filter(function(x){return x.length>2&&!/^(kit|juego|set|par|del|las|los|con|para|sin|original|alternativo)$/.test(x)&&!/\d/.test(x)});return w[0]?w[0].slice(0,5):(cotCat(n)?'T'+cotCat(n):'')}
+/* notas del inventario: proveedores, autos donde se usó y cómo lo llamas tú (para encontrarlo después) */
+function invNota(nt,prov,auto,alias){var p=String(nt||'').split(' · ').filter(Boolean),get=function(k){for(var i=0;i<p.length;i++)if(p[i].indexOf(k+': ')===0)return i;return-1},add=function(k,v){if(!v)return;var i=get(k);if(i<0){p.push(k+': '+v);return}var l=p[i].slice(k.length+2).split(', ');if(!l.some(function(x){return norm(x)===norm(v)}))l.push(v);p[i]=k+': '+l.join(', ')};
+ add('Proveedor',prov);add('Para',auto);add('También',alias);return p.join(' · ')}
 function cotProvRec(n){n=norm(n||'');return n?S.prov.filter(function(p){return norm(p.nombre||'')===n})[0]:null}
 function cotRevisar(l){COT.l=l;COT.det=false;if(l.prov&&!String(COT.prov||'').trim()){COT.prov=cotProvMatch(l.prov)||l.prov;COT.det=true}
  var pr=cotProvRec(COT.prov);COT.mg=pr&&pr.mg?pr.mg:'';if(pr&&pr.cot){COT.iva=!!pr.cot.iva;l.forEach(function(x){if(!x.tx&&pr.cot.tipo)x.t=pr.cot.tipo})}if(!l.length){hoja('Leer cotización del proveedor','<p class="h">No encontré repuestos con precio en esa imagen.</p><p class="h">Prueba con un pantallazo más cerca o pega el texto del mensaje.</p><div class="g2"><button type="button" class="b" data-a="cot:volver">Intentar de nuevo</button><button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>');return}
@@ -2765,10 +2770,12 @@ function cotAgregar(){var l=COT.l.filter(function(x){return x.ok&&String(x.n).tr
   if(COT.mo)it.mo=COT.mo;if(COT.mg)it.mg=+COT.mg;itId(it);
   if(COT.inv){var cod=String(x.cod||'').trim(),ex=cod?S.inv.filter(function(y){return norm(y.code)===norm(cod)})[0]:null;
    var venta=Math.round(COT.mg?costo/(1-COT.mg/100):x.t==='Original'?costo/(1-cf.mo):costo/(1-cf.ma));
-   if(ex){ex.cost=costo;ex.price=venta;if(prov&&String(ex.notes||'').indexOf(prov)<0)ex.notes=(ex.notes?ex.notes+' · ':'')+'Proveedor: '+prov}
-   else if(cod||!S.inv.some(function(y){return norm(y.name)===norm(it.n)})){S.inv.push({id:nextId(S.inv),code:cod,name:it.n,cat:'',tipo:'Producto',brand:'',cost:costo,price:venta,notes:[prov?'Proveedor: '+prov:'',auto?'Para: '+auto:''].filter(Boolean).join(' · '),comp:''});nInv++}}
+   var vie0=x.rep?S.d.items.filter(function(o){return o.id===x.rep})[0]:null,alias=vie0&&norm(vie0.n)!==norm(it.n)?String(vie0.n).trim():'';
+   if(!ex&&!cod)ex=S.inv.filter(function(y){return norm(y.name)===norm(it.n)})[0]||null;
+   if(ex){ex.cost=costo;ex.price=venta;ex.notes=invNota(ex.notes,prov,auto,alias);if(!ex.cat)ex.cat=cotCat(it.n)}
+   else{S.inv.push({id:nextId(S.inv),code:cod,name:it.n,cat:cotCat(it.n),tipo:'Producto',brand:'',cost:costo,price:venta,notes:invNota('',prov,auto,alias),comp:''});nInv++}}
   var vie=x.rep?S.d.items.filter(function(o){return o.id===x.rep})[0]:null;
-  if(vie){vie.c=it.c;vie.t=it.t;if(it.mg)vie.mg=it.mg;else delete vie.mg;if(COT.nom!==false){var r0=Object.keys(cotRaices(vie.n)).filter(function(k){return cotRaices(vie.n)[k]===1})[0],rs=cotRaices(it.n);vie.n=(r0&&!rs[r0]?String(vie.n).trim().split(/\s+/)[0]+' ':'')+it.n}if(+x.q>1)vie.q=it.q;delete vie.iid;nR++}else{S.d.items.push(it);nN++}});
+  if(vie){vie.c=it.c;vie.t=it.t;if(it.mg)vie.mg=it.mg;else delete vie.mg;if(COT.nom!==false){var r0=Object.keys(cotRaices(vie.n)).filter(function(k){return cotRaices(vie.n)[k]===1})[0],rs=cotRaices(it.n);vie.n=(r0&&!rs[r0]?String(vie.n).trim().split(/\s+/)[0]+' ':'')+it.n}if(+x.q>1)vie.q=it.q;delete vie.iid;nR++}else{var fam=cotFam(it.n),j=-1;S.d.items.forEach(function(o,k){if(itCat(o)==='rep'&&(o.mo||'')===(it.mo||'')&&cotFam(itNom(o))===fam)j=k});if(fam&&j>=0)S.d.items.splice(j+1,0,it);else S.d.items.push(it);nN++}});
  try{ordenarItems()}catch(e){}
  try{regAdd(S.d,'edit',(nR?'Reemplazó '+nR+' y ':'')+'agregó '+nN+' repuesto(s) desde cotización'+(prov?' de '+prov:''))}catch(e){}
  save();flush();cerrarHoja();go('trabajo');vibrar(25);

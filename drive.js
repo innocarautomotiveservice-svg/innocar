@@ -244,10 +244,10 @@
       + '<input data-wa="' + i + ':n" placeholder="Nombre (ej.: Matías)" autocomplete="off" value="' + esc(x.n || '') + '">'
       + '<input data-wa="' + i + ':tel" inputmode="tel" placeholder="Número con +56 (ej.: +56912345678)" autocomplete="off" value="' + esc(x.tel || '') + '">'
       + '<input data-wa="' + i + ':key" inputmode="numeric" placeholder="Clave que te mandó CallMeBot" autocomplete="off" autocapitalize="off" value="' + esc(x.key || '') + '"></div>'; };
-    c.innerHTML = '<h3>📲 Aviso por WhatsApp</h3><p class="h">Cuando un cliente aprueba o rechaza, les llega un WhatsApp a cada persona de esta lista. Cada uno activa CallMeBot desde <b>su propio WhatsApp</b> y pega aquí la clave que le llega.</p>'
+    c.innerHTML = '<details><summary><b>📲 Aviso por WhatsApp (CallMeBot)</b> <span class="h">· cuando haya cupo</span></summary><p class="h">Cuando un cliente aprueba o rechaza, les llega un WhatsApp a cada persona de esta lista. Cada uno activa CallMeBot desde <b>su propio WhatsApp</b> y pega aquí la clave que le llega.</p>'
       + '<button type="button" class="b2" id="wa-como">¿Cómo saco mi clave?</button>' + fila(0) + fila(1) + fila(2)
-      + '<p class="h" id="wa-est" style="margin:6px 0"></p><button type="button" class="b" id="wa-ok">Guardar y mandar mensaje de prueba</button>';
-    var av = v.querySelector('#av-card') || v.querySelector('#dv-card'); if (av) av.after(c); else v.appendChild(c);
+      + '<p class="h" id="wa-est" style="margin:6px 0"></p><button type="button" class="b" id="wa-ok">Guardar y mandar mensaje de prueba</button></details>';
+    var av = v.querySelector('#tg-card') || v.querySelector('#av-card') || v.querySelector('#dv-card'); if (av) av.after(c); else v.appendChild(c);
   }
   function waLista() {
     var l = [0, 1, 2].map(function (i) { var g = function (k) { var e = document.querySelector('[data-wa="' + i + ':' + k + '"]'); return e ? e.value.trim() : ''; };
@@ -276,6 +276,48 @@
         .catch(function () { if (est) est.textContent = '❌ Sin conexión con el script. Revisa tu internet.'; });
     }
   });
-  new MutationObserver(function () { tarjeta(); tarjetaAvisos(); tarjetaWa(); }).observe(document.body, { childList: true, subtree: true });
+  // ---------- Aviso por Telegram (gratis y oficial) ----------
+  function tarjetaTg() {
+    var v = document.getElementById('v-cfg');
+    if (!v || !v.firstChild || v.querySelector('#tg-card')) return;
+    var c = document.createElement('div'); c.className = 'card'; c.id = 'tg-card';
+    c.innerHTML = '<h3>✈️ Aviso por Telegram</h3><p class="h">Cuando un cliente aprueba o rechaza, les llega un mensaje por Telegram a ti y a tu equipo. Es gratis.</p>'
+      + '<details' + (cfg.tg ? '' : ' open') + ' style="margin:6px 0"><summary class="h"><b>Pasos (una sola vez)</b></summary><ol class="h" style="padding-left:18px;margin:6px 0">'
+      + '<li>Instala <b>Telegram</b> y crea tu cuenta.</li>'
+      + '<li>Toca <b>Abrir BotFather</b> (abajo) y luego <b>Iniciar</b>.</li>'
+      + '<li>Escríbele <b>/newbot</b>. Te pide un nombre: escribe <b>Avisos INNOCAR</b>.</li>'
+      + '<li>Te pide un usuario que termine en "bot": escribe por ejemplo <b>innocar_avisos_bot</b> (si está ocupado, agrégale números).</li>'
+      + '<li>Te responde con una <b>clave larga</b> (números, dos puntos y letras). Cópiala y pégala aquí abajo.</li>'
+      + '<li>En ese mismo mensaje viene el link de tu bot (t.me/…). Ábrelo y escríbele <b>hola</b>. Tu socio hace lo mismo desde su Telegram.</li>'
+      + '<li>Toca <b>Buscar personas y mandar prueba</b>.</li></ol>'
+      + '<button type="button" class="b2" id="tg-father">Abrir BotFather</button></details>'
+      + '<label>Clave del bot (de BotFather)</label><input id="tg-token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ej.: 123456789:AAH…" value="' + esc(cfg.tg || '') + '">'
+      + '<p class="h" id="tg-est" style="margin:6px 0"></p>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="b" id="tg-ok">Buscar personas y mandar prueba</button><button type="button" class="b2" id="tg-reset">Empezar de nuevo</button></div>';
+    var dv = v.querySelector('#av-card') || v.querySelector('#dv-card'); if (dv) dv.after(c); else v.appendChild(c);
+  }
+  function tgPedir(reset) {
+    var inp = document.getElementById('tg-token'), est = document.getElementById('tg-est'), tok = inp ? inp.value.replace(/\s/g, '') : '';
+    if (!cfg.url) { A.toast('Primero conecta el script de Google (arriba)'); return; }
+    if (!tok) { if (est) est.textContent = '⚠️ Primero pega la clave del bot.'; return; }
+    cfg.tg = tok; grabar(KC, cfg);
+    if (est) est.textContent = 'Buscando y mandando la prueba…';
+    fetch(cfg.url + '?accion=avisotg&clave=' + encodeURIComponent(cfg.clave) + '&token=' + encodeURIComponent(tok) + (reset ? '&reset=1' : ''))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!est) return;
+        if (!d || !d.ok) { est.textContent = '❌ ' + ((d && d.error) === 'falta permiso' ? 'falta dar permiso en el script' : (d && d.error) || 'No se pudo'); return; }
+        if (!d.personas.length) { est.innerHTML = '✓ Bot conectado. Todavía nadie le ha escrito: abre tu bot en Telegram, escríbele <b>hola</b> y vuelve a tocar el botón.'; return; }
+        est.innerHTML = '<b>Reciben avisos:</b><br>' + (d.prueba || []).map(function (x) { return (x.ok ? '✅ ' : '❌ ') + esc(x.n) + (x.ok ? ' (revisa Telegram: le llegó la prueba)' : ': ' + esc(x.msg)); }).join('<br>') + '<br><span style="opacity:.8">¿Falta alguien? Que le escriba hola al bot y vuelve a tocar el botón.</span>';
+      })
+      .catch(function () { if (est) est.textContent = '❌ Sin conexión con el script. Revisa tu internet.'; });
+  }
+  document.addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'tg-father') A.openExternal('https://t.me/BotFather');
+    else if (id === 'tg-ok') tgPedir(false);
+    else if (id === 'tg-reset') { if (confirm('¿Borrar la lista de personas que reciben avisos? Después cada uno vuelve a escribirle hola al bot.')) tgPedir(true); }
+  });
+  new MutationObserver(function () { tarjeta(); tarjetaAvisos(); tarjetaTg(); tarjetaWa(); }).observe(document.body, { childList: true, subtree: true });
   tarjeta();
 })();

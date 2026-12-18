@@ -187,7 +187,7 @@ function findInv(t,iid){if(iid){var b=byId(S.inv,iid);if(b)return b}var n=norm(t
 function calc(it){var inv=findInv(it.n,it.iid),D=num(it.c),M=null,cf=S.cfg;
  var r={name:inv?inv.name:it.n,inv:inv,E:null};
  if(D!==null&&D<0){r.bad='El costo no puede ser negativo';return r}
- if(D!==null)M=it.t==='Original'?D/(1-cf.mo):it.t==='Alternativo'?D/(1-cf.ma):D;else if(inv&&inv.price!=null)M=inv.price;
+ var mgI=(it.mg!=null&&it.mg!==''&&+it.mg>0&&+it.mg<95)?+it.mg/100:null;if(D!==null)M=(mgI!==null&&(it.t==='Original'||it.t==='Alternativo'))?D/(1-mgI):it.t==='Original'?D/(1-cf.mo):it.t==='Alternativo'?D/(1-cf.ma):D;else if(inv&&inv.price!=null)M=inv.price;
  if(M===null||!String(it.n).trim())return r;
  var q=num(it.q);if(q===null)q=1;if(q<=0){r.bad='La cantidad debe ser mayor que 0';return r}
  r.q=q;r.E=Math.round(q*M);r.F=Math.round(r.E/(1+cf.iva));r.G=r.E-r.F;return r}
@@ -496,7 +496,7 @@ var FI2=function(x){return[x.code,x.name,x.cat,x.brand].join(' ')};
 function sCat(){var q=$('#cq').value,r=srch(S.inv,q,FI2,8);$('#cqr').innerHTML=!q.trim()?'':(r.n?'<p class="h">'+r.n+' resultado(s)'+(r.n>r.rows.length?' · se muestran '+r.rows.length+', agrega más palabras':'')+'</p>':'<p class="h">No está en el catálogo: usa "+ Ítem manual".</p>')+r.rows.map(function(x){return itemLi(x,'<button type="button" class="b" data-a="addinv:'+x.id+'">+ Agregar</button>')}).join('')}
 function rItems(){$('#items').innerHTML=S.d.items.map(function(it,i){return IR(i,it)}).join('')||'<p class="h">Aún no hay ítems.</p>';upd()}
 function upd(){var D=derive();S.d.items.forEach(function(it,i){var e=$('#rs'+i);if(!e)return;var r=calc(it);
- e.innerHTML=r.bad?'<span class="warn">'+esc(r.bad)+'</span>':r.E!==null?'Total <b>'+money(r.E)+'</b> (neto '+money(r.F)+' + IVA '+money(r.G)+')'+(r.inv&&num(it.c)===null?' · precio del catálogo':''):(String(it.n).trim()?'<span class="warn">Falta el costo o precio de este ítem (se considera por cotizar).</span>':'')});
+ e.innerHTML=r.bad?'<span class="warn">'+esc(r.bad)+'</span>':r.E!==null?'Total <b>'+money(r.E)+'</b> (neto '+money(r.F)+' + IVA '+money(r.G)+')'+(r.inv&&num(it.c)===null?' · precio del catálogo':'')+(it.mg&&(it.t==='Original'||it.t==='Alternativo')?' · margen '+it.mg+'%':''):(String(it.n).trim()?'<span class="warn">Falta el costo o precio de este ítem (se considera por cotizar).</span>':'')});
  var t=$('#tt');if(t)t.innerHTML='<div class="tot"><span>Subtotal neto</span><b>'+money(D.T.F)+'</b></div><div class="tot"><span>IVA</span><b>'+money(D.T.G)+'</b></div><div class="tot t"><span>TOTAL</span><span>'+money(D.T.E)+'</span></div>';rCotizadorProv();top_()}
 function rTrabajo(){var d=S.d,D=derive(),P=D.P,cf=S.cfg;
  var o=function(a,b){return'<option'+(a===b?' selected':'')+'>'+a+'</option>'};
@@ -555,6 +555,7 @@ function rProvForm(id){
    return'<label class="prov-chk" style="margin:2px 0"><input type="checkbox" data-pcat="'+esc(c.id)+'"'+chk+'><span>'+esc(c.lbl)+'</span></label>';
   }).join('')
   +'</div><label>Notas (sucursal, despacho, condiciones)</label><input id="pf-not" value="'+esc(p.notas||'')+'" placeholder="Ej.: Despacho en el día, consultar stock">'
+  +'<label>Margen especial para sus repuestos (%)</label><input id="pf-mg" inputmode="numeric" value="'+(p.mg?esc(p.mg):'')+'" placeholder="Vacío = margen normal (Original / Alternativo)"><p class="h">Ej.: 20 si al precio que te da le sacas un 20% de margen. Se usa al leer sus cotizaciones.</p>'
   +'<div class="g2"><button type="button" class="b" data-a="sprov">Guardar proveedor</button><button type="button" class="b2" data-a="cprov">Cancelar</button></div>'
   +(id?'<button type="button" class="bd" data-a="dprov:'+esc(id)+'">Eliminar proveedor</button>':'')
   +'</div>';
@@ -574,11 +575,12 @@ function sProvForm(){
  if(!nombre){toast('Ingresa el nombre del proveedor');return}
  if(!fono){toast('Ingresa un celular válido (ej.: 56953526308 o +56 9 5352 6308)');return}
  if(S.prov.some(function(q){return q.id!==id&&norm(q.nombre)===norm(nombre)})){toast('Ya existe un proveedor con ese nombre');return}
+ var mgv=parseInt((($('#pf-mg')||{}).value||'').replace(/\D/g,''),10);mgv=mgv>0&&mgv<95?mgv:0;
  if(id){
   var ex=byId(S.prov,id);
-  if(ex){ex.nombre=nombre;ex.fono=fono;ex.marcas=marcas;ex.cats=cats;ex.notas=notas}
+  if(ex){ex.nombre=nombre;ex.fono=fono;ex.marcas=marcas;ex.cats=cats;ex.notas=notas;if(mgv)ex.mg=mgv;else delete ex.mg}
  }else{
-  S.prov.push({id:nextId(S.prov),nombre:nombre,fono:fono,marcas:marcas,cats:cats,notas:notas});
+  var np={id:nextId(S.prov),nombre:nombre,fono:fono,marcas:marcas,cats:cats,notas:notas};if(mgv)np.mg=mgv;S.prov.push(np);
  }
  save();toast('Proveedor guardado');$('#prov-frm').innerHTML='';fProvList();
 }
@@ -2713,7 +2715,7 @@ function cotImagen(file){toast('Leyendo la cotización…');var r=new FileReader
 function cotTexto(){hoja('Pegar cotización','<p class="h">Copia el mensaje del proveedor y pégalo aquí. Una línea por repuesto, con su precio.</p><textarea id="cot-ta" rows="9" placeholder="Pastilla freno del. Bosch 0986BB0587 $32.990&#10;Disco freno del. x2 $59.980"></textarea><div class="g2"><button type="button" class="b" data-a="cot:leertxt">Buscar repuestos</button><button type="button" class="b2" data-a="cot:volver">Volver</button></div>');setTimeout(function(){var t=$('#cot-ta');if(t)t.focus()},300)}
 function cotProvRec(n){n=norm(n||'');return n?S.prov.filter(function(p){return norm(p.nombre||'')===n})[0]:null}
 function cotRevisar(l){COT.l=l;COT.det=false;if(l.prov&&!String(COT.prov||'').trim()){COT.prov=cotProvMatch(l.prov)||l.prov;COT.det=true}
- var pr=cotProvRec(COT.prov);if(pr&&pr.cot){COT.iva=!!pr.cot.iva;l.forEach(function(x){if(!x.tx&&pr.cot.tipo)x.t=pr.cot.tipo})}if(!l.length){hoja('Leer cotización del proveedor','<p class="h">No encontré repuestos con precio en esa imagen.</p><p class="h">Prueba con un pantallazo más cerca o pega el texto del mensaje.</p><div class="g2"><button type="button" class="b" data-a="cot:volver">Intentar de nuevo</button><button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>');return}
+ var pr=cotProvRec(COT.prov);COT.mg=pr&&pr.mg?pr.mg:'';if(pr&&pr.cot){COT.iva=!!pr.cot.iva;l.forEach(function(x){if(!x.tx&&pr.cot.tipo)x.t=pr.cot.tipo})}if(!l.length){hoja('Leer cotización del proveedor','<p class="h">No encontré repuestos con precio en esa imagen.</p><p class="h">Prueba con un pantallazo más cerca o pega el texto del mensaje.</p><div class="g2"><button type="button" class="b" data-a="cot:volver">Intentar de nuevo</button><button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>');return}
  var mos=cotMoLista();if(COT.mo&&!mos.some(function(m){return m.id===COT.mo}))COT.mo='';
  hoja('Repuestos encontrados','<p class="h">Revisa y corrige si algo quedó mal. Desmarca lo que no quieras agregar.</p>'
   +'<label>Proveedor</label><input id="cot-prov" value="'+esc(COT.prov)+'" placeholder="Ej.: Repuestos Talcahuano" autocomplete="off">'+(COT.det?'<p class="h cot-det">✓ Detectado en el pantallazo'+(pr&&pr.cot?' · uso lo mismo que la última vez':'')+'</p>':'')
@@ -2722,6 +2724,7 @@ function cotRevisar(l){COT.l=l;COT.det=false;if(l.prov&&!String(COT.prov||'').tr
    +'<input data-cf="n" value="'+esc(x.n)+'" aria-label="Repuesto">'
    +'<div class="cot-fi"><input data-cf="cod" value="'+esc(x.cod)+'" placeholder="Código" aria-label="Código"><input data-cf="q" inputmode="numeric" value="'+x.q+'" aria-label="Cantidad"><input data-cf="pu" inputmode="numeric" value="'+money(x.pu)+'" aria-label="Precio"></div>'
    +'<div class="cot-tp"><button type="button" class="'+(x.t==='Original'?'on':'')+'" data-a="cot:tipo:'+i+':Original">Original</button><button type="button" class="'+(x.t==='Alternativo'?'on':'')+'" data-a="cot:tipo:'+i+':Alternativo">Alternativo</button></div></div></div>'}).join('')+'</div>'
+  +'<label>Margen para estos repuestos (%)</label><input id="cot-mg" inputmode="numeric" value="'+(COT.mg||'')+'" placeholder="Vacío = margen normal ('+Math.round(S.cfg.mo*100)+'% original · '+Math.round(S.cfg.ma*100)+'% alternativo)">'+(pr&&pr.mg?'<p class="h cot-det">✓ Margen de '+esc(pr.nombre)+': '+pr.mg+'%</p>':'<p class="h">Si escribes un margen, la app lo recuerda para este proveedor.</p>')
   +'<label class="cot-op"><input type="checkbox" id="cot-iva"'+(COT.iva?' checked':'')+'> Los precios son <b>+ IVA</b> (les sumo el 19%)</label>'
   +'<label class="cot-op"><input type="checkbox" id="cot-inv"'+(COT.inv?' checked':'')+'> Guardar en el <b>Inventario</b> con su código y proveedor</label>'
   +'<div class="g2"><button type="button" class="b" data-a="cot:agregar" id="cot-ok">Agregar</button><button type="button" class="b2" data-a="cot:volver">Otra imagen</button></div>');
@@ -2729,16 +2732,16 @@ function cotRevisar(l){COT.l=l;COT.det=false;if(l.prov&&!String(COT.prov||'').tr
 function cotCuenta(){var n=COT.l.filter(function(x){return x.ok}).length,b=$('#cot-ok');if(b)b.textContent=n?'Agregar '+n+' repuesto'+(n>1?'s':''):'Nada marcado'}
 document.addEventListener('input',function(e){var t=e.target;if(!t||!t.getAttribute)return;var f=t.getAttribute('data-cf');if(f){var r=t.closest('.cot-it');if(!r)return;var x=COT.l[+r.getAttribute('data-i')];if(!x)return;
   if(f==='ok'){x.ok=t.checked;r.classList.toggle('off',!x.ok);cotCuenta();vibrar(8)}else if(f==='pu'){var v=mNum(t.value);x.pu=v||0;t.value=v?money(v):''}else if(f==='q'){x.q=Math.max(1,parseInt(t.value,10)||1)}else x[f]=t.value;return}
- if(t.id==='cot-prov')COT.prov=t.value;if(t.id==='cot-iva')COT.iva=t.checked;if(t.id==='cot-inv')COT.inv=t.checked;if(t.id==='cot-mo')COT.mo=t.value},true);
+ if(t.id==='cot-prov'){COT.prov=t.value;var pq=cotProvRec(t.value),mi=$('#cot-mg');if(pq&&pq.mg&&mi&&!mi.value){mi.value=pq.mg;COT.mg=pq.mg}}if(t.id==='cot-mg'){var mv=parseInt(t.value.replace(/\D/g,''),10);COT.mg=mv>0&&mv<95?mv:'';t.value=t.value.replace(/\D/g,'').slice(0,2)}if(t.id==='cot-iva')COT.iva=t.checked;if(t.id==='cot-inv')COT.inv=t.checked;if(t.id==='cot-mo')COT.mo=t.value},true);
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='cot-mo')COT.mo=t.value;if(t&&(t.id==='cot-iva'||t.id==='cot-inv'))COT[t.id.slice(4)]=t.checked},true);
 function cotAgregar(){var l=COT.l.filter(function(x){return x.ok&&String(x.n).trim()&&x.pu>0});if(!l.length){toast('Marca al menos un repuesto con precio');return}
  var libre=15-S.d.items.length;if(libre<=0){toast('La orden ya tiene 15 ítems (el máximo)');return}if(l.length>libre){toast('Solo caben '+libre+' ítems más: agrego los primeros');l=l.slice(0,libre)}
  var prov=String(COT.prov||'').trim(),nuevo=prov?provNuevo(prov):false,cf=S.cfg,D=derive(),auto=String(D.mm||'').trim(),nInv=0;
- var pr=cotProvRec(prov);if(pr){var no=l.filter(function(x){return x.t==='Original'}).length;pr.cot={iva:!!COT.iva,tipo:no*2>=l.length?'Original':'Alternativo'}}
+ var pr=cotProvRec(prov);if(pr){var no=l.filter(function(x){return x.t==='Original'}).length;pr.cot={iva:!!COT.iva,tipo:no*2>=l.length?'Original':'Alternativo'};if(COT.mg)pr.mg=+COT.mg}
  l.forEach(function(x){var costo=Math.round(COT.iva?x.pu*(1+cf.iva):x.pu),it={q:String(x.q),n:String(x.n).trim(),t:x.t,c:String(costo)};
-  if(COT.mo)it.mo=COT.mo;itId(it);
+  if(COT.mo)it.mo=COT.mo;if(COT.mg)it.mg=+COT.mg;itId(it);
   if(COT.inv){var cod=String(x.cod||'').trim(),ex=cod?S.inv.filter(function(y){return norm(y.code)===norm(cod)})[0]:null;
-   var venta=Math.round(x.t==='Original'?costo/(1-cf.mo):costo/(1-cf.ma));
+   var venta=Math.round(COT.mg?costo/(1-COT.mg/100):x.t==='Original'?costo/(1-cf.mo):costo/(1-cf.ma));
    if(ex){ex.cost=costo;ex.price=venta;if(prov&&String(ex.notes||'').indexOf(prov)<0)ex.notes=(ex.notes?ex.notes+' · ':'')+'Proveedor: '+prov}
    else if(cod||!S.inv.some(function(y){return norm(y.name)===norm(it.n)})){S.inv.push({id:nextId(S.inv),code:cod,name:it.n,cat:'',tipo:'Producto',brand:'',cost:costo,price:venta,notes:[prov?'Proveedor: '+prov:'',auto?'Para: '+auto:''].filter(Boolean).join(' · '),comp:''});nInv++}}
   S.d.items.push(it)});

@@ -1796,7 +1796,7 @@ function carpetasAuto(P){var lim=function(t){return String(t||'').replace(/[\\\/
  if(!marca)return['Sin datos del vehículo'];if(modelo.indexOf(marca+' ')===0)modelo=modelo.slice(marca.length+1);var corto=(modelo.split(' ')[0]||'SIN MODELO'),cil=cilDe(P);return[marca,corto+(cil?' '+cil:''),anio||'Sin año']}
 function pdfLocal(){var d=S.d,D=derive(),P=D.P;flush();var html;try{html=window.INNOCAR_API.prepararPdf()}catch(e){toast('No se pudo preparar el PDF');return}
  var tipo=d.doc===RVD?'REV':d.doc==='Orden de Trabajo'?'OT':'PPT',lim=function(t){return String(t||'').replace(/[\\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim()};
- var nombre=[tipo+' '+lim(d.num),lim(fdate(d)),proper(lim(D.cli.name))||'Sin cliente',lim(P.patente).toUpperCase()||'Sin patente'].join(' - ')+'.pdf';
+ var nombre=[tipo+' '+lim(d.num),motivoPdf(d,D),lim(fdate(d)),proper(lim(D.cli.name))||'Sin cliente',lim(P.patente).toUpperCase()||'Sin patente'].filter(Boolean).join(' - ')+'.pdf';
  InnocarAndroid.pdfGuardar(JSON.stringify({html:html,carpetas:['INNOCAR'].concat(carpetasAuto(P)),nombre:nombre}));toast('Creando PDF…');vibrar(15)}
 /* datos para los widgets: resumen y accesos */
 var _widgetEnviar24=widgetEnviar;widgetEnviar=function(){if(!window.InnocarAndroid||!InnocarAndroid.widget)return;clearTimeout(widgetEnviar.t);widgetEnviar.t=setTimeout(function(){try{var docs=ftDocs(),todos=[S.d].concat(S.saved.filter(function(x){return x.uid!==S.d.uid}));
@@ -1881,8 +1881,11 @@ var _rInicio25=rInicio;rInicio=function(){_rInicio25.apply(this,arguments);var c
 document.head.appendChild(st)})();
 
 /* ===== v2.6: Enviar PDF por WhatsApp + recordatorio de mantención por kilometraje ===== */
+function motivoPdf(d,D){var l=pxMot(d).map(function(x){return String(x).trim()});if(!l.length)(D.rows||[]).forEach(function(r){if(r.mo&&String(r.name||'').trim())l.push(String(r.name).trim())});
+ var u=[],v={};l.forEach(function(x){var k=norm(x);if(!v[k]){v[k]=1;u.push(x)}});if(!u.length)return'';var t=u.slice(0,2).join(' y ')+(u.length>2?' y más':'');
+ t=t.replace(/[\\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim();if(t.length>48)t=t.slice(0,46).replace(/\s+\S*$/,'').replace(/\s+(de|del|la|las|el|los|y|en|con|a)$/i,'')+'…';return t.charAt(0).toUpperCase()+t.slice(1)}
 function nombrePdf(d,D){var P=D.P,tipo=d.doc===RVD?'REV':d.doc==='Orden de Trabajo'?'OT':'PPT',lim=function(t){return String(t||'').replace(/[\\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim()};
- return [tipo+' '+lim(d.num),lim(fdate(d)),proper(lim(D.cli.name))||'Sin cliente',lim(P.patente).toUpperCase()||'Sin patente'].join(' - ')+'.pdf'}
+ return [tipo+' '+lim(d.num),motivoPdf(d,D),lim(fdate(d)),proper(lim(D.cli.name))||'Sin cliente',lim(P.patente).toUpperCase()||'Sin patente'].filter(Boolean).join(' - ')+'.pdf'}
 function waApps(){try{return String(InnocarAndroid.whatsapps()||'').split(',').filter(Boolean)}catch(e){return[]}}
 function waPkg(){var l=waApps();if(l.length<2)return l[0]||'';var g=localStorage.getItem('innocar_wa_pkg');return l.indexOf(g)>=0?g:''}
 function waNombre(k){return k==='com.whatsapp.w4b'?'WhatsApp Business':'WhatsApp'}

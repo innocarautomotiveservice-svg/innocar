@@ -2650,30 +2650,57 @@ new MutationObserver(function(){var i=document.getElementById('fx-prov');if(i&&!
 /* --- lectura de cotizaciones --- */
 var COT={l:[],prov:'',iva:false,inv:true,mo:''};
 function cotNum(s){var v=+String(s).replace(/[.,\s]/g,'');return v}
-function cotFilas(r){if(typeof r==='string')return r.split(/\r?\n/).map(function(t){return t.trim()}).filter(Boolean);
+function cotSinAc(t){return String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+/* filas: texto pegado → líneas ('' = párrafo nuevo); foto → líneas agrupadas por altura, con '' cuando hay un espacio grande */
+function cotFilas(r){if(typeof r==='string')return r.split(/\r?\n/).map(function(t){return t.trim()});
  var L=(r&&r.lineas||[]).map(function(l){return{t:String(l.t||''),x:l.x||0,y:l.y||0,h:Math.max(8,l.h||20)}}).sort(function(a,b){return(a.y+a.h/2)-(b.y+b.h/2)}),F=[];
- L.forEach(function(l){var c=l.y+l.h/2,f=F.length?F[F.length-1]:null;if(f&&Math.abs(c-f.c)<Math.min(f.h,l.h)*.6){f.p.push(l);f.c=(f.c+c)/2}else F.push({c:c,h:l.h,p:[l]})});
- return F.map(function(f){return f.p.sort(function(a,b){return a.x-b.x}).map(function(x){return x.t}).join('  ')})}
-function cotCodigo(t){var m=String(t).toUpperCase().match(/(?:C[OÓ]D(?:IGO)?\.?|SKU|REF\.?|N[°º]?\s*PARTE)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/);if(m)return m[1];
+ L.forEach(function(l){var c=l.y+l.h/2,f=F.length?F[F.length-1]:null;if(f&&Math.abs(c-f.c)<Math.min(f.h,l.h)*.55){f.p.push(l);f.c=(f.c*(f.p.length-1)+c)/f.p.length;f.b=Math.max(f.b,l.y+l.h)}else F.push({c:c,h:l.h,y:l.y,b:l.y+l.h,p:[l]})});
+ var out=[];F.forEach(function(f,i){if(i&&f.y-F[i-1].b>Math.max(f.h,F[i-1].h)*1.15)out.push('');out.push(f.p.sort(function(a,b){return a.x-b.x}).map(function(x){return x.t}).join('  '))});return out}
+function cotCodigo(t){var m=cotSinAc(t).match(/(?:COD(?:IGO)?\.?|SKU|REF\.?|N[°º]?\s*PARTE)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/);if(m)return m[1];
  var tk=String(t).toUpperCase().split(/[\s,;|()]+/);for(var i=0;i<tk.length;i++){var k=tk[i].replace(/^[\-\.\/]+|[\-\.\/:]+$/g,'');
-  if(k.length<5||k.length>24)continue;if(/^\d{1,2}W-?\d{2}$/.test(k))continue;if(/^\$/.test(k)||/^\d{1,3}([.,]\d{3})+$/.test(k))continue;if(/^\d{1,2}[:\/]\d{2}/.test(k))continue;
+  if(k.length<5||k.length>24)continue;if(/^\d{1,2}W-?\d{2}$/.test(k))continue;if(/^\$/.test(k)||/^\d{1,3}([.,]\d{3})+$/.test(k))continue;if(/^\d{1,2}[:\/]\d{2}/.test(k))continue;if(/^[A-HJ-NPR-Z0-9]{17}$/.test(k)&&/[A-Z]/.test(k))continue;
   if(/\d/.test(k)&&/[A-Z]/.test(k)&&/^[A-Z0-9\-\/\.]+$/.test(k)&&(k.match(/\d/g)||[]).length>=2)return k;if(/^\d{6,14}$/.test(k))return k;if(/^\d{3,6}[\-\.]\d{2,6}([\-\.][A-Z0-9]{1,6})?$/.test(k)&&!/^\d{1,3}\.\d{3}$/.test(k))return k}return''}
-function cotParse(r){var filas=cotFilas(r),out=[],pend=null,ruido=/^(SUB\s*TOTAL|TOTAL|NETO|I\.?V\.?A|DESCUENTO|DESPACHO|ENVIO|ENV[IÍ]O|FLETE|VALIDEZ|FORMA DE PAGO|TRANSFER|BANCO|CTA|CUENTA|RUT|FECHA|HORA|COTIZACI[OÓ]N\s*N|ATENTAMENTE|SALUDOS|GRACIAS|HOY|AYER)\b/i;
- filas.forEach(function(t0){var t=t0.replace(/\s+/g,' ').trim();if(!t)return;var T=t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  if(ruido.test(T)||/^\d{1,2}:\d{2}(\s*[AP]\.?M\.?)?\s*[✓✔]*$/i.test(t)){pend=null;return}
-  var am=[],re=/\$\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,8})|(?:^|\s)(\d{1,3}(?:[.,]\d{3})+)(?=\s|$|[^\d])/g,m;while((m=re.exec(t))){var v=cotNum(m[1]||m[2]);if(v>=300&&v<=20000000)am.push({v:v,i:m.index,s:m[0]})}
-  var letras=(t.replace(/\$\s*[\d.,]+/g,'').match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/g)||[]).length;
-  if(!am.length){if(letras){pend=pend&&!/[:]$/.test(pend)&&pend.length<50&&!cotCodigo(t)&&!cotCodigo(pend)?pend+' '+t:t}return}
-  var txt=letras?t:(pend||'');if(!txt){return}
+function cotProveedor(filas){for(var i=0;i<Math.min(filas.length,12);i++){var T=cotSinAc(filas[i]);var m=T.match(/(ULT\.?\s*VEZ|EN LINEA|HACE \d+\s*MIN|ESCRIBIENDO|ONLINE|LAST SEEN)/);if(!m)continue;
+  var antes=filas[i].slice(0,T.indexOf(m[1])).trim(),k=i-1;while(k>0&&i-k<5&&!/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(filas[k]||''))k--;var c=antes||filas[k]||'';c=c.replace(/(\.\.\.|…).*$/,'').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .&'-]/g,' ').replace(/\s+/g,' ').trim();
+  c=c.replace(/\s+\S{1,2}$/,'').trim();if(c.length>=3)return c}return''}
+function cotProvMatch(n){var t=norm(n);if(!t)return'';var l=provLista(),i;for(i=0;i<l.length;i++)if(norm(l[i])===t)return l[i];for(i=0;i<l.length;i++){var x=norm(l[i]);if(x.indexOf(t)===0||t.indexOf(x)===0)return l[i]}return''}
+function cotLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var d=[],i,j;for(i=0;i<=a.length;i++)d[i]=[i];for(j=0;j<=b.length;j++)d[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function cotPalabras(t){return cotSinAc(t).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(function(w){return w.length>=4})}
+function cotParse(r){var filas=cotFilas(r).map(function(t){return String(t).replace(/[\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDEFF]|\uD83E[\uDD00-\uDEFF]/g,' ').replace(/\s+\d{1,2}:\d{2}(\s*[AP]\.?\s*M\.?)?[\s✓✔W]*$/i,'').replace(/\s+/g,' ').trim()});
+ var prov=cotProveedor(filas),out=[],pend=null,var0=null,pide=[],
+  ruido=/^(SUB\s*TOTAL|TOTAL|NETO|I\.?\s*V\.?\s*A|DESCUENTO|DSCTO|DCTO|A PAGAR|DESPACHO|ENVIO|FLETE|VALIDEZ|FORMA DE PAGO|TRANSFER|BANCO|CTA|CUENTA|RUT|FECHA|HORA|COTIZACION\s*N|ATENTAMENTE|SALUDOS|GRACIAS|HOY|AYER|STOCK)\b/,
+  saludo=/^(HOLA|BUENAS?|BUEN DIA|BUENOS DIAS|BUENAS TARDES|OK|OKA?Y?|DALE|SI|GRACIAS|MUCHAS GRACIAS|SALUDOS|AHI VA|TE COTIZO|COTIZACION)\b[!.,: ]*$/,
+  resumen=/\b(SUBTOTAL|DSCTO\.?|DCTO\.?|A PAGAR|I\.\s?V\.\s?A\.?)\s*\$?\s*\d/;
+ filas.forEach(function(t){var T=cotSinAc(t);if(/[×X]\s?\d{1,2}$/.test(T)&&!/\d{3}/.test(T.replace(/[×X]\s?\d{1,2}$/,'').replace(/\d{1,2}W-?\d{2}/,'').replace(/\b\d{1,2}L\b/,''))){var p=t.replace(/[×xX]\s?\d{1,2}\s*$/,'').replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/,'').replace(/^[A-Za-z]{1,2}[.)]?\s+(?=[A-ZÁÉÍÓÚ])/,'').trim();if(p.length>3)pide.push(p)}});
+ filas.forEach(function(t,ix){if(!t){pend=null;var0=null;return}var T=cotSinAc(t);
+  if(ruido.test(T)||resumen.test(T)||saludo.test(T.replace(/[¡!¿?]/g,'').trim())){pend=null;var0=null;return}
+  var am=[],re=/\$\s*(\d{1,3}(?:[.,\s]\d{3})+|\d{3,8})|(?:^|\s)(\d{1,3}(?:[.,]\d{3})+)(?=\s|$|[^\d,])/g,m;while((m=re.exec(t))){var v=cotNum(m[1]||m[2]);if(v>=300&&v<=20000000)am.push({v:v,i:m.index,s:m[0]})}
+  var limpio=t;am.forEach(function(x){limpio=limpio.replace(x.s,' ')});
+  var pal=(limpio.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/g)||[]);
+  if(!am.length){if(pal.length&&!/[×X]\s?\d{1,2}$/.test(T)){if(pend&&!var0&&pend.length<50&&!cotCodigo(t)&&!cotCodigo(pend)&&!/:$/.test(pend))pend=pend+' '+t;else pend=t;var0=null}return}
+  var txt=pal.length?t:(pend||'');if(!txt)return;
   var q=1,pu=am[am.length-1].v;if(am.length>=2){var a=am[0].v,b=am[am.length-1].v;if(a===b)pu=a;else if(b>a&&b%a===0&&b/a<=50){pu=a;q=b/a}else pu=b}
-  /* con un solo precio, la cantidad queda en 1 y el texto (x2, 2 un) se mantiene en el nombre: el precio es por lo descrito */
-  var cod=cotCodigo(txt)||cotCodigo(t);
-  var n=txt;am.forEach(function(x){n=n.replace(x.s,' ')});if(cod)n=n.replace(new RegExp('(C[OÓ]D(IGO)?\\.?|SKU|REF\\.?)?\\s*[:#]?\\s*'+cod.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&'),'i'),' ');
-  if(q>1)n=n.replace(/\b(CANT(IDAD)?\.?\s*:?\s*\d{1,2}|X\s?\d{1,2}|\d{1,2}\s*(UN|UND|UNID|UNIDADES|PZ|PZS)\.?)\b/ig,' ');n=n.replace(/\b(PRECIO|VALOR|C\/U|UNIT(ARIO)?|NETO|C\/IVA|IVA INCL(UIDO)?\.?)\b/ig,' ').replace(/[$•·*\-–—:|]+/g,' ').replace(/\s+/g,' ').trim();
-  if(n.length<3){pend=null;return}n=n.charAt(0).toUpperCase()+n.slice(1);if(n.length>70)n=n.slice(0,70).trim();
-  var tipo=/\b(ORIGINAL|GENUIN[OA]|OEM|MOPAR|MOTORCRAFT|TOYOTA GENUINE)\b/.test(T)?'Original':'Alternativo';
-  out.push({ok:true,n:n,cod:cod,q:q,pu:pu,t:tipo});pend=null});
- return out.slice(0,30)}
+  var mq=t.match(/^\s*(\d{1,2})\s+(?=\S*\d{5,})/);if(mq){q=+mq[1]||1;if(am.length>=2&&am[am.length-1].v<am[0].v)q=+mq[1]||1}
+  var nombre=pal.length?limpio:'',cod='',tipo=null;
+  /* línea "variante": Original $11.900 / Hanzo $3.900 debajo de un repuesto sin precio */
+  var corto=nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean);
+  var grp=null;
+  if(pal.length&&pend&&corto.length<=2&&nombre.replace(/\s+/g,' ').trim().length<=22){var base=pend;cod=cotCodigo(base);var bn=base;if(cod)bn=bn.replace(new RegExp(cod.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&'),'i'),' ');
+   var w=corto.join(' ');tipo=/^(ORIGINAL|GENUIN[OA]|OEM)$/i.test(cotSinAc(w))?'Original':'Alternativo';nombre=bn.trim()+' '+w;if(!var0)var0={id:ix};grp=var0.id}
+  else{if(!pal.length){nombre=pend||''}pend=null;var0=null;cod=cotCodigo(nombre)||cotCodigo(t)}
+  var n=nombre;if(cod)n=n.replace(new RegExp('(C[OÓ]D(IGO)?\\.?|SKU|REF\\.?)?\\s*[:#]?\\s*'+cod.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&'),'i'),' ');
+  if(q>1)n=n.replace(/\b(CANT(IDAD)?\.?\s*:?\s*\d{1,2}|X\s?\d{1,2}|\d{1,2}\s*(UN|UND|UNID|UNIDADES|PZ|PZS)\.?)\b/ig,' ');
+  n=n.replace(/^\s*\d{1,2}\s+/,' ').replace(/\b\d{1,3},\d{2}\b/g,' ').replace(/\s(UN|UND|C\/U)\s/g,' ').replace(/(\s+[A-Z])+\s*$/,' ').replace(/\b(PRECIO|VALOR|UNIT(ARIO)?|C\/IVA|IVA INCL(UIDO)?\.?)\b/ig,' ').replace(/[$•·*–—:|]+/g,' ').replace(/[\/\-]+\s*$/,'').replace(/\s+/g,' ').trim();
+  n=n.replace(/^F\.?\s+(de\s)/i,'Filtro $1').replace(/^Past\.?\s/i,'Pastilla ').replace(/^Amort\.?\s/i,'Amortiguador ');
+  /* nombre corto (ej. "Prestone"): lo completo con lo que pediste en tu mensaje */
+  var ws=cotPalabras(n);if(pide.length&&ws.length<=2){var mejor=null;pide.forEach(function(p){var pw=cotPalabras(p);ws.forEach(function(w){pw.forEach(function(x){if(w===x||(w.length>=6&&cotLev(w,x)<=2))mejor=mejor||{p:p,w:w,x:x}})})});
+   if(mejor){var rx=new RegExp(mejor.x.split('').join('[\\u0300-\\u036f]?'),'i');var full=mejor.p.normalize('NFD').replace(rx,n.trim()).normalize('NFC');n=cotSinAc(full).indexOf(cotSinAc(n))>=0?full:mejor.p+' '+n}}
+  if(n.length<3)return;n=n.charAt(0).toUpperCase()+n.slice(1);if(n.length>70)n=n.slice(0,70).trim();
+  var tx=!!tipo||/\b(ORIGINAL|GENUIN[OA]|OEM|MOPAR|MOTORCRAFT|ALTERNATIV[OA])\b/.test(T);if(!tipo)tipo=/\b(ORIGINAL|GENUIN[OA]|OEM|MOPAR|MOTORCRAFT)\b/.test(T)?'Original':'Alternativo';
+  out.push({ok:true,n:n,cod:cod,q:q,pu:pu,t:tipo,tx:tx,g:grp})});
+ /* en un grupo de variantes, el código del repuesto queda solo en el original (o en el primero) */
+ var gs={};out.forEach(function(x){if(x.g!=null)(gs[x.g]=gs[x.g]||[]).push(x)});Object.keys(gs).forEach(function(k){var l=gs[k],o=l.filter(function(x){return x.t==='Original'})[0]||l[0];l.forEach(function(x){if(x!==o)x.cod=''})});out.forEach(function(x){delete x.g});
+ out.prov=prov;return out}
 function cotMoLista(){return(S.d.items||[]).filter(function(it){return itCat(it)==='mo'}).map(function(it){return{id:itId(it),n:itNom(it)}})}
 function cotAbrir(){if(S.d.doc===RVD)return;var hay=window.InnocarAndroid&&!InnocarAndroid.__web&&InnocarAndroid.leerTexto;
  hoja('Leer cotización del proveedor','<p class="h">Saca un pantallazo de lo que te mandó el proveedor (WhatsApp, correo o web). La app busca los repuestos, sus códigos y precios para '+esc(String(derive().mm||'el auto de esta orden'))+'.</p>'
@@ -2684,10 +2711,12 @@ function cotAbrir(){if(S.d.doc===RVD)return;var hay=window.InnocarAndroid&&!Inno
 function cotImagen(file){toast('Leyendo la cotización…');var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   ocrLeer(c.toDataURL('image/jpeg',.9),function(res){if(!res){toast('No se pudo leer la imagen. Prueba de nuevo o pega el texto.');return}cotRevisar(cotParse(res))})};im.onerror=function(){toast('No se pudo abrir la imagen')};im.src=r.result};r.readAsDataURL(file)}
 function cotTexto(){hoja('Pegar cotización','<p class="h">Copia el mensaje del proveedor y pégalo aquí. Una línea por repuesto, con su precio.</p><textarea id="cot-ta" rows="9" placeholder="Pastilla freno del. Bosch 0986BB0587 $32.990&#10;Disco freno del. x2 $59.980"></textarea><div class="g2"><button type="button" class="b" data-a="cot:leertxt">Buscar repuestos</button><button type="button" class="b2" data-a="cot:volver">Volver</button></div>');setTimeout(function(){var t=$('#cot-ta');if(t)t.focus()},300)}
-function cotRevisar(l){COT.l=l;if(!l.length){hoja('Leer cotización del proveedor','<p class="h">No encontré repuestos con precio en esa imagen.</p><p class="h">Prueba con un pantallazo más cerca o pega el texto del mensaje.</p><div class="g2"><button type="button" class="b" data-a="cot:volver">Intentar de nuevo</button><button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>');return}
+function cotProvRec(n){n=norm(n||'');return n?S.prov.filter(function(p){return norm(p.nombre||'')===n})[0]:null}
+function cotRevisar(l){COT.l=l;COT.det=false;if(l.prov&&!String(COT.prov||'').trim()){COT.prov=cotProvMatch(l.prov)||l.prov;COT.det=true}
+ var pr=cotProvRec(COT.prov);if(pr&&pr.cot){COT.iva=!!pr.cot.iva;l.forEach(function(x){if(!x.tx&&pr.cot.tipo)x.t=pr.cot.tipo})}if(!l.length){hoja('Leer cotización del proveedor','<p class="h">No encontré repuestos con precio en esa imagen.</p><p class="h">Prueba con un pantallazo más cerca o pega el texto del mensaje.</p><div class="g2"><button type="button" class="b" data-a="cot:volver">Intentar de nuevo</button><button type="button" class="b2" data-a="cot:txt">📋 Pegar texto</button></div>');return}
  var mos=cotMoLista();if(COT.mo&&!mos.some(function(m){return m.id===COT.mo}))COT.mo='';
  hoja('Repuestos encontrados','<p class="h">Revisa y corrige si algo quedó mal. Desmarca lo que no quieras agregar.</p>'
-  +'<label>Proveedor</label><input id="cot-prov" value="'+esc(COT.prov)+'" placeholder="Ej.: Repuestos Talcahuano" autocomplete="off">'
+  +'<label>Proveedor</label><input id="cot-prov" value="'+esc(COT.prov)+'" placeholder="Ej.: Repuestos Talcahuano" autocomplete="off">'+(COT.det?'<p class="h cot-det">✓ Detectado en el pantallazo'+(pr&&pr.cot?' · uso lo mismo que la última vez':'')+'</p>':'')
   +(mos.length?'<label>¿Para qué mano de obra?</label><select id="cot-mo"><option value="">Sin asignar</option>'+mos.map(function(m){return'<option value="'+esc(m.id)+'"'+(COT.mo===m.id?' selected':'')+'>'+esc(m.n)+'</option>'}).join('')+'</select>':'')
   +'<div id="cot-l">'+l.map(function(x,i){return'<div class="cot-it'+(x.ok?'':' off')+'" data-i="'+i+'"><label class="cot-ck"><input type="checkbox" data-cf="ok"'+(x.ok?' checked':'')+'></label><div class="cot-cu">'
    +'<input data-cf="n" value="'+esc(x.n)+'" aria-label="Repuesto">'
@@ -2705,6 +2734,7 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='cot-
 function cotAgregar(){var l=COT.l.filter(function(x){return x.ok&&String(x.n).trim()&&x.pu>0});if(!l.length){toast('Marca al menos un repuesto con precio');return}
  var libre=15-S.d.items.length;if(libre<=0){toast('La orden ya tiene 15 ítems (el máximo)');return}if(l.length>libre){toast('Solo caben '+libre+' ítems más: agrego los primeros');l=l.slice(0,libre)}
  var prov=String(COT.prov||'').trim(),nuevo=prov?provNuevo(prov):false,cf=S.cfg,D=derive(),auto=String(D.mm||'').trim(),nInv=0;
+ var pr=cotProvRec(prov);if(pr){var no=l.filter(function(x){return x.t==='Original'}).length;pr.cot={iva:!!COT.iva,tipo:no*2>=l.length?'Original':'Alternativo'}}
  l.forEach(function(x){var costo=Math.round(COT.iva?x.pu*(1+cf.iva):x.pu),it={q:String(x.q),n:String(x.n).trim(),t:x.t,c:String(costo)};
   if(COT.mo)it.mo=COT.mo;itId(it);
   if(COT.inv){var cod=String(x.cod||'').trim(),ex=cod?S.inv.filter(function(y){return norm(y.code)===norm(cod)})[0]:null;
@@ -2717,7 +2747,7 @@ function cotAgregar(){var l=COT.l.filter(function(x){return x.ok&&String(x.n).tr
  save();flush();cerrarHoja();go('trabajo');vibrar(25);
  toast(l.length+' repuesto'+(l.length>1?'s':'')+' agregado'+(l.length>1?'s':'')+(nInv?' · '+nInv+' nuevo'+(nInv>1?'s':'')+' en Inventario':'')+(nuevo?' · proveedor nuevo: '+prov:''))}
 var _act36=act;act=function(a,e){if(a.indexOf('cot:')!==0)return _act36.apply(this,arguments);var p=a.split(':'),k=p[1];
- if(k==='abrir'||k==='volver'){cotAbrir();return}
+ if(k==='abrir'){COT.prov='';COT.det=false;cotAbrir();return}if(k==='volver'){cotAbrir();return}
  if(k==='img'||k==='cam'){var i=$(k==='img'?'#cot-gal':'#cot-cam');if(i){i.value='';i.click()}return}
  if(k==='txt'){cotTexto();return}
  if(k==='leertxt'){var t=$('#cot-ta');cotRevisar(cotParse(t?t.value:''));return}
@@ -2730,7 +2760,7 @@ new MutationObserver(function(){if(view==='trabajo')cotBoton()}).observe(documen
  +'.cot-btn{grid-column:1/-1;width:100%;background:#1d5bb8!important;color:#fff!important}.cot-or{display:grid;gap:8px;margin:10px 0}.cot-or .b,.cot-or .b2{min-height:50px;font-size:16px}#cot-ta{width:100%;font-size:16px;border-radius:12px;padding:10px;border:1px solid #c9d6ea}'
  +'.cot-it{display:flex;gap:8px;align-items:flex-start;border:1px solid #c9d6ea;background:#f3f6fc;border-radius:14px;padding:10px;margin:8px 0;transition:opacity .2s}.cot-it.off{opacity:.45}.cot-ck input{width:24px;height:24px;margin-top:8px}.cot-cu{flex:1;min-width:0;display:grid;gap:6px}.cot-cu input{width:100%;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #c9d6ea;min-height:40px}'
  +'.cot-fi{display:grid;grid-template-columns:1.4fr .6fr 1fr;gap:6px}.cot-tp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cot-tp button{min-height:36px;border-radius:10px;border:1px solid #c9d6ea;background:#fff;font-weight:600;color:#003781}.cot-tp button.on{background:#003781;color:#fff;border-color:#003781}'
- +'.cot-op{display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px}.cot-op input{width:22px;height:22px;flex:none}'
+ +'.cot-det{color:#16a34a!important;font-weight:600;margin:4px 0 0}body.tt .cot-det{color:#4ade80!important}.cot-op{display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px}.cot-op input{width:22px;height:22px;flex:none}'
  +'body.tt .pc-op{background:#22325e;border-color:#2b4479;color:#eef3fc}body.tt .pc-nuevo{color:#4ade80}body.tt .cot-it{background:#1d2c58;border-color:#2b4479}body.tt .cot-cu input,body.tt #cot-ta{background:#101c3d;color:#eef3fc;border-color:#2b4479}body.tt .cot-tp button{background:#101c3d;color:#eef3fc;border-color:#2b4479}body.tt .cot-tp button.on{background:#ffc629;color:#1b1400;border-color:#ffc629}';document.head.appendChild(st)})();
 
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */

@@ -2528,6 +2528,83 @@ document.head.appendChild(st)})();
 +'body.tt .fases .f.on{color:'+Y+'}body.tt .fases .f.on i{background:'+Y+';border-color:'+Y+';color:#1b1400;box-shadow:0 0 12px rgba(255,198,41,.5)}body.tt .fases .f.rech::before,body.tt .fases .f.ok::before{background:#1d5bb8}'
 +'@media print{body.tt{background:#fff!important;color:#000}}';
 document.head.appendChild(st)})();
+/* ===== v3.4: Subir a historias (Instagram / Estados de WhatsApp) ===== */
+var HIS={i:0,tapar:true,bx:.5,by:.6,bw:.26,img:null,logo:null,marca:null,cv:null,d:null};
+var HIS_M='acura alfa-romeo audi baic-motor bmw brilliance byd changan chery chevrolet chrysler citroen cupra daewoo daihatsu dodge dongfeng ds exeed faw fiat ford foton gac-group geely great-wall haima haval hino honda hyundai infiniti isuzu iveco jac jaecoo jaguar jeep jetour jmc kaiyi kgm kia lada land-rover landwind lexus lifan mahindra maxus mazda mercedes-benz mg mini mitsubishi nissan omoda opel peugeot porsche proton ram renault seat skoda ssangyong subaru suzuki tata tesla toyota volkswagen volvo zotye'.split(' ');
+var HIS_A={mercedes:'mercedes-benz',benz:'mercedes-benz',great:'great-wall',gwm:'great-wall',ssang:'ssangyong',vw:'volkswagen',land:'land-rover',range:'land-rover',alfa:'alfa-romeo',baic:'baic-motor',gac:'gac-group',chevy:'chevrolet',dfsk:'dongfeng',dfm:'dongfeng',samsung:'renault',gmc:'chevrolet'};
+function hisSlug(m){m=String(m||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();if(!m)return'';var s=m.replace(/\s+/g,'-');if(HIS_M.indexOf(s)>=0)return s;var w=m.split(/[\s-]+/)[0];if(HIS_A[w])return HIS_A[w];if(HIS_M.indexOf(w)>=0)return w;return''}
+function hisCarga(src){return new Promise(function(ok){if(!src){ok(null);return}var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
+function hisDatos(){var o=JSON.parse(pxDatos()),D=derive(),a=o.auto,mo=o.items.filter(function(x){return x.mo}).map(function(x){return x.n}),tr=[];
+ (mo.length?mo:o.motivos.map(function(m){return m.t})).forEach(function(t){t=String(t||'').trim();if(t&&tr.indexOf(t)<0)tr.push(t)});
+ var cil='';try{cil=cilDe(D.P)||''}catch(e){}
+ var km=String(a.km||'').replace(/\D/g,'');
+ return{fotos:o.recepcion.fotos,marca:proper(a.marca||''),modelo:String(a.modelo||'').toUpperCase(),sub:[a.anio,cil,km?Number(km).toLocaleString('es-CL')+' km':''].filter(Boolean).join(' · '),tr:tr,slug:hisSlug(a.marca)}}
+function hisWrap(c,t,max){var w=String(t).split(/\s+/),l=[],s='';w.forEach(function(x){var p=s?s+' '+x:x;if(c.measureText(p).width>max&&s){l.push(s);s=x}else s=p});if(s)l.push(s);return l}
+function hisRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function hisDibujar(){var cv=HIS.cv,d=HIS.d;if(!cv||!d)return;var c=cv.getContext('2d'),W=1080,H=1920,FH=d.tr.length>3?900:980,F='"Barlow Condensed",system-ui,sans-serif',Y='#ffc629';
+ c.fillStyle='#0b1530';c.fillRect(0,0,W,H);
+ var im=HIS.img;
+ if(im){var r=Math.max(W/im.width,FH/im.height),iw=im.width*r,ih=im.height*r,ix=(W-iw)/2,iy=(FH-ih)/2;c.save();c.beginPath();c.rect(0,0,W,FH);c.clip();c.drawImage(im,ix,iy,iw,ih);c.restore();
+  if(HIS.tapar){var bw=W*HIS.bw,bh=bw*.42,bx=W*HIS.bx-bw/2,by=FH*HIS.by-bh/2,t=document.createElement('canvas'),k=14;t.width=Math.max(2,Math.round(bw/k));t.height=Math.max(2,Math.round(bh/k));
+   var tc=t.getContext('2d');tc.drawImage(cv,bx,by,bw,bh,0,0,t.width,t.height);c.save();hisRR(c,bx,by,bw,bh,14);c.clip();c.imageSmoothingEnabled=true;c.drawImage(t,0,0,t.width,t.height,bx,by,bw,bh);c.fillStyle='rgba(16,28,61,.25)';c.fillRect(bx,by,bw,bh);c.restore()}
+ }else{c.fillStyle='#1d2c58';c.fillRect(0,0,W,FH);c.fillStyle='#8da3cf';c.font='600 44px system-ui';c.textAlign='center';c.fillText('Sin foto de recepción',W/2,FH/2);c.textAlign='left'}
+ var g=c.createLinearGradient(0,0,0,FH);g.addColorStop(0,'rgba(11,21,48,.55)');g.addColorStop(.18,'rgba(11,21,48,0)');g.addColorStop(.72,'rgba(11,21,48,0)');g.addColorStop(1,'#0b1530');c.fillStyle=g;c.fillRect(0,0,W,FH);
+ c.save();c.translate(70,FH-120);c.rotate(-.05);c.font='800 64px '+F;var tt='¡LISTO PARA RODAR!',tw=c.measureText(tt).width;c.fillStyle=Y;hisRR(c,0,-62,tw+56,86,16);c.fill();c.fillStyle='#1b1400';c.fillText(tt,28,0);c.restore();
+ var y=FH+40,x=70;
+ if(HIS.logo){c.save();c.beginPath();c.arc(x+56,y+56,56,0,7);c.fillStyle='#fff';c.fill();var lr=Math.min(80/HIS.logo.width,80/HIS.logo.height);c.drawImage(HIS.logo,x+56-HIS.logo.width*lr/2,y+56-HIS.logo.height*lr/2,HIS.logo.width*lr,HIS.logo.height*lr);c.restore();x+=140}
+ c.fillStyle='#fff';c.font='800 84px '+F;var tl=hisWrap(c,(d.marca.toUpperCase()+' '+d.modelo).trim()||'TU AUTO',W-x-70).slice(0,2);tl.forEach(function(l,i){c.fillText(l,x,y+76+i*80)});
+ c.fillStyle='#9fb6e3';c.font='600 38px system-ui';c.fillText(d.sub,x,y+76+(tl.length-1)*80+56);
+ y+=76+(tl.length-1)*80+110;
+ var FIN=H-190-40,CTA=170,PX=d.tr.length>3?74:90,cab=Math.max(1,Math.floor((FIN-CTA-20-y)/PX)),mx=d.tr.length>cab?Math.floor((FIN-CTA-20-y-50)/PX):cab,tr=d.tr.slice(0,Math.max(1,mx));c.font='700 '+(PX<90?46:52)+'px '+F;
+ tr.forEach(function(t){var l=hisWrap(c,t,W-210)[0];c.fillStyle=Y;var o=PX<90?-6:0;c.beginPath();c.arc(96,y+30+o,24,0,7);c.fill();c.strokeStyle='#1b1400';c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(85,y+31+o);c.lineTo(93,y+39+o);c.lineTo(108,y+22+o);c.stroke();c.fillStyle='#eef3fc';c.fillText(l,140,y+46+o);c.fillStyle='rgba(255,255,255,.09)';c.fillRect(70,y+PX-14,W-140,2);y+=PX});
+ if(d.tr.length>tr.length){c.fillStyle='#9fb6e3';c.font='600 38px system-ui';c.fillText('+ '+(d.tr.length-tr.length)+' trabajo'+(d.tr.length-tr.length>1?'s':'')+' más',140,y+44);y+=60}
+ var cy=Math.max(y+10,FIN-CTA);if(cy+CTA<=FIN){c.setLineDash([18,14]);c.strokeStyle=Y;c.lineWidth=5;hisRR(c,70,cy,W-140,CTA,30);c.stroke();c.setLineDash([]);
+ c.textAlign='center';c.fillStyle='#c9d6f0';c.font='500 38px system-ui';c.fillText('¿Tu auto necesita mantención?',W/2,cy+66);c.fillStyle=Y;c.font='800 54px '+F;c.fillText(S.cfg.hisCta||'Agenda tu hora por mensaje directo',W/2,cy+132);c.textAlign='left'}
+ c.fillStyle='#003781';c.fillRect(0,H-190,W,190);
+ if(HIS.marca){var mr=70/HIS.marca.height;c.drawImage(HIS.marca,70,H-130,HIS.marca.width*mr,70)}
+ c.textAlign='right';c.fillStyle=Y;c.font='700 40px '+F;c.fillText('Servicio automotriz',W-70,H-105);c.fillText(S.cfg.hisLugar||'Talcahuano',W-70,H-58);c.textAlign='left'}
+function hisAbrir(){var d;try{flush();d=hisDatos()}catch(e){toast('No se pudo armar la historia');return}HIS.d=d;HIS.i=0;
+ var f=d.fotos.length;
+ hoja('Subir a historias','<div class="his-w"><canvas id="his-cv" width="1080" height="1920"></canvas></div>'
+  +(f?'<p class="his-ay">'+(HIS.tapar?'Arrastra el recuadro borroso sobre la patente.':'La patente se verá en la historia.')+'</p>':'<p class="his-ay">Esta orden no tiene fotos de recepción.</p>')
+  +'<div class="his-op">'+(f>1?'<button type="button" class="b2" data-a="his:ant">‹ Foto</button><span>'+(HIS.i+1)+' / '+f+'</span><button type="button" class="b2" data-a="his:sig">Foto ›</button>':'')
+  +(f?'<button type="button" class="b2" data-a="his:menos">−</button><button type="button" class="b2" data-a="his:mas">+</button><label class="his-tp"><input type="checkbox" id="his-tapar"'+(HIS.tapar?' checked':'')+'> Tapar patente</label>':'')+'</div>'
+  +'<div class="his-bt"><button type="button" class="his-ig" data-a="his:ig">📸 Instagram</button><button type="button" class="his-wa" data-a="his:wa">💬 Estado de WhatsApp</button><button type="button" class="b2 his-otro" data-a="his:otro">Más opciones</button></div>'
+  +'<p class="his-ay">No muestra precios, nombre ni teléfono del cliente.</p>');
+ HIS.cv=$('#his-cv');var t=$('#his-tapar');if(t)t.onchange=function(){HIS.tapar=t.checked;var p=document.querySelector('.his-ay');if(p)p.textContent=HIS.tapar?'Arrastra el recuadro borroso sobre la patente.':'La patente se verá en la historia.';hisDibujar()};
+ var arr=false,mv=function(e){var r=HIS.cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height*1920/(HIS.d&&HIS.d.tr.length>3?900:980);if(fy>1)return;HIS.bx=Math.min(.95,Math.max(.05,fx));HIS.by=Math.min(.97,Math.max(.03,fy));if(!HIS.raf)HIS.raf=requestAnimationFrame(function(){HIS.raf=0;hisDibujar()})};
+ HIS.cv.addEventListener('pointerdown',function(e){if(!HIS.tapar||!HIS.img)return;arr=true;try{HIS.cv.setPointerCapture(e.pointerId)}catch(x){}mv(e);e.preventDefault()});
+ HIS.cv.addEventListener('pointermove',function(e){if(arr){mv(e);e.preventDefault()}});
+ ['pointerup','pointercancel'].forEach(function(n){HIS.cv.addEventListener(n,function(){arr=false})});
+ hisFoto();
+ Promise.all([document.fonts?document.fonts.load('800 40px "Barlow Condensed"').catch(function(){}):0,document.fonts?document.fonts.load('700 40px "Barlow Condensed"').catch(function(){}):0,
+  hisCarga(d.slug?'marcas/'+d.slug+'.webp':'').then(function(i){HIS.logo=i}),HIS.marca?0:hisCarga('logo-innocar.png').then(function(i){HIS.marca=i})]).then(hisDibujar);
+ hisDibujar();vibrar(15)}
+function hisFoto(){var f=HIS.d.fotos[HIS.i];hisCarga(f&&f.src).then(function(i){HIS.img=i;hisDibujar()});var s=document.querySelector('.his-op span');if(s)s.textContent=(HIS.i+1)+' / '+HIS.d.fotos.length}
+function hisB64(){return HIS.cv.toDataURL('image/jpeg',.9).split(',')[1]}
+function hisNombre(){return 'Historia INNOCAR '+String(S.d.num||'')+'.jpg'}
+function hisEnviar(dest){if(!HIS.cv)return;var b64;try{b64=hisB64()}catch(e){toast('No se pudo crear la imagen');return}
+ try{regAdd(S.d,'env','Creó una historia del auto')}catch(e){}vibrar(25);
+ if(window.InnocarAndroid&&InnocarAndroid.historia&&!InnocarAndroid.__web){InnocarAndroid.historia(JSON.stringify({b64:b64,destino:dest,nombre:hisNombre(),pkg:dest==='wa'?(waPkg()||waApps()[0]||''):''}));return}
+ HIS.cv.toBlob(function(bl){var file=new File([bl],hisNombre(),{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(function(){});return}
+  var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=hisNombre();document.body.appendChild(a);a.click();a.remove();toast('Imagen guardada: súbela desde Instagram o WhatsApp')},'image/jpeg',.9)}
+var _act34=act;act=function(a,e){if(a.indexOf('his:')!==0)return _act34.apply(this,arguments);var p=a.split(':')[1];
+ if(p==='abrir'){hisAbrir();return}
+ if(!HIS.d)return;var n=HIS.d.fotos.length;
+ if(p==='ant'||p==='sig'){if(n<2)return;HIS.i=(HIS.i+(p==='sig'?1:n-1))%n;hisFoto();vibrar(10);return}
+ if(p==='mas'||p==='menos'){HIS.bw=Math.min(.6,Math.max(.12,HIS.bw+(p==='mas'?.04:-.04)));hisDibujar();vibrar(10);return}
+ if(p==='ig'||p==='wa'||p==='otro'){hisEnviar(p);return}};
+function hisBoton(){var v=$('#v-orden');if(!v||!S.d||S.d.doc!=='Orden de Trabajo'||v.querySelector('[data-a="his:abrir"]'))return;var w=v.querySelector('button[data-a="wa"]');if(!w||!w.parentNode)return;
+ var b=document.createElement('button');b.type='button';b.className='his-btn';b.setAttribute('data-a','his:abrir');b.textContent='📸 Subir a historias';w.parentNode.appendChild(b)}
+new MutationObserver(function(){if(view==='orden')hisBoton()}).observe(document.body,{childList:true,subtree:true});
+(function(){var st=document.createElement('style');st.textContent='.his-btn{grid-column:1/-1;width:100%;margin-top:8px;border:0;border-radius:14px;padding:14px;min-height:50px;font:700 18px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.3px;color:#fff;background:linear-gradient(90deg,#f9ce34,#ee2a7b,#6228d7);box-shadow:0 6px 16px rgba(238,42,123,.3)}'
+ +'.his-w{display:flex;justify-content:center}#his-cv{width:min(62vw,300px);height:auto;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.35);touch-action:none;background:#0b1530}'
+ +'.his-ay{text-align:center;font-size:13px;color:#6b7a86;margin:8px 0}.his-op{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:6px 0}.his-op .b2{min-width:44px;min-height:40px}'
+ +'.his-tp{display:flex;align-items:center;gap:6px;font-size:14px}.his-tp input{width:20px;height:20px}'
+ +'.his-bt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.his-bt button{border:0;border-radius:14px;min-height:50px;font:700 17px "Barlow Condensed",system-ui,sans-serif;color:#fff}.his-ig{background:linear-gradient(90deg,#f9ce34,#ee2a7b,#6228d7)}.his-wa{background:#1fa855}.his-bt .his-otro{grid-column:1/-1;color:inherit}'
+ +'body.tt .his-ay{color:#93a8d2}';document.head.appendChild(st)})();
+
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

@@ -192,7 +192,7 @@ const P={
  discosPar:[70000,160000],            // par de discos, precio al cliente
  moComb:[15000,30000],                // filtro de combustible: según complejidad (en la bomba: hasta 45.000)
  moBujias:15000,                      // cambio de bujías: adicional a la mantención
- bujias:{normal:[20000,40000],iridium:[60000,100000],mazda:[120000,120000]},  // juego de 4, precio al cliente (normal e iridium: referencia de internet; Mazda iridium: confirmado)
+ bujias:{normal:[20000,40000],iridium:[60000,100000],mazda:[120000/(1-.10),120000/(1-.10)]},  // juego de 4, precio al cliente (normal e iridium: referencia de internet; Mazda iridium: costo 120.000 con 10 % de margen)
  bujIridium:['mazda','toyota','lexus','honda','subaru']   // marcas que por defecto llevan iridium
 };
 /* Costo referencial por litro (sin margen) para otras viscosidades */

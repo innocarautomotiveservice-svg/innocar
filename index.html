@@ -1027,6 +1027,7 @@ function pxDatos(){var d=pxD(),D=derive(),P=D.P,cf=S.cfg,r=d.rec||{},mots=pxMot(
   auto:{marca:P.marca||'',modelo:P.modelo||'',anio:String(P.anio||''),patente:P.patente||'',color:P.color||'',km:d.km||r.kmi||'',vin:P.chasis||''},
   recepcion:{fecha:pxFh(r.fh),km:r.kmi||'',comb:r.nivel||'',testigos:(r.tes||[]).slice(),estado:r.est||'',pertenencias:r.per||'',fotos:r.noimp?[]:fo(d.recFotos)},
   motivos:mots.map(function(m){return{t:m,v:items.filter(function(x){return x.g===m}).reduce(function(s,x){return s+x.E},0)}}),
+  pendientes:(d.pend||[]).filter(function(t){return (d.pendFuera||[]).indexOf(t)<0}).slice(0,10),
   diagnostico:mots.map(function(m){var g=d.diag[m]||{};return{m:m,txt:g.txt||'',con:g.con||'',fotos:fo(g.fotos)}}).filter(function(x){return x.txt||x.con||x.fotos.length}),
   reparacion:fo(d.repFotos),items:items,totales:{neto:D.T.F,iva:D.T.G,total:D.T.E,pct:Math.round((cf.iva||0)*100)},
   obs:(d.obs||[]).filter(function(x){return x&&x.trim()}),pago:d.pago,
@@ -2963,6 +2964,52 @@ function cfgMostrar(o){
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
  if(a==='cfgcrear'){e.stopPropagation();cfgArchivoCrear()}else if(a==='cfgcargar'){e.stopPropagation();var f=$('#cfg-file');if(f){f.value='';f.click()}}},true);
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='cfg-file'&&e.target.files&&e.target.files[0])cfgArchivoCargar(e.target.files[0])});
+/* ===== 📌 Pendientes del auto: lo que quedó sin hacer (presupuestos rechazados o "quedó pendiente") y se marca hecho cuando se hace después ===== */
+var PSTOP=['mantencion','revision','reemplazo','cambio','sistema','general','servicio','reparacion','para','con','del','los','las','una','uno','completo','completa','ambos','lados'];
+function pendSig(t){return norm(t).replace(/[^a-z0-9 ]/g,' ').split(' ').filter(function(w){return w.length>=4&&PSTOP.indexOf(w)<0}).map(function(w){return w.slice(0,5)})}
+function pendCubre(p,mo){var a=pendSig(p),b=pendSig(mo);if(!a.length)return norm(p)===norm(mo);return a.every(function(w){return b.indexOf(w)>=0})}
+function patN(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function docT(x){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.fecha||'');var t=m?new Date(+m[1],m[2]-1,+m[3]).getTime():0;var u=Date.parse(x.updatedAt||'')||0;return t?t+(u%86400000):u}
+function docMOs(x){return (x.items||[]).filter(function(it){return itCat(it)==='mo'&&String(it.n||'').trim()}).map(function(it){return String(it.n).trim()})}
+function pendDec(x){return ((x.portal||{}).resp||{}).decision||''}
+function pendRech(x){return /rechaz/i.test(x.estado||'')||pendDec(x)==='rechazado'}
+function pendApr(x){return /aprob/i.test(x.estado||'')||pendDec(x)==='aprobado'}
+function pendientesAuto(pat){pat=patN(pat);if(!pat)return [];
+ var docs=S.saved.filter(function(x){return x&&x.ov&&patN(x.ov.patente)===pat});if(S.d&&S.d.ov&&patN(S.d.ov.patente)===pat&&!docs.some(function(x){return x.uid===S.d.uid}))docs.push(S.d);
+ docs=docs.map(function(x){return x.uid===S.d.uid?S.d:x}).sort(function(a,b){return docT(a)-docT(b)});
+ var L=[];docs.forEach(function(x){var o=[];if(x.doc==='Presupuesto'&&pendRech(x))o=o.concat(docMOs(x));o=o.concat(x.pend||[]);
+  o.forEach(function(m){if((x.pendFuera||[]).indexOf(m)>=0)return;L.push({t:m,uid:x.uid,num:x.num,doc:x.doc,f:docT(x),rech:x.doc==='Presupuesto',hecho:null})})});
+ L.forEach(function(p){docs.forEach(function(y){if(p.hecho||y.uid===p.uid||docT(y)<p.f)return;var vale=y.doc!=='Presupuesto'||pendApr(y);if(!vale)return;
+  if(docMOs(y).some(function(m){return pendCubre(p.t,m)}))p.hecho={num:y.num,doc:y.doc,uid:y.uid}})});
+ var vis={},R=[];L.slice().reverse().forEach(function(p){var k=pendSig(p.t).join(' ')||norm(p.t);if(vis[k])return;vis[k]=1;R.push(p)});return R.reverse()}
+function pendTxtDoc(p){return (p.doc==='Presupuesto'?'Presupuesto':'OT')+' #'+esc(p.num||'')}
+function pendCardRec(){var d=S.d,pat=d&&d.ov&&d.ov.patente;if(!pat)return '';var l=pendientesAuto(pat).filter(function(p){return p.uid!==d.uid});if(!l.length)return '';
+ var pen=l.filter(function(p){return !p.hecho}),ok=l.filter(function(p){return p.hecho});if(!pen.length&&!ok.length)return '';
+ var mots=(d.rec&&d.rec.mot)||[];
+ return '<div class="card pend-card" id="pend-rec"><h3>📌 Pendientes de este auto</h3>'+(pen.length?'<p class="h">Quedaron sin hacer en visitas anteriores. Ofrécelos al cliente.</p>':'')
+  +pen.map(function(p){var ya=mots.some(function(m){return pendCubre(p.t,m)});return '<div class="pend-f"><span class="pend-tag">'+(p.rech?'NO APROBADO':'PENDIENTE')+'</span><div class="pend-x"><b>'+esc(p.t)+'</b><small>'+pendTxtDoc(p)+'</small></div>'
+   +(ya?'<span class="pend-ya">✓ En esta orden</span>':'<button type="button" class="b2" data-a="pendmot:'+esc(p.t)+'">+ Motivo</button>')+'<button type="button" class="pend-no" data-a="pendno:'+esc(p.uid)+'|'+esc(p.t)+'" aria-label="Ya no está pendiente">✕</button></div>'}).join('')
+  +(ok.length?'<details class="pend-ok"><summary>✓ '+ok.length+' ya concluido'+(ok.length==1?'':'s')+'</summary>'+ok.map(function(p){return '<div class="pend-f hecho"><span class="pend-tag ok">CONCLUIDO</span><div class="pend-x"><b>'+esc(p.t)+'</b><small>'+pendTxtDoc(p)+' → hecho en '+(p.hecho.doc==='Presupuesto'?'Presupuesto':'OT')+' #'+esc(p.hecho.num||'')+'</small></div></div>'}).join('')+'</details>':'')+'</div>'}
+function pendCardTrab(){var d=S.d;if(!d)return '';var l=d.pend||[],mos=docMOs(d).filter(function(m){return l.indexOf(m)<0});
+ return '<div class="card pend-card" id="pend-trab"><h3>📌 Quedó pendiente para otra visita</h3><p class="h">Lo que el cliente no hizo ahora (ej.: frenos traseros). Sale en su historial y te lo recuerdo cuando el auto vuelva. Cuando se haga, queda como concluido.</p>'
+  +l.map(function(t,i){return '<div class="pend-f"><span class="pend-tag">PENDIENTE</span><div class="pend-x"><b>'+esc(t)+'</b></div><button type="button" class="pend-no" data-a="pendquita:'+i+'" aria-label="Quitar">✕</button></div>'}).join('')
+  +(mos.length?'<div class="pend-chips">'+mos.map(function(m){return '<button type="button" class="chip" data-a="pendde:'+esc(m)+'">+ '+esc(m)+'</button>'}).join('')+'</div>':'')
+  +'<div class="g3" style="grid-template-columns:1fr auto;margin-top:8px"><input id="pend-in" placeholder="Ej.: Cambio de pastillas traseras"><button type="button" class="b" data-a="pendadd" style="margin-top:0">+ Agregar</button></div></div>'}
+function pendMontar(){try{var v=$('#v-recepcion');if(v){var o=$('#pend-rec'),w=document.createElement('div');w.innerHTML=pendCardRec();var c=w.firstChild;if(o){if(c)o.parentNode.replaceChild(c,o);else o.remove()}else if(c)v.insertBefore(c,v.firstChild)}
+ var t=$('#v-trabajo');if(t){var o2=$('#pend-trab'),w2=document.createElement('div');w2.innerHTML=pendCardTrab();if(o2)o2.parentNode.replaceChild(w2.firstChild,o2);else t.appendChild(w2.firstChild)}}catch(e){}}
+(function(){var _a=rRecepcion;rRecepcion=function(){var v=_a.apply(this,arguments);pendMontar();return v};var _b=rTrabajo;rTrabajo=function(){var v=_b.apply(this,arguments);pendMontar();return v};
+ var st=document.createElement('style');st.textContent='.pend-f{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #d5e0ef}.pend-f:first-of-type{border-top:0}.pend-x{flex:1;min-width:0}.pend-x b{display:block;font-size:15px}.pend-x small{display:block;color:#5b6b78;font-size:12px}'
+ +'.pend-tag{flex:none;font-size:10px;font-weight:900;letter-spacing:.8px;padding:4px 7px;border-radius:7px;background:#fde68a;color:#7c4a03;border:1.5px solid #d97706;transform:rotate(-3deg)}.pend-tag.ok{background:#dcfce7;color:#166534;border-color:#16a34a}'
+ +'.pend-no{flex:none;border:0;background:transparent;color:#8a99a4;font-size:18px;min-width:40px;min-height:40px}.pend-ya{flex:none;color:#166534;font-weight:700;font-size:13px}.pend-ok summary{cursor:pointer;color:#166534;font-weight:700;padding:8px 0;font-size:14px}.pend-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}'
+ +'body.tt .pend-f{border-top-color:#2b4479}body.tt .pend-x small{color:#8da3cf}body.tt .pend-tag{background:transparent;color:#ffc629;border-color:#ffc629}body.tt .pend-tag.ok{color:#4ade80;border-color:#4ade80;background:transparent}body.tt .pend-ok summary,body.tt .pend-ya{color:#4ade80}';
+ document.head.appendChild(st)})();
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,d=S.d;
+ if(a.indexOf('pendmot:')===0){e.stopPropagation();var t=a.slice(8);d.rec=d.rec||{};d.rec.mot=d.rec.mot||[];if(d.rec.mot.length>=8){toast('Máximo 8 motivos');return}if(d.rec.mot.indexOf(t)<0)d.rec.mot.push(t);save();vibrar(15);toast('Agregado como motivo: queda su mano de obra en Trabajo');if(typeof rMotivos==='function')rMotivos();pendMontar();return}
+ if(a.indexOf('pendno:')===0){e.stopPropagation();var q=a.slice(7),i=q.indexOf('|'),uid=q.slice(0,i),t2=q.slice(i+1);if(!confirm('¿Quitar “'+t2+'” de los pendientes de este auto?'))return;
+  var x=uid===d.uid?d:S.saved.filter(function(y){return y.uid===uid})[0];if(x){x.pendFuera=x.pendFuera||[];x.pendFuera.push(t2);if(x!==d){x.updatedAt=new Date().toISOString()}flush()}pendMontar();return}
+ if(a==='pendadd'){e.stopPropagation();var inp=$('#pend-in'),v=inp?inp.value.trim():'';if(!v){toast('Escribe qué quedó pendiente');return}d.pend=d.pend||[];if(d.pend.indexOf(v)<0)d.pend.push(v);save();vibrar(12);pendMontar();return}
+ if(a.indexOf('pendde:')===0){e.stopPropagation();d.pend=d.pend||[];var m=a.slice(7);if(d.pend.indexOf(m)<0)d.pend.push(m);save();vibrar(12);pendMontar();return}
+ if(a.indexOf('pendquita:')===0){e.stopPropagation();(d.pend||[]).splice(+a.slice(10),1);save();pendMontar();return}},true);
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

@@ -72,7 +72,15 @@ aside{position:sticky;top:16px}
 .wa svg{width:22px;height:22px;fill:#1faa53}
 .nota{font-size:13px;color:#cfe0ff;margin:12px 0 0}
 .limpiar{background:none;border:1px solid #ffffff55;color:#fff;border-radius:12px;min-height:44px;padding:8px 14px;margin-top:10px;width:100%}
-.tec{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--ln)}
+.tec{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:12px}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.mod{border:1px solid var(--ln);background:var(--bg);border-radius:12px;padding:10px 12px;text-align:left;min-height:56px}
+.mod b{display:block;font-size:16px}.mod small{color:var(--mut);font-size:13px}
+.mod[aria-pressed=true]{background:var(--sel);border-color:var(--nv);box-shadow:0 0 0 2px var(--nv) inset}
+.preg{margin-top:14px}
+.tec-d{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+.tec-d summary{cursor:pointer;color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center}
+[hidden]{display:none!important}
 .tec small{color:var(--mut);font-size:13px;display:block;margin-top:4px}
 .segs,.step{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .seg{border:1px solid var(--ln);background:var(--bg);border-radius:10px;min-height:44px;min-width:44px;padding:6px 12px;font-weight:600}
@@ -115,16 +123,20 @@ aside{position:sticky;top:16px}
 
   <section id="s2">
    <h2><span class="n">2</span>Tu vehículo</h2>
-   <div class="tipos" id="tipos"></div>
+   <div id="modwrap"><p class="h">Toca tu modelo y calculamos solos el aceite y los repuestos.</p><div class="mods" id="modelos"></div></div>
+   <div id="tipowrap"><p class="h">¿Qué tipo de vehículo es?</p><div class="tipos" id="tipos"></div></div>
    <div class="row2">
-    <div><label for="modelo">Modelo (opcional)</label><input type="text" id="modelo" placeholder="Ej.: Yaris, Tucson, Hilux" autocomplete="off"></div>
+    <div id="libre"><label for="modelo">Modelo (opcional)</label><input type="text" id="modelo" placeholder="Ej.: Yaris, Tucson, Hilux" autocomplete="off"></div>
     <div><label for="anio">Año (opcional)</label><input type="text" id="anio" inputmode="numeric" maxlength="4" placeholder="2018" autocomplete="off"></div>
    </div>
+   <div class="preg"><label>¿El freno de mano de tu auto es palanca o botón?</label><div class="segs" id="epb"></div></div>
+   <details class="tec-d"><summary>Datos técnicos (para el taller)</summary>
    <div class="tec">
     <div><label>Aceite</label><div class="segs" id="visc"></div><small id="lp"></small></div>
     <div><label>Litros aprox.</label><div class="step"><button type="button" class="seg" data-l="-0.5" aria-label="Menos aceite">−</button><b id="lt"></b><button type="button" class="seg" data-l="0.5" aria-label="Más aceite">+</button></div><small>Según el motor</small></div>
-    <div><label>Frenos traseros</label><div class="segs" id="tras"></div><small>Si no sabes, déjalo en disco</small></div>
+    <div><label>Frenos traseros</label><div class="segs" id="tras"></div><small>Disco = normal · Tambor = mixto</small></div>
    </div>
+   </details>
   </section>
 
   <section id="s3">
@@ -146,7 +158,7 @@ aside{position:sticky;top:16px}
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c0 .2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg>
     Pedir precio exacto por WhatsApp
    </a>
-   <p class="nota">Valores referenciales: el precio final depende del modelo, motor y repuestos disponibles. Te escribimos al +56 9 9494 7575 · Embalse Ovalle 4733, Talcahuano.</p>
+   <p class="nota">Valores referenciales: el precio final puede variar unos $20.000 según el motor y los repuestos disponibles. Te escribimos al +56 9 9494 7575 · Embalse Ovalle 4733, Talcahuano.</p>
    <button type="button" class="limpiar" id="limpiar">Empezar de nuevo</button>
   </div>
  </aside>
@@ -162,7 +174,7 @@ aside{position:sticky;top:16px}
    ===================================================================== */
 const P={
  insumos:15000,                       // una vez por trabajo
- moMant:{city:35000,sedan:40000,suv:45000,pick:50000},   // mano de obra mantención (SUV = 45.000 confirmado)
+ moMant:{city:35000,sedan:35000,suv:45000,pick:45000},   // mano de obra mantención: citycar y sedán 35.000, SUV 45.000 (camioneta: por confirmar)
  litros:{city:3.5,sedan:4,suv:5,pick:7},                 // litros de aceite aproximados por tipo
  aceite5w30:10000,                    // precio por litro 5W30
  margenAceite:.10,                    // otras viscosidades: costo referencial con 10 % de margen
@@ -176,6 +188,27 @@ const P={
 const VISC=[['5W30','5W30',null],['0W20','0W20',11000],['0W30','0W30',11000],['5W40','5W40',10500]];
 /* Costo referencial de filtros (sin margen) [desde, hasta] */
 const FILTROS={aceite:[5000,9000],aire:[7000,14000],polen:[6000,12000],comb:[12000,25000]};
+/* Si el modelo no está en la lista */
+/* MODELOS más comunes: [modelo, motor, tipo, litros de aceite con filtro (aprox.), freno trasero, extra]
+   tipo: city | sedan | suv | pick · freno trasero: disco | tambor · extra: 'd' diésel, 'h' híbrido, o viscosidad sugerida */
+const MODELOS={
+ toyota:[['Yaris','1.5','sedan',3.7,'tambor'],['Corolla','1.8 / 2.0','sedan',4.2,'disco','0W20'],['Corolla Cross','1.8 híbrido','suv',4.2,'disco','h'],['RAV4','2.0 / 2.5','suv',4.6,'disco','0W20'],['Rush','1.5','suv',4.2,'tambor'],['Hilux','2.4 diésel','pick',7.5,'tambor','d'],['Hilux','2.7 bencina','pick',5.5,'tambor'],['Fortuner','2.8 diésel','suv',7.5,'disco','d']],
+ chevrolet:[['Spark GT','1.2','city',3.2,'tambor'],['Sail','1.4 / 1.5','sedan',3.8,'tambor'],['Onix','1.0 turbo / 1.2','sedan',3.5,'tambor'],['Groove','1.5','suv',4,'tambor'],['Tracker','1.2 turbo','suv',4,'disco'],['Captiva','1.5 turbo','suv',4.5,'disco'],['Colorado','2.8 diésel','pick',6.5,'tambor','d']],
+ hyundai:[['Grand i10','1.2','city',3.6,'tambor'],['Accent','1.4 / 1.6','sedan',3.6,'tambor'],['Creta','1.5 / 1.6','suv',3.6,'tambor'],['Venue','1.6','suv',3.6,'tambor'],['Tucson','2.0','suv',4.8,'disco'],['Santa Fe','2.4 / 2.5','suv',4.8,'disco'],['Tucson / Santa Fe','2.0 / 2.2 diésel','suv',6.5,'disco','d']],
+ kia:[['Morning','1.0 / 1.2','city',3.2,'tambor'],['Rio','1.4','sedan',3.6,'tambor'],['Soluto','1.4','sedan',3.6,'tambor'],['Sonet','1.5','suv',3.6,'tambor'],['Seltos','1.6 / 2.0','suv',4,'disco'],['Sportage','2.0','suv',4.8,'disco'],['Sorento','2.4 / 2.5','suv',4.8,'disco']],
+ suzuki:[['S-Presso','1.0','city',2.7,'tambor'],['Celerio','1.0','city',2.7,'tambor'],['Swift','1.2','city',3.1,'tambor'],['Baleno','1.4','sedan',3.1,'tambor'],['Dzire','1.2','sedan',3.1,'tambor'],['Ertiga','1.5','suv',3.6,'tambor'],['Vitara','1.6','suv',4,'disco'],['Jimny','1.5','suv',3.6,'tambor']],
+ nissan:[['March','1.6','city',3.4,'tambor'],['Versa','1.6','sedan',3.4,'tambor'],['Sentra','1.8 / 2.0','sedan',4.2,'disco'],['Kicks','1.6','suv',3.8,'tambor'],['Qashqai','2.0','suv',4.6,'disco'],['X-Trail','2.5','suv',4.6,'disco'],['NP300 Navara','2.3 / 2.5 diésel','pick',7,'tambor','d']],
+ mazda:[['Mazda 2','1.5','sedan',4.2,'tambor','0W20'],['Mazda 3','2.0','sedan',4.5,'disco','0W20'],['CX-3','2.0','suv',4.2,'disco','0W20'],['CX-30','2.0','suv',4.5,'disco','0W20'],['CX-5','2.0 / 2.5','suv',4.5,'disco','0W20'],['BT-50','3.0 diésel','pick',8,'tambor','d']],
+ peugeot:[['208','1.2 PureTech','city',3.5,'tambor'],['2008','1.2 turbo','suv',3.5,'disco'],['301','1.6','sedan',3.2,'tambor'],['3008','1.6 turbo','suv',4.3,'disco'],['Partner','1.6 diésel','pick',3.8,'tambor','d']],
+ ford:[['EcoSport','1.5','suv',4.1,'tambor'],['Territory','1.5 turbo','suv',4.2,'disco'],['Ranger','2.2 diésel','pick',8.5,'tambor','d'],['Ranger','3.2 diésel','pick',9.5,'tambor','d']],
+ mitsubishi:[['Mirage','1.2','city',3.4,'tambor'],['ASX','2.0','suv',4.3,'disco'],['Outlander','2.4','suv',4.3,'disco'],['Montero Sport','2.4 diésel','suv',7.5,'disco','d'],['L200','2.4 diésel','pick',7.5,'tambor','d']],
+ mg:[['MG3','1.5','city',4,'tambor'],['MG5','1.5','sedan',4,'disco'],['ZS','1.5','suv',4,'disco'],['ZX','1.5','suv',4,'disco'],['HS','1.5 turbo','suv',4.5,'disco']],
+ chery:[['Tiggo 2','1.5','suv',4,'tambor'],['Tiggo 3','1.6','suv',4,'disco'],['Tiggo 4','1.5','suv',4,'disco'],['Tiggo 7','1.5 turbo','suv',4.5,'disco'],['Tiggo 8','1.6 turbo','suv',4.5,'disco']],
+ volkswagen:[['Gol','1.6','sedan',3.6,'tambor'],['Polo / Virtus','1.6','sedan',3.6,'tambor'],['T-Cross','1.0 turbo','suv',4,'tambor'],['Tiguan','1.4 / 2.0 turbo','suv',4.5,'disco'],['Amarok','2.0 diésel','pick',6.5,'tambor','d']],
+ renault:[['Kwid','1.0','city',2.8,'tambor'],['Symbol / Logan','1.6','sedan',4.8,'tambor'],['Duster','1.6','suv',4.8,'tambor'],['Oroch','1.6 / 2.0','pick',4.8,'tambor'],['Koleos','2.5','suv',4.8,'disco']],
+ subaru:[['Impreza / XV','2.0','suv',4.8,'disco','0W20'],['Forester','2.0 / 2.5','suv',5,'disco','0W20'],['Outback','2.5','suv',5,'disco','0W20']],
+ honda:[['City','1.5','sedan',3.6,'tambor','0W20'],['Civic','1.5 / 2.0','sedan',3.7,'disco','0W20'],['HR-V','1.8','suv',3.7,'disco','0W20'],['CR-V','1.5 turbo / 2.4','suv',3.9,'disco','0W20']]
+};
 const TRAS=[['disco','Disco','Freno normal'],['tambor','Tambor','Mixto: disco adelante, tambor atrás'],['electrico','Eléctrico','Freno de mano eléctrico atrás']];
 
 const TIPOS=[
@@ -194,19 +227,24 @@ const CEL='56994947575';
 /* Líneas de cada servicio. k = clave: líneas con la misma clave se cobran una sola vez. */
 const mg=(c,m)=>c/(1-m);
 const L=(k,n,a,b,g)=>({k,n,a,b:b??a,g});
-function ctx(){const prem=PREMIUM.includes(st.marca)?P.premium:1;return{prem,f:(TIPOS.find(t=>t[0]===st.tipo)||[])[3]||1,lt:st.litros??P.litros[st.tipo]}}
+const modelo=()=>st.mod==null?null:(MODELOS[st.marca]||[])[st.mod]||null;
+const diesel=()=>modelo()?.[5]==='d';
+function trasero(){if(st.epb)return'electrico';return st.trasM||modelo()?.[4]||'disco'}
+function ctx(){const prem=PREMIUM.includes(st.marca)?P.premium:1,m=modelo();return{prem,f:(TIPOS.find(t=>t[0]===st.tipo)||[])[3]||1,lt:st.litros??(m?m[3]:P.litros[st.tipo])}}
 const ins=()=>L('ins','Insumos de taller',P.insumos,P.insumos,'i');
 const moM=()=>L('moM','Mano de obra mantención',P.moMant[st.tipo],P.moMant[st.tipo],'mo');
 const filtro=(id,n)=>{const c=ctx(),[a,b]=FILTROS[id];return L('f-'+id,n,mg(a,P.margenFiltro)*c.prem,mg(b,P.margenFiltro)*c.prem,'r')};
 function precioLitro(){const v=VISC.find(v=>v[0]===st.visc)||VISC[0];return v[2]==null?P.aceite5w30:mg(v[2],P.margenAceite)}
 const fixed=(k,n,a,b)=>()=>{const c=ctx();return[L(k,n,a*c.f*c.prem,b*c.f*c.prem,'r')]};
+const oil=()=>{const c=ctx(),pl=precioLitro();return L('oil','Aceite '+st.visc+' × '+String(c.lt).replace('.',',')+' L',pl*c.lt,pl*c.lt,'r')};
 const SERVICIOS=[
- ['aceite','Cambio de aceite y filtro',()=>'Aceite '+st.visc+' · '+String(ctx().lt).replace('.',',')+' L aprox.','Mantención',()=>{const c=ctx(),pl=precioLitro();return[moM(),ins(),L('oil','Aceite '+st.visc+' × '+String(c.lt).replace('.',',')+' L',pl*c.lt,pl*c.lt,'r'),filtro('aceite','Filtro de aceite')]}],
+ ['mantkm','Mantención por kilometraje',()=>'Aceite '+st.visc+', filtros de aceite, aire y polen'+(diesel()?' y combustible':'')+', revisión general','Mantención',()=>[moM(),ins(),oil(),filtro('aceite','Filtro de aceite'),filtro('aire','Filtro de aire'),filtro('polen','Filtro de polen'),...(diesel()?[filtro('comb','Filtro de combustible')]:[])]],
+ ['aceite','Solo cambio de aceite y filtro',()=>'Aceite '+st.visc+' · '+String(ctx().lt).replace('.',',')+' L aprox.','Mantención',()=>[moM(),ins(),oil(),filtro('aceite','Filtro de aceite')]],
  ['faire','Filtro de aire','Del motor, en la misma mantención','Mantención',()=>[moM(),ins(),filtro('aire','Filtro de aire')]],
  ['fpolen','Filtro de cabina (polen)','Filtro del aire acondicionado','Mantención',()=>[moM(),ins(),filtro('polen','Filtro de polen')]],
  ['fcomb','Filtro de combustible','Recomendado en diésel','Mantención',()=>[moM(),ins(),filtro('comb','Filtro de combustible')]],
  ['fdel','Frenos delanteros','Pastillas y mano de obra','Frenos',()=>{const c=ctx();return[ins(),L('moFD','Mano de obra frenos delanteros',P.moFrenoDel,P.moFrenoDel,'mo'),L('pd','Pastillas delanteras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')]}],
- ['ftras','Frenos traseros',()=>(TRAS.find(t=>t[0]===st.tras)||TRAS[0])[2],'Frenos',()=>{const c=ctx(),t=TRAS.find(t=>t[0]===st.tras)||TRAS[0],m=P.moFrenoTras[t[0]];return[ins(),L('moFT','Mano de obra frenos traseros ('+t[1].toLowerCase()+')',m[0],m[1],'mo'),L('pt',st.tras==='tambor'?'Balatas traseras':'Pastillas traseras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')]}],
+ ['ftras','Frenos traseros',()=>(TRAS.find(t=>t[0]===trasero())||TRAS[0])[2],'Frenos',()=>{const c=ctx(),t=TRAS.find(t=>t[0]===trasero())||TRAS[0],m=P.moFrenoTras[t[0]];return[ins(),L('moFT','Mano de obra frenos traseros ('+t[1].toLowerCase()+')',m[0],m[1],'mo'),L('pt',t[0]==='tambor'?'Balatas traseras':'Pastillas traseras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')]}],
  ['liqfr','Cambio de líquido de frenos','Purgado completo del sistema','Frenos',fixed('liqfr','Cambio de líquido de frenos',35000,50000)],
  ['scan','Escáner computarizado','Lectura de fallas y testigos del tablero','Diagnóstico',fixed('scan','Escáner computarizado',25000,35000)],
  ['precompra','Revisión pre-compra','Informe con fotos antes de comprar un usado','Diagnóstico',fixed('precompra','Revisión pre-compra',45000,60000)],
@@ -233,7 +271,7 @@ const money=n=>'$'+r1(n).toLocaleString('es-CL');
 const rango=(a,b)=>r1(a)===r1(b)?money(a):money(a)+' – '+money(b);
 const txt=v=>typeof v==='function'?v():v;
 
-const BASE={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:'',visc:'5W30',litros:null,tras:'disco'};
+const BASE={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:'',visc:'5W30',litros:null,mod:null,epb:false,trasM:null};
 let st={...BASE};
 
 function lineas(sel){const m=new Map();sel.forEach(id=>{const s=byId(id);if(s)s[4]().forEach(l=>{if(!m.has(l.k))m.set(l.k,l)})});return[...m.values()]}
@@ -253,14 +291,20 @@ function drawTipos(){
 function drawTec(){
  $('visc').innerHTML=VISC.map(v=>`<button type="button" class="seg" data-v="${v[0]}" aria-pressed="${v[0]===st.visc}">${v[1]}</button>`).join('');
  $('lt').textContent=String(ctx().lt).replace('.',',')+' L';
- $('tras').innerHTML=TRAS.map(t=>`<button type="button" class="seg" data-r="${t[0]}" aria-pressed="${t[0]===st.tras}">${t[1]}</button>`).join('');
+ $('tras').innerHTML=TRAS.filter(t=>t[0]!=='electrico').map(t=>`<button type="button" class="seg" data-r="${t[0]}" aria-pressed="${!st.epb&&t[0]===trasero()}">${t[1]}</button>`).join('');
+ $('epb').innerHTML=[[0,'Palanca'],[1,'Botón (eléctrico)']].map(([v,n])=>`<button type="button" class="seg" data-e="${v}" aria-pressed="${!!v===st.epb}">${n}</button>`).join('');
+ const ms=MODELOS[st.marca]||[];
+ $('modelos').innerHTML=ms.length?ms.map((m,i)=>`<button type="button" class="mod" data-o="${i}" aria-pressed="${i===st.mod}"><b>${esc(m[0])}</b><small>${esc(m[1])}${m[5]==='h'?' · híbrido':''}</small></button>`).join('')+`<button type="button" class="mod" data-o="-1" aria-pressed="${st.mod===-1}"><b>Otro modelo</b><small>Lo escribo yo</small></button>`:'';
+ $('modwrap').hidden=!ms.length;
+ $('libre').hidden=ms.length&&st.mod!==-1;
+ $('tipowrap').hidden=!!modelo();
  $('lp').textContent=money(precioLitro())+' por litro';
 }
 function drawSrv(){
  $('cats').innerHTML=CATS.map(c=>`<button type="button" class="cat" data-c="${c}" aria-pressed="${c===st.cat}">${c}</button>`).join('');
  $('srvs').innerHTML=SERVICIOS.filter(s=>st.cat==='Todos'||s[3]===st.cat).map(s=>{const on=st.sel.includes(s[0]),[a,b]=extra(s[0]),mas=!on&&st.sel.length&&suma(s[4]())[0]>a+1;return`<button type="button" class="srv" data-s="${s[0]}" aria-pressed="${on}"><i>${on?'✓':''}</i><b>${s[1]}</b><small>${esc(txt(s[2]))}</small><span class="p">${mas?'+ ':''}${rango(a,b)}</span></button>`}).join('');
 }
-function vehTxt(){return [st.marca&&nombre(st.marca),st.modelo,st.anio].filter(Boolean).join(' ')}
+function vehTxt(){const m=modelo();return [st.marca&&nombre(st.marca),m?m[0]+' '+m[1]:st.modelo,st.anio].filter(Boolean).join(' ')}
 function drawRes(){
  const ls=lineas(st.sel),[min,max]=suma(ls),t=TIPOS.find(t=>t[0]===st.tipo),ok=ls.length>0;
  $('veh').textContent=st.marca?vehTxt()+' · '+t[1]:'Elige la marca y el tipo de vehículo';
@@ -280,10 +324,12 @@ function calc(){drawTec();drawSrv();drawRes()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;drawMarcas();calc();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
+ if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;st.mod=null;st.litros=null;st.trasM=null;drawMarcas();calc();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
  else if(d.t){st.tipo=d.t;st.litros=null;drawTipos();calc()}
  else if(d.v){st.visc=d.v;calc()}
- else if(d.r){st.tras=d.r;calc()}
+ else if(d.r){st.trasM=d.r;st.epb=false;calc()}
+ else if(d.e!==undefined){st.epb=d.e==='1';calc()}
+ else if(d.o!==undefined){const i=+d.o;st.mod=st.mod===i?null:i;st.litros=null;st.trasM=null;const m=modelo();if(m){st.tipo=m[2];st.visc=/W/.test(m[5]||'')?m[5]:'5W30';drawTipos()}calc()}
  else if(d.l){st.litros=Math.min(12,Math.max(2,ctx().lt+(+d.l)));calc()}
  else if(d.c){st.cat=d.c;drawSrv()}
  else if(d.s!==undefined){st.sel=st.sel.includes(d.s)?st.sel.filter(x=>x!==d.s):[...st.sel,d.s];drawSrv();drawRes()}
@@ -295,7 +341,7 @@ $('buscar').addEventListener('input',drawMarcas);
 $('modelo').addEventListener('input',e=>{st.modelo=e.target.value.trim();drawRes()});
 $('anio').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');st.anio=e.target.value;drawRes()});
 
-function start(d){if(d&&typeof d==='object'&&Array.isArray(d.sel))st={...BASE,...d,sel:d.sel.filter(id=>typeof id==='string'&&byId(id))};$('modelo').value=st.modelo||'';$('anio').value=st.anio||'';all()}
+function start(d){if(d&&typeof d==='object'&&Array.isArray(d.sel))st={...BASE,...d,mod:Number.isInteger(d.mod)?d.mod:null,sel:d.sel.filter(id=>typeof id==='string'&&byId(id))};$('modelo').value=st.modelo||'';$('anio').value=st.anio||'';all()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

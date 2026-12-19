@@ -5,8 +5,7 @@ Resumen para ponerse al día en otra conversación. Fecha: 19 de diciembre de 20
 ## Dónde está todo
 
 - Repositorio: `innocarautomotiveservice-svg/innocar`
-- Rama con los cambios: **`claude/exciting-knuth-vygw03`**. **Todavía NO está en `main`**, así que no aparece en el sitio publicado.
-- Ya incluye lo último de `main` (versión 3.9.9: "la app web descarga siempre la versión nueva"). Para publicar basta con pasar esta rama a `main`.
+- **Todo está publicado en `main`** (commit `1f94176`, app versión 3.10.0) y GitHub Pages lo publicó sin errores. Para mejoras nuevas, partir siempre desde el `main` actual.
 - **El sitio ahora es GitHub Pages:** `https://innocarautomotiveservice-svg.github.io/innocar/`. Netlify (`innocar-talcahuano.netlify.app`) dejó de usarse porque se acabaron los créditos. Todo lo nuevo apunta a GitHub.
 - **Pendiente en la app:** en Ajustes → Guardar en Google Drive → "Tu página web (para el link del cliente)" debe ir la dirección de GitHub de arriba. Si todavía dice Netlify, los links que reciben los clientes no abren.
 
@@ -55,12 +54,21 @@ Pendiente: calibrar con órdenes reales (respaldo de la app o presupuestos), sac
   2. En `doGet`: `if (p.formato === 'qr') return innocarQrResponder(p);`.
   3. Al final: las funciones `innocarQrGuardar` (guarda en Script Properties `QR_<código>`) e `innocarQrResponder` (bloqueo con CacheService `QRINT_<código>`).
 - `pagina.html` no cambia.
-- Para activarlo: reemplazar Code.gs, guardar y luego Implementar → Gestionar implementaciones → editar → Nueva versión. El enlace no cambia.
+- **Ya está implementado** (19-12-2026). Prueba: `…/exec?formato=qr&q=AAAAAAAA` responde `{"ok":false,"error":"sin_vincular"}`, que es lo correcto.
+- Si se cambia el script de nuevo: partir de `stickers/Code.gs`, reemplazar, guardar y luego Implementar → Gestionar implementaciones → editar → Nueva versión. El enlace no cambia.
 
 ## Qué falta
 
-1. El dueño reemplaza Code.gs en el computador e implementa una nueva versión.
-2. Poner la dirección de GitHub en "Tu página web" de la app.
-3. Pasar la rama `claude/exciting-knuth-vygw03` a `main` para publicar en GitHub Pages.
-4. Probar un sticker real con un auto antes de imprimir el lote.
-5. Calibrar el cotizador con órdenes reales y confirmar los valores pendientes.
+Hecho: Code.gs nuevo implementado y todo publicado en `main`.
+
+1. Revisar que en la app "Tu página web" diga la dirección de GitHub.
+2. Probar un sticker real con un auto antes de imprimir el lote completo. El lote 1 que vale es el PDF con la dirección de GitHub; la hoja anterior, que apuntaba a Netlify, nunca se imprimió.
+3. Calibrar el cotizador con órdenes reales y confirmar los valores pendientes.
+
+## Reglas para no cometer errores
+
+- Todas las funciones de `index.html` están dentro de una función grande `(function(){ ... })()`, así que no son globales. Para extender algo, hay que envolver la función dentro de ese mismo bloque (como `var _rCfg = rCfg; rCfg = function(){...}`). Un archivo `.js` aparte no ve `S`, `rCfg`, etc.
+- Cada vez que cambie la app, subir la versión del caché en `sw.js` (`const C='innocar-web-…'`) para que los equipos se actualicen.
+- El sitio vive en la carpeta `/innocar/` de GitHub Pages. Las direcciones deben ser relativas (`qr.html`, `o/…`), nunca con `/` al inicio.
+- Los stickers impresos llevan la dirección escrita en el QR, así que no hay que cambiar ni mover `qr.html` sin dejar una redirección.
+- No usar Netlify: se acabaron los créditos.

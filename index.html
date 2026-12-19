@@ -3111,6 +3111,52 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  +'.ct-cli small{color:inherit}'
  +'body.tt .ct-g{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}body.tt .ct-chip{background:rgba(255,198,41,.1);border-color:rgba(255,198,41,.35)}body.tt .ct-f.on{background:#ffc629;border-color:#ffc629;color:#111}body.tt .ct-tag{background:rgba(96,165,250,.18);color:#93c5fd}body.tt .ct-tag.rep{background:rgba(74,222,128,.15);color:#4ade80}body.tt .ct-tag.ins{background:rgba(148,163,184,.15);color:#cbd5e1}body.tt .lnk,body.tt .ct-e .lnk{color:#ffc629}';
  document.head.appendChild(st)})();
+/* ===== 3.13: diseño del PDF (cotización / orden) ===== */
+(function(){var _sheet=sheet;
+ function fISO(d){var f=d.fecha||String(d.updatedAt||'').slice(0,10)||todayISO();return /^\d{4}-\d{2}-\d{2}/.test(f)?f.slice(0,10):f}
+ function mas30(f){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(f);if(!m)return'';var t=new Date(+m[1],m[2]-1,+m[3]+30);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+ function F(a,b){return b?'<div><span>'+esc(a)+'</span> <b>'+esc(b)+'</b></div>':''}
+ sheet=function(){if(S.d.doc===RVD)return _sheet();var D=derive(),cf=S.cfg,d=S.d,P=D.P,pres=d.doc==='Presupuesto',titulo=pres?'COTIZACIÓN':'ORDEN DE TRABAJO',fe=fISO(d),iva=Math.round(cf.iva*100);
+  var est=d.estado||'';if(pres&&/pendiente/i.test(est)){var vh=mas30(fe);est=vh&&vh<todayISO()?'Vencido':'Vigente'}
+  var h='<div class="sh sx">';
+  h+='<div class="sx-h"><div><div class="sx-marca">'+esc(cf.nombre||'INNOCAR')+'</div><div class="sx-sub">'+esc(cf.giro||'')+'</div><div class="sx-sub">RUT: '+esc(cf.rut||'')+'</div>'+((cf.dir||cf.mov)?'<div class="sx-sub sx-ch">'+esc([cf.dir,cf.mov?'Móvil: '+String(cf.mov).replace(/\s*\|\s*/g,' · '):''].filter(Boolean).join(' · '))+'</div>':'')+'</div>'
+   +'<div class="sx-tag"><div class="sx-tt">'+titulo+'</div><div class="sx-num">Número: #'+esc(d.num)+'</div></div></div>';
+  var modelo=[D.mm,P.anio?'('+P.anio+')':''].filter(Boolean).join(' ').toUpperCase();
+  h+='<div class="sx-g"><div class="sx-c"><div class="sx-ct">DETALLES DOCUMENTO</div><div class="sx-cb">'+F('Fecha Emisión:',fe)+(pres?F('Válido hasta:',mas30(fe)):'')+'<div><span>Estado:</span> <b class="sx-est">'+esc(est)+'</b></div>'+F('Km:',d.km||(d.rec&&d.rec.kmi))+F('Próx. mantención:',d.prox)+'</div></div>'
+   +'<div class="sx-c"><div class="sx-ct">CLIENTE</div><div class="sx-cb">'+F('Nombre:',String(D.cli.name||'').toUpperCase())+F('RUT:',D.cli.rut)+F('Celular:',D.cli.cel)+F('Dirección:',D.cli.dir)+F('Teléfono:',d.tel)+'</div></div>'
+   +'<div class="sx-c"><div class="sx-ct">VEHÍCULO</div><div class="sx-cb">'+F('Modelo:',modelo)+F('Patente:',String(P.patente||'').toUpperCase())+F('Marca / Color:',[P.marca,P.color].filter(Boolean).join(' / ').toUpperCase())+F('N° Motor:',P.motor)+F('N° Chasis:',P.chasis)+F('Combustible:',P.comb)+'</div></div></div>';
+  var rb=recBox(d);if(rb)h+='<div class="sx-box">'+rb.replace(/^<div class="bx"[^>]*>/,'').replace(/<h4>/,'<div class="sx-bt">').replace(/<\/h4>/,'</div>')+'';
+  var ob=(d.obs||[]).filter(function(x){return x&&x.trim()});
+  if(ob.length)h+='<div class="sx-box"><div class="sx-bt">'+(pres?'OBSERVACIONES':'INFORME TÉCNICO Y OBSERVACIONES')+'</div>'+ob.map(function(x){return'<div>•&nbsp; '+esc(x)+'</div>'}).join('')+'</div>';
+  var cant=D.rows.some(function(r){return Number(r.q)!==1});
+  h+='<table class="sx-t"><thead><tr><th>DESCRIPCIÓN DEL SERVICIO / COMPONENTE</th>'+(cant?'<th class="c">CANT.</th>':'')+'<th class="r">NETO</th><th class="r">IVA ('+iva+'%)</th><th class="r">TOTAL</th></tr></thead><tbody>';
+  h+=D.rows.length?D.rows.map(function(r){var it=d.items[r.i]||{};return'<tr class="'+(r.mo?'mo':r.ins?'ins':'rp')+'"><td>'+esc(r.name)+(it.t==='Tercerizado'?' <span class="terc">TERCERIZADO</span>':'')+'</td>'+(cant?'<td class="c">'+esc(String(r.q).replace('.',','))+'</td>':'')
+   +(r.pc?'<td class="r">—</td><td class="r">—</td><td class="r pc"><i>Por confirmar</i></td>':'<td class="r">'+money(r.F)+'</td><td class="r">'+money(r.G)+'</td><td class="r tt">'+money(r.E)+'</td>')+'</tr>'}).join(''):'<tr><td colspan="'+(cant?5:4)+'">Sin ítems con precio.</td></tr>';
+  h+='</tbody></table>';
+  var rep=D.rows.reduce(function(s,r){return s+(!r.mo&&!r.ins&&!r.pc?r.E:0)},0);
+  h+='<div class="sx-tw"><div class="sx-tot"><div><span>Subtotal Neto:</span><b>'+money(D.T.F)+'</b></div><div><span>IVA ('+iva+'%):</span><b>'+money(D.T.G)+'</b></div>'
+   +(rep>0?'<div class="sx-rep"><span>Monto Repuestos (Inc. IVA):</span><b>'+money(rep)+'</b></div>':'')
+   +'<div class="sx-fin"><span>'+(pres?'Total Presupuesto:':'Total Orden:')+'</span><b>'+money(D.T.E)+'</b></div></div></div>';
+  if(D.nPc)h+='<p class="pcn">* '+(D.nPc===1?'1 ítem tiene':D.nPc+' ítems tienen')+' valor por confirmar y no está'+(D.nPc===1?'':'n')+' incluido'+(D.nPc===1?'':'s')+' en el total. Te informaremos el valor apenas lo tengamos.</p>';
+  h+='<div class="sx-gar"><div class="sx-bt">GARANTÍA Y CONDICIONES</div><div>'+esc(cf.garantia||'').replace(/^([^:]{3,40}:)/,'<b>$1</b>')+'</div>'+(/impuesto al valor agregado|iva/i.test(cf.garantia||'')?(pres?'<div>El presupuesto mantiene su validez por el periodo indicado en la cabecera.</div>':''):'<div>Los valores indicados incluyen el Impuesto al Valor Agregado (IVA '+iva+'%).'+(pres?' El presupuesto mantiene su validez por el periodo indicado en la cabecera.':'')+'</div>')+'</div>';
+  if(!pres)h+='<div class="fm sx-fm"><div>Firma Técnico Responsable</div><div>Firma y Nombre Cliente</div></div>';
+  h+='<div class="sx-pie"><span>'+esc(cf.nombre||'INNOCAR')+' — '+(pres?'Cotización':'Orden de trabajo')+' #'+esc(d.num)+'</span></div>';
+  h+='<style>@page{@bottom-right{content:"Página " counter(page) " de " counter(pages);font:9pt system-ui,sans-serif;color:#6b7785}}</style>';
+  return h+'</div>'+anexo(d)};
+ var st=document.createElement('style');st.textContent=
+ '.sh.sx{--sxn:#1e2a3a;--sxb:#2f80c9;--sxl:#d9dee5;--sxm:#6b7785;background:#fff;color:#1e2a3a;font:9.5pt/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:18px;border-radius:6px}'
+ +'.sx-h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px}.sx-marca{font-size:24pt;font-weight:900;letter-spacing:1.5px;line-height:1;color:var(--sxn)}.sx-sub{color:var(--sxm);margin-top:2px}.sx-ch{font-size:8.5pt;max-width:330px}'
+ +'.sx-tag{background:var(--sxn);color:#fff;border-radius:5px;padding:10px 16px;text-align:right;min-width:180px}.sx-tt{font-size:15pt;font-weight:800;letter-spacing:1.5px}.sx-num{font-weight:700;margin-top:4px}'
+ +'.sx-g{display:grid;grid-template-columns:.85fr 1fr 1.3fr;border:1px solid var(--sxl);margin-bottom:12px}.sx-c+.sx-c{border-left:1px solid var(--sxl)}.sx-ct{background:#f3f5f8;border-bottom:1px solid var(--sxl);padding:7px 10px;font-weight:800;letter-spacing:1px;color:#3a4656;font-size:8.5pt;white-space:nowrap}.sx-cb{padding:7px 10px}.sx-cb div{margin:2px 0}.sx-cb span{color:var(--sxm)}.sx-cb b{color:var(--sxn)}.sx-est{color:var(--sxb)!important}'
+ +'.sx-box{border:1px solid var(--sxl);padding:8px 10px;margin-bottom:10px;break-inside:avoid}.sx-box .bx{border:0;padding:0}.sx-bt{font-weight:800;letter-spacing:1.2px;color:#3a4656;font-size:10pt;margin-bottom:4px}'
+ +'.sx-t{width:100%;border-collapse:collapse;margin:0 0 12px}.sx-t th{background:var(--sxn);color:#fff;font-weight:800;letter-spacing:.8px;padding:8px 10px;text-align:left;font-size:8.5pt}.sx-t th.r,.sx-t td.r{text-align:right}.sx-t th.c,.sx-t td.c{text-align:center}'
+ +'.sx-t td{padding:6px 10px;border-bottom:1px solid #e6e9ee;vertical-align:top}.sx-t td.tt{font-weight:800}.sx-t tr.mo td:first-child{font-weight:700}.sx-t tr.rp td:first-child{padding-left:22px}.sx-t td.pc{color:#b45309}'
+ +'.sx-tw{display:flex;justify-content:flex-end;margin-bottom:12px;break-inside:avoid}.sx-tot{width:50%;border:1px solid var(--sxl);background:#f8f9fb;padding:8px 14px}.sx-tot div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.sx-rep{color:var(--sxb);font-weight:700;border-top:1px dashed var(--sxl);margin-top:4px;padding-top:6px!important}.sx-fin{border-top:2.5px solid var(--sxn);margin-top:5px;padding-top:6px!important;font-size:12pt;font-weight:800}.sx-fin b{color:var(--sxb)}'
+ +'.sx-gar{background:#f1f4f8;border-left:5px solid var(--sxb);padding:9px 14px;margin-bottom:8px;break-inside:avoid;font-size:9pt}.sx-gar div{margin-top:3px}'
+ +'.sx-fm{margin-top:22px}.sx-pie{margin-top:auto;padding-top:10px;color:var(--sxm);font-size:9pt}'
+ +'@media screen and (max-width:640px){.sx-h{flex-direction:column}.sx-tag{text-align:left}.sx-g{grid-template-columns:1fr}.sx-c+.sx-c{border-left:0;border-top:1px solid var(--sxl)}.sx-tot{width:100%}.sx-marca{font-size:24pt}}'
+ +'@media print{.sh.sx{padding:0;border:0}}body.tt .sh.sx{color:#1e2a3a}';
+ document.head.appendChild(st)})();
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

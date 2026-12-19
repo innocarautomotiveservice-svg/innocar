@@ -90,6 +90,7 @@
               pdf.addImage(p.toDataURL('image/jpeg', 0.9), 'JPEG', MARGEN, MARGEN, anchoMm, h / pxPorMm, undefined, 'FAST');
               y = fin;
             });
+            try { var nt = pdf.getNumberOfPages(); for (var ip = 1; ip <= nt; ip++) { pdf.setPage(ip); pdf.setFontSize(8); pdf.setTextColor(107, 119, 133); pdf.text('Página ' + ip + ' de ' + nt, CARTA_W - MARGEN, CARTA_H - 5, { align: 'right' }); } } catch (e) {}
             var blob = pdf.output('blob');
             ok(new File([blob], nombreSeguro(nombre), { type: 'application/pdf' }));
           }).catch(function (e) { try { f.remove(); } catch (x) {} mal(e); });

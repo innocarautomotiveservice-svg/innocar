@@ -2818,6 +2818,28 @@ document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerC
   var f=$('#facs');if(f&&f.classList.contains('on')){try{fxCerrar()}catch(x){}return}
   var c=$('#caja');if(c&&c.classList.contains('on')){try{cjCerrar()}catch(x){}return}}
 });
+/* Inicio en pantallas anchas (iPad, computador): dos columnas */
+function inicioAncho(){var c=$('#inicio .in-cont');if(!c)return;var ancho=innerWidth>=700;
+ var w=c.querySelector(':scope>.in-2c');
+ if(!ancho){if(w){[].slice.call(w.querySelectorAll(':scope>.in-col>*')).forEach(function(x){c.insertBefore(x,w)});w.remove()}c.classList.remove('in-ancho');return}
+ if(w)return;
+ var hijos=[].slice.call(c.children),A=[],B=[],sec=null,dest=A;
+ hijos.forEach(function(x){if(x.classList.contains('in-cab'))return;
+  if(x.matches('h3.in-t')){var t=norm(x.textContent);dest=/revisar|app/.test(t)?B:A}
+  if(x.classList.contains('in-fila')&&/ajustes/i.test(x.textContent)){B.push(x);return}
+  dest.push(x)});
+ /* título "App" vacío: se esconde */
+ B.forEach(function(x,i){if(x.matches('h3.in-t')&&/app/i.test(x.textContent)&&(!B[i+1]||B[i+1].matches('h3.in-t')))x.style.display='none'});
+ w=document.createElement('div');w.className='in-2c';var a=document.createElement('div'),b=document.createElement('div');a.className='in-col';b.className='in-col';
+ A.forEach(function(x){a.appendChild(x)});B.forEach(function(x){b.appendChild(x)});w.appendChild(a);w.appendChild(b);c.appendChild(w);c.classList.add('in-ancho')}
+(function(){var _r=rInicio;rInicio=function(){var v=_r.apply(this,arguments);try{inicioAncho()}catch(e){}return v};
+ var tm;addEventListener('resize',function(){clearTimeout(tm);tm=setTimeout(function(){try{inicioAncho()}catch(e){}},150)});
+ var st=document.createElement('style');st.textContent='#inicio .in-cont.in-ancho{max-width:1180px;padding-left:24px;padding-right:24px}'
+ +'#inicio .in-2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start}'
+ +'#inicio .in-col>.in-t:first-child{margin-top:6px}#inicio .in-col>.in-seguir:first-child{margin-top:0}'
+ +'#inicio .in-ancho .in-nuevo{flex-direction:row;align-items:center;min-height:64px}'
+ +'@media (min-width:1000px){#inicio .in-ancho .in-crear button{min-height:104px!important}#inicio .in-ancho .in-crear b{font-size:16px}#inicio .in-ancho .in-cab{padding:16px 22px 18px}}';
+ document.head.appendChild(st)})();
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

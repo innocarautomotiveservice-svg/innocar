@@ -61,6 +61,7 @@
   // ---------- PDF tamaño carta hecho en el equipo ----------
   var MARGEN = 12, CARTA_W = 215.9, CARTA_H = 279.4, ANCHO_PX = 726;
   function crearPdf(html, nombre) {
+    var pieTxt = '';
     return cargarLibs().then(function () {
       return new Promise(function (ok, mal) {
         var f = document.createElement('iframe');
@@ -74,6 +75,7 @@
         var listo = function () {
           var imgs = Array.prototype.slice.call(d.images);
           Promise.all(imgs.map(function (im) { return im.complete ? 0 : new Promise(function (r) { im.onload = im.onerror = r; }); })).then(function () {
+            pieTxt = (function () { var e = d.querySelector('.sx-pie'); return e ? e.textContent.trim() : ''; })();
             return window.html2canvas(d.body, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: ANCHO_PX, width: ANCHO_PX });
           }).then(function (cv) {
             f.remove();
@@ -90,7 +92,7 @@
               pdf.addImage(p.toDataURL('image/jpeg', 0.9), 'JPEG', MARGEN, MARGEN, anchoMm, h / pxPorMm, undefined, 'FAST');
               y = fin;
             });
-            try { var nt = pdf.getNumberOfPages(); for (var ip = 1; ip <= nt; ip++) { pdf.setPage(ip); pdf.setFontSize(8); pdf.setTextColor(107, 119, 133); pdf.text('Página ' + ip + ' de ' + nt, CARTA_W - MARGEN, CARTA_H - 5, { align: 'right' }); } } catch (e) {}
+            try { var nt = pdf.getNumberOfPages(); for (var ip = 1; ip <= nt; ip++) { pdf.setPage(ip); pdf.setFontSize(8); pdf.setTextColor(107, 119, 133); pdf.text('Página ' + ip + ' de ' + nt, CARTA_W - MARGEN, CARTA_H - 5, { align: 'right' }); if (pieTxt) pdf.text(pieTxt, MARGEN, CARTA_H - 5); } } catch (e) {}
             var blob = pdf.output('blob');
             ok(new File([blob], nombreSeguro(nombre), { type: 'application/pdf' }));
           }).catch(function (e) { try { f.remove(); } catch (x) {} mal(e); });

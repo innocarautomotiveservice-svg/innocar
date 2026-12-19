@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cotizador INNOCAR</title>
+<meta name="claude:search" content="Cotizador de servicios automotrices para taller mecánico. El cliente elige la marca de su auto, el tipo de vehículo y los servicios (mantención, frenos, suspensión, distribución y más) y ve un rango de precio aproximado con IVA, que puede enviar por WhatsApp para pedir el valor exacto. Diseño azul marino y amarillo, con logos de marcas, pensado para iPad.">
+<meta name="theme-color" content="#003781">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fuentes/barlow-cond-700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(fuentes/barlow-cond-800.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;--nv:#003781;--y:#ffc629;--bg:light-dark(#eef2f8,#0b1533);--card:light-dark(#fff,#13214a);--ink:light-dark(#0a2350,#eef3fc);--mut:light-dark(#5b6b78,#9db0d6);--ln:light-dark(#d3dbe6,#2b4479);--sel:light-dark(#e6eefb,#1c3270)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+header{background:var(--nv);color:#fff;padding:22px max(16px,calc(50% - 620px)) 26px;display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between}
+header img{height:46px;width:auto}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:4px 0 0;color:#cfe0ff;max-width:52ch}
+header .tit{flex:1 1 320px}
+main{max-width:1272px;margin:0 auto;padding:20px 16px 120px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+section{background:var(--card);border-radius:18px;padding:20px;margin-bottom:20px;border:1px solid var(--ln)}
+section h2{font-size:30px;display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--nv);color:#fff;font-size:20px;flex:none}
+:root .done .n{background:var(--y);color:var(--nv)}
+.h{color:var(--mut);margin:0 0 12px;font-size:15px}
+input[type=search],input[type=text]{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--bg)}
+.marcas{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:12px}
+.marca{background:#fff;border:2px solid transparent;border-radius:14px;padding:10px 6px 8px;display:grid;justify-items:center;gap:4px;color:#0a2350;min-height:96px;box-shadow:0 1px 0 #0001}
+.marca img{width:56px;height:44px;object-fit:contain}
+.marca span{font-size:13px;font-weight:600;text-align:center;line-height:1.2}
+.marca[aria-pressed=true]{border-color:var(--y);box-shadow:0 0 0 3px var(--nv) inset}
+.mas{margin-top:12px;background:none;border:1px solid var(--ln);border-radius:12px;padding:10px 16px;min-height:44px}
+.tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tipo,.srv{border:1px solid var(--ln);background:var(--bg);border-radius:14px;padding:12px;text-align:left;min-height:56px}
+.tipo b{display:block;font-size:16px}.tipo small{color:var(--mut)}
+.tipo svg{width:64px;height:28px;display:block;margin-bottom:4px;fill:currentColor}
+.tipo[aria-pressed=true],.srv[aria-pressed=true]{background:var(--sel);border-color:var(--nv);box-shadow:0 0 0 2px var(--nv) inset}
+.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
+.cat{flex:none;border:1px solid var(--ln);background:var(--bg);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
+.cat[aria-pressed=true]{background:var(--nv);color:#fff;border-color:var(--nv)}
+.srvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.srv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
+.srv i{grid-row:span 2;width:26px;height:26px;border-radius:8px;border:2px solid var(--ln);margin-top:2px;display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--nv)}
+.srv[aria-pressed=true] i{background:var(--y);border-color:var(--y)}
+.srv b{font-size:16px;line-height:1.25}
+.srv small{color:var(--mut);font-size:14px}
+.srv .p{grid-column:2;font-weight:700;font-size:15px}
+aside{position:sticky;top:16px}
+.res{background:var(--nv);color:#fff;border-radius:18px;padding:20px;border:0}
+.res h2{font-size:28px;margin-bottom:6px}
+.veh{color:#cfe0ff;margin:0 0 14px;font-size:15px}
+.res ul{list-style:none;margin:0 0 14px;padding:0;max-height:38vh;overflow:auto}
+.res li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff22;font-size:15px}
+.res li button{background:none;border:0;color:#cfe0ff;width:36px;height:36px;border-radius:8px;flex:none;font-size:20px}
+.res li span:first-child{flex:1}
+.res li span:last-of-type{white-space:nowrap;font-weight:600}
+.res li button{margin-inline-start:-4px}
+.vacio{color:#cfe0ff;font-size:15px;margin:0 0 14px}
+.tot{background:var(--y);color:var(--nv);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.tot small{display:block;font-weight:600}
+.tot .big{font-size:clamp(30px,4vw,40px);white-space:nowrap}
+.wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:var(--nv);text-decoration:none;font-weight:800;border-radius:14px;min-height:52px;padding:10px 14px;font-size:17px}
+.wa[aria-disabled=true]{opacity:.5;pointer-events:none}
+.wa svg{width:22px;height:22px;fill:#1faa53}
+.nota{font-size:13px;color:#cfe0ff;margin:12px 0 0}
+.limpiar{background:none;border:1px solid #ffffff55;color:#fff;border-radius:12px;min-height:44px;padding:8px 14px;margin-top:10px;width:100%}
+.barra{display:none}
+@media(max-width:900px){
+ main{grid-template-columns:minmax(0,1fr)}
+ aside{position:static}
+ .barra{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--nv);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center;justify-content:space-between;z-index:5;box-shadow:0 -4px 16px #0003}
+ .barra .big{font-size:24px;color:var(--y)}
+ .barra a{background:var(--y);color:var(--nv);font-weight:800;text-decoration:none;border-radius:12px;padding:10px 16px;min-height:44px;display:grid;place-items:center}
+}
+@media(max-width:520px){.row2{grid-template-columns:minmax(0,1fr)}header img{height:36px}}
+@media(prefers-reduced-motion:no-preference){.marca,.tipo,.srv,.cat{transition:background .15s,box-shadow .15s}}
+</style>
+</head>
+<body>
+<header>
+ <div class="tit">
+  <h1>Cotiza tu servicio</h1>
+  <p>Elige tu auto y lo que necesitas. Te mostramos un valor aproximado al tiro y te confirmamos el precio exacto por WhatsApp.</p>
+ </div>
+ <img src="logo-innocar.png" alt="INNOCAR">
+</header>
+
+<main>
+ <div>
+  <section id="s1">
+   <h2><span class="n">1</span>¿Qué marca es tu auto?</h2>
+   <input type="search" id="buscar" placeholder="Buscar marca: Toyota, Hyundai, Chery…" autocomplete="off" aria-label="Buscar marca">
+   <div class="marcas" id="marcas"></div>
+   <button type="button" class="mas" id="vermas">Ver todas las marcas</button>
+  </section>
+
+  <section id="s2">
+   <h2><span class="n">2</span>Tipo de vehículo</h2>
+   <div class="tipos" id="tipos"></div>
+   <div class="row2">
+    <div><label for="modelo">Modelo (opcional)</label><input type="text" id="modelo" placeholder="Ej.: Yaris, Tucson, Hilux" autocomplete="off"></div>
+    <div><label for="anio">Año (opcional)</label><input type="text" id="anio" inputmode="numeric" maxlength="4" placeholder="2018" autocomplete="off"></div>
+   </div>
+  </section>
+
+  <section id="s3">
+   <h2><span class="n">3</span>¿Qué necesitas?</h2>
+   <p class="h">Puedes elegir varios. Los valores incluyen repuestos, mano de obra e IVA.</p>
+   <div class="cats" id="cats"></div>
+   <div class="srvs" id="srvs"></div>
+  </section>
+ </div>
+
+ <aside>
+  <div class="res" id="res">
+   <h2>Tu cotización</h2>
+   <p class="veh" id="veh">Elige la marca y el tipo de vehículo</p>
+   <ul id="lista"></ul>
+   <div class="tot"><small>Valor aproximado, IVA incluido</small><div class="big" id="total">$0</div></div>
+   <a class="wa" id="wa" target="_blank" rel="noopener" aria-disabled="true" href="#">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c0 .2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg>
+    Pedir precio exacto por WhatsApp
+   </a>
+   <p class="nota">Valores referenciales: el precio final depende del modelo, motor y repuestos disponibles. Te escribimos al +56 9 9494 7575 · Embalse Ovalle 4733, Talcahuano.</p>
+   <button type="button" class="limpiar" id="limpiar">Empezar de nuevo</button>
+  </div>
+ </aside>
+</main>
+
+<div class="barra" id="barra"><div><small>Aproximado</small><div class="big" id="total2">$0</div></div><a href="#res">Ver y enviar</a></div>
+
+<script>
+{
+/* ===== PRECIOS: edita aquí. Valores en pesos, IVA incluido, para un auto sedán / hatchback =====
+   [nombre, detalle, desde, hasta, categoría] */
+const SERVICIOS=[
+ ['Cambio de aceite y filtro','Aceite sintético y filtro de aceite',45000,75000,'Mantención'],
+ ['Mantención 10.000 km','Aceite, filtros de aceite y aire, revisión general',80000,140000,'Mantención'],
+ ['Mantención mayor','Filtros, bujías, líquidos y revisión de 40 puntos',160000,280000,'Mantención'],
+ ['Filtro de cabina (polen)','Cambio del filtro del aire acondicionado',18000,35000,'Mantención'],
+ ['Pastillas de freno delanteras','Repuesto e instalación',55000,95000,'Frenos'],
+ ['Pastillas y discos delanteros','Rectificado o cambio de discos',130000,230000,'Frenos'],
+ ['Frenos traseros','Balatas o pastillas traseras',60000,110000,'Frenos'],
+ ['Cambio de líquido de frenos','Purgado completo del sistema',35000,50000,'Frenos'],
+ ['Escáner computarizado','Lectura de fallas y testigos del tablero',25000,35000,'Diagnóstico'],
+ ['Revisión pre-compra','Informe con fotos antes de comprar un usado',45000,60000,'Diagnóstico'],
+ ['Revisión para viaje','Frenos, neumáticos, luces y líquidos',30000,45000,'Diagnóstico'],
+ ['Amortiguadores delanteros (par)','Repuesto e instalación',160000,300000,'Suspensión'],
+ ['Bieletas, rótulas o terminales','Según pieza a reemplazar',60000,120000,'Suspensión'],
+ ['Alineación y balanceo','Cuatro ruedas',25000,40000,'Suspensión'],
+ ['Kit de distribución','Correa, tensores y polea',280000,520000,'Motor'],
+ ['Kit de embrague','Disco, prensa y rodamiento',350000,650000,'Motor'],
+ ['Empaquetadura tapa de válvulas','Cambio por filtración de aceite',70000,140000,'Motor'],
+ ['Cambio de refrigerante','Vaciado y llenado del sistema',40000,60000,'Motor'],
+ ['Bomba de agua','Repuesto e instalación',150000,280000,'Motor'],
+ ['Batería instalada','Batería nueva con prueba de carga',90000,160000,'Eléctrico'],
+ ['Revisión de alternador o partida','Diagnóstico del sistema de carga',30000,50000,'Eléctrico'],
+ ['Carga de aire acondicionado','Gas, aceite y prueba de fugas',45000,70000,'Eléctrico']
+];
+/* Tipo de vehículo: multiplica el valor base */
+const TIPOS=[
+ ['city','Citycar','Spark, Morning, Swift',.9,'M4 20h56M8 20v-4l8-6h22l10 6h8v4'],
+ ['sedan','Sedán / Hatch','Yaris, Accent, Mazda 3',1,'M2 20h60M4 20v-4l10-6h26l12 6h8v4'],
+ ['suv','SUV','Tucson, CX-5, RAV4',1.15,'M2 20h60M4 20V10l6-4h32l10 6h8v8'],
+ ['pick','Camioneta','Hilux, L200, Ranger',1.25,'M2 20h60M4 20v-6h4l6-8h20v8h26v6']
+];
+/* Marcas premium: +35 % */
+const PREMIUM=['bmw','mercedes-benz','audi','volvo','land-rover','porsche','lexus','jaguar','mini','infiniti','tesla','alfa-romeo','ds','cupra'];
+const POP=['toyota','chevrolet','hyundai','kia','suzuki','nissan','mazda','peugeot','ford','mitsubishi','mg','chery','volkswagen','renault','subaru','honda'];
+const ARCH='acura alfa-romeo audi baic-motor bmw brilliance byd changan chery chevrolet chrysler citroen cupra daewoo daihatsu dodge dongfeng ds exeed faw fiat ford foton gac-group geely great-wall haima haval hino honda hyundai infiniti isuzu iveco jac jaecoo jaguar jeep jetour jmc kaiyi kgm kia lada land-rover landwind lexus lifan mahindra maxus mazda mercedes-benz mg mini mitsubishi nissan omoda opel peugeot porsche proton ram renault seat skoda ssangyong subaru suzuki tata tesla toyota volkswagen volvo zotye'.split(' ');
+const SIGLAS={bmw:'BMW',mg:'MG',ds:'DS',jac:'JAC',jmc:'JMC',byd:'BYD',faw:'FAW',kgm:'KGM',ram:'RAM','gac-group':'GAC Group','baic-motor':'BAIC','mercedes-benz':'Mercedes-Benz',citroen:'Citroën',skoda:'Škoda',ssangyong:'SsangYong'};
+const nombre=k=>SIGLAS[k]||k.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+const CEL='56994947575';
+const CATS=['Todos',...new Set(SERVICIOS.map(s=>s[4]))];
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>'$'+(Math.round(n/1000)*1000).toLocaleString('es-CL');
+
+let st={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:''};
+
+function factor(){const t=TIPOS.find(t=>t[0]===st.tipo);return (t?t[3]:1)*(PREMIUM.includes(st.marca)?1.35:1)}
+
+function drawMarcas(){
+ const q=$('buscar').value.trim().toLowerCase();
+ let l=q?ARCH.filter(k=>nombre(k).toLowerCase().includes(q)):(st.todas?[...POP,...ARCH.filter(k=>!POP.includes(k))]:POP);
+ if(st.marca&&!q&&!l.includes(st.marca))l=[st.marca,...l];
+ $('marcas').innerHTML=l.map(k=>`<button type="button" class="marca" data-m="${k}" aria-pressed="${k===st.marca}"><img src="marcas/${k}.webp" alt="" loading="lazy"><span>${esc(nombre(k))}</span></button>`).join('')||'<p class="h">No encontramos esa marca. Escríbenos igual por WhatsApp.</p>';
+ $('vermas').hidden=!!q||st.todas;
+}
+function drawTipos(){
+ $('tipos').innerHTML=TIPOS.map(t=>`<button type="button" class="tipo" data-t="${t[0]}" aria-pressed="${t[0]===st.tipo}"><svg viewBox="0 0 64 24" aria-hidden="true"><path d="${t[4]}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="20" r="3.4"/><circle cx="48" cy="20" r="3.4"/></svg><b>${t[1]}</b><small>${t[2]}</small></button>`).join('');
+}
+function drawSrv(){
+ const f=factor();
+ $('cats').innerHTML=CATS.map(c=>`<button type="button" class="cat" data-c="${c}" aria-pressed="${c===st.cat}">${c}</button>`).join('');
+ $('srvs').innerHTML=SERVICIOS.map((s,i)=>[s,i]).filter(([s])=>st.cat==='Todos'||s[4]===st.cat).map(([s,i])=>{const on=st.sel.includes(i);return`<button type="button" class="srv" data-s="${i}" aria-pressed="${on}"><i>${on?'✓':''}</i><b>${s[0]}</b><small>${s[1]}</small><span class="p">${money(s[2]*f)} – ${money(s[3]*f)}</span></button>`}).join('');
+}
+function vehTxt(){return [st.marca&&nombre(st.marca),st.modelo,st.anio].filter(Boolean).join(' ')}
+function drawRes(){
+ const f=factor(),items=st.sel.map(i=>SERVICIOS[i]);
+ const min=items.reduce((a,s)=>a+s[2]*f,0),max=items.reduce((a,s)=>a+s[3]*f,0);
+ const t=TIPOS.find(t=>t[0]===st.tipo);
+ $('veh').textContent=st.marca?vehTxt()+' · '+t[1]:'Elige la marca y el tipo de vehículo';
+ $('lista').innerHTML=items.map((s,k)=>`<li><span>${s[0]}</span><span>${money(s[2]*f)} – ${money(s[3]*f)}</span><button type="button" data-q="${st.sel[k]}" aria-label="Quitar ${s[0]}">×</button></li>`).join('');
+ if(!items.length)$('lista').innerHTML='<li class="vacio" style="border:0">Aún no eliges servicios.</li>';
+ const tot=items.length?money(min)+' – '+money(max):'$0';
+ $('total').textContent=tot;$('total2').textContent=items.length?'desde '+money(min):'$0';
+ const ok=items.length>0;
+ const msg=['Hola INNOCAR 👋, quiero cotizar:','','🚗 '+(vehTxt()||'Mi auto')+' ('+t[1]+')','',...items.map(s=>'▪️ '+s[0]),'','Valor aproximado que vi: '+tot,'¿Me confirman el precio exacto y cuándo tienen hora?'].join('\n');
+ const href='https://wa.me/'+CEL+'?text='+encodeURIComponent(msg);
+ $('wa').href=ok?href:'#';$('wa').setAttribute('aria-disabled',!ok);
+ $('s1').classList.toggle('done',!!st.marca);$('s3').classList.toggle('done',ok);$('s2').classList.toggle('done',!!st.marca);
+ window.claude?.hot?.snapshot?.(()=>st);
+}
+function all(){drawMarcas();drawTipos();drawSrv();drawRes()}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.m!==undefined){st.marca=st.marca===b.dataset.m?'':b.dataset.m;drawMarcas();drawSrv();drawRes();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
+ else if(b.dataset.t){st.tipo=b.dataset.t;drawTipos();drawSrv();drawRes()}
+ else if(b.dataset.c){st.cat=b.dataset.c;drawSrv()}
+ else if(b.dataset.s!==undefined){const i=+b.dataset.s;st.sel=st.sel.includes(i)?st.sel.filter(x=>x!==i):[...st.sel,i];drawSrv();drawRes()}
+ else if(b.dataset.q!==undefined){const i=+b.dataset.q;st.sel=st.sel.filter(x=>x!==i);drawSrv();drawRes()}
+ else if(b.id==='vermas'){st.todas=true;drawMarcas()}
+ else if(b.id==='limpiar'){st={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:''};$('modelo').value=$('anio').value=$('buscar').value='';all();scrollTo({top:0,behavior:'smooth'})}
+});
+$('buscar').addEventListener('input',drawMarcas);
+$('modelo').addEventListener('input',e=>{st.modelo=e.target.value.trim();drawRes()});
+$('anio').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');st.anio=e.target.value;drawRes()});
+
+function start(d){if(d&&typeof d==='object'&&Array.isArray(d.sel))st={...st,...d,sel:d.sel.filter(i=>SERVICIOS[i])};$('modelo').value=st.modelo||'';$('anio').value=st.anio||'';all()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

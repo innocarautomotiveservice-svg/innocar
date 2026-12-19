@@ -2978,7 +2978,7 @@ function pendApr(x){return /aprob/i.test(x.estado||'')||pendDec(x)==='aprobado'}
 function pendientesAuto(pat){pat=patN(pat);if(!pat)return [];
  var docs=S.saved.filter(function(x){return x&&x.ov&&patN(x.ov.patente)===pat});if(S.d&&S.d.ov&&patN(S.d.ov.patente)===pat&&!docs.some(function(x){return x.uid===S.d.uid}))docs.push(S.d);
  docs=docs.map(function(x){return x.uid===S.d.uid?S.d:x}).sort(function(a,b){return docT(a)-docT(b)});
- var L=[];docs.forEach(function(x){var o=[];if(x.doc==='Presupuesto'&&pendRech(x))o=o.concat(docMOs(x));o=o.concat(x.pend||[]);
+ var L=[];docs.forEach(function(x){var o=[].concat(x.pend||[]);
   o.forEach(function(m){if((x.pendFuera||[]).indexOf(m)>=0)return;L.push({t:m,uid:x.uid,num:x.num,doc:x.doc,f:docT(x),rech:x.doc==='Presupuesto',hecho:null})})});
  L.forEach(function(p){docs.forEach(function(y){if(p.hecho||y.uid===p.uid||docT(y)<p.f)return;var vale=y.doc!=='Presupuesto'||pendApr(y);if(!vale)return;
   if(docMOs(y).some(function(m){return pendCubre(p.t,m)}))p.hecho={num:y.num,doc:y.doc,uid:y.uid}})});
@@ -2992,9 +2992,9 @@ function pendCardRec(){var d=S.d,pat=d&&d.ov&&d.ov.patente;if(!pat)return '';var
    +(ya?'<span class="pend-ya">✓ En esta orden</span>':'<button type="button" class="b2" data-a="pendmot:'+esc(p.t)+'">+ Motivo</button>')+'<button type="button" class="pend-no" data-a="pendno:'+esc(p.uid)+'|'+esc(p.t)+'" aria-label="Ya no está pendiente">✕</button></div>'}).join('')
   +(ok.length?'<details class="pend-ok"><summary>✓ '+ok.length+' ya concluido'+(ok.length==1?'':'s')+'</summary>'+ok.map(function(p){return '<div class="pend-f hecho"><span class="pend-tag ok">CONCLUIDO</span><div class="pend-x"><b>'+esc(p.t)+'</b><small>'+pendTxtDoc(p)+' → hecho en '+(p.hecho.doc==='Presupuesto'?'Presupuesto':'OT')+' #'+esc(p.hecho.num||'')+'</small></div></div>'}).join('')+'</details>':'')+'</div>'}
 function pendCardTrab(){var d=S.d;if(!d)return '';var l=d.pend||[],mos=docMOs(d).filter(function(m){return l.indexOf(m)<0});
- return '<div class="card pend-card" id="pend-trab"><h3>📌 Quedó pendiente para otra visita</h3><p class="h">Lo que el cliente no hizo ahora (ej.: frenos traseros). Sale en su historial y te lo recuerdo cuando el auto vuelva. Cuando se haga, queda como concluido.</p>'
+ return '<div class="card pend-card" id="pend-trab"><h3>📌 Quedó pendiente para otra visita</h3><p class="h">Solo queda pendiente lo que tú marques aquí (ej.: el cliente rechazó o dejó los frenos traseros para otro mes). Sale en su historial y te lo recuerdo cuando el auto vuelva. Cuando se haga, queda como concluido.</p>'
   +l.map(function(t,i){return '<div class="pend-f"><span class="pend-tag">PENDIENTE</span><div class="pend-x"><b>'+esc(t)+'</b></div><button type="button" class="pend-no" data-a="pendquita:'+i+'" aria-label="Quitar">✕</button></div>'}).join('')
-  +(mos.length?'<div class="pend-chips">'+mos.map(function(m){return '<button type="button" class="chip" data-a="pendde:'+esc(m)+'">+ '+esc(m)+'</button>'}).join('')+'</div>':'')
+  +(function(){var r=(d.adic||[]).filter(function(a){return a&&a.est==='rechazado'&&a.tit&&l.indexOf(a.tit)<0});return r.length?'<p class="h" style="margin:8px 0 4px">Adicionales que el cliente no aprobó: tócalos para dejarlos pendientes.</p><div class="pend-chips">'+r.map(function(a){return '<button type="button" class="chip" data-a="pendde:'+esc(a.tit)+'">⏸ '+esc(a.tit)+'</button>'}).join('')+'</div>':''})()+(mos.length>1&&d.doc==='Presupuesto'&&pendRech(d)?'<button type="button" class="b" data-a="pendtodo" style="width:100%;margin:6px 0">📌 Dejar todo como pendiente</button>':'')+(mos.length?'<div class="pend-chips">'+mos.map(function(m){return '<button type="button" class="chip" data-a="pendde:'+esc(m)+'">+ '+esc(m)+'</button>'}).join('')+'</div>':'')
   +'<div class="g3" style="grid-template-columns:1fr auto;margin-top:8px"><input id="pend-in" placeholder="Ej.: Cambio de pastillas traseras"><button type="button" class="b" data-a="pendadd" style="margin-top:0">+ Agregar</button></div></div>'}
 function pendMontar(){try{var v=$('#v-recepcion');if(v){var o=$('#pend-rec'),w=document.createElement('div');w.innerHTML=pendCardRec();var c=w.firstChild;if(o){if(c)o.parentNode.replaceChild(c,o);else o.remove()}else if(c)v.insertBefore(c,v.firstChild)}
  var t=$('#v-trabajo');if(t){var o2=$('#pend-trab'),w2=document.createElement('div');w2.innerHTML=pendCardTrab();if(o2)o2.parentNode.replaceChild(w2.firstChild,o2);else t.appendChild(w2.firstChild)}}catch(e){}}
@@ -3009,6 +3009,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  if(a.indexOf('pendno:')===0){e.stopPropagation();var q=a.slice(7),i=q.indexOf('|'),uid=q.slice(0,i),t2=q.slice(i+1);if(!confirm('¿Quitar “'+t2+'” de los pendientes de este auto?'))return;
   var x=uid===d.uid?d:S.saved.filter(function(y){return y.uid===uid})[0];if(x){x.pendFuera=x.pendFuera||[];x.pendFuera.push(t2);if(x!==d){x.updatedAt=new Date().toISOString()}flush()}pendMontar();return}
  if(a==='pendadd'){e.stopPropagation();var inp=$('#pend-in'),v=inp?inp.value.trim():'';if(!v){toast('Escribe qué quedó pendiente');return}d.pend=d.pend||[];if(d.pend.indexOf(v)<0)d.pend.push(v);save();vibrar(12);pendMontar();return}
+ if(a==='pendtodo'){e.stopPropagation();d.pend=d.pend||[];docMOs(d).forEach(function(m){if(d.pend.indexOf(m)<0)d.pend.push(m)});save();vibrar(12);pendMontar();return}
  if(a.indexOf('pendde:')===0){e.stopPropagation();d.pend=d.pend||[];var m=a.slice(7);if(d.pend.indexOf(m)<0)d.pend.push(m);save();vibrar(12);pendMontar();return}
  if(a.indexOf('pendquita:')===0){e.stopPropagation();(d.pend||[]).splice(+a.slice(10),1);save();pendMontar();return}},true);
 /* ===== 3.12: Cotizador con precios de presupuestos anteriores ===== */

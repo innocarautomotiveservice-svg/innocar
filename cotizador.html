@@ -321,12 +321,23 @@ const moM=()=>L('moM','Mano de obra mantención',mo(P.moMant[st.tipo]),mo(P.moMa
 /* Rango de un repuesto: primero lo cobrado en esta marca; si no hay, lo cobrado en general; si no, el valor fijo. */
 /* Precio de referencia desde tus presupuestos: usa la mediana (lo normal), no los extremos.
  Marca con 3+ datos pesa; con menos se usa lo general. Nunca pasa mucho del rango normal del taller. */
-function hr(k,a,b,mult){mult=mult||1;const e=HIST[k];if(!e)return[a*mult,b*mult];const g=e['*'],m=e[st.marca],p=ctx().prem,gOk=g&&g[2]>=4;let c=null;const chico=['city','sedan'].includes(modelo()?modelo()[2]:st.tipo);if(gOk)c=(k.startsWith('buj')?g[0]:(chico&&/^(pd|pt|bal)$/.test(k))?(g[0]+g[3])/2:g[3])*p;if(m&&m[2]>=3)c=c?(m[2]>=5?m[3]:(m[3]+c)/2):m[3];if(c==null)return[a*mult,b*mult];if(gOk)c=Math.min(c,g[1]*p*1.15);c*=mult;return[c*.85,c*1.15]}
+/* Precios de tus cotizaciones recientes (la app los sube sin nombres ni patentes). Si hay del mismo modelo, mandan. */
+let REF=[];try{REF=JSON.parse(localStorage.getItem('innocar_refcot')||'[]')}catch(e){}
+(function(){const u='https://script.google.com/macros/s/AKfycby386UkXEkQfjB2QFDF4vOS5viu1jtEnXABOrsdXnbp4uLDSZudZihvn4G6fgM1EGSm/exec?accion=refcot';
+ const ac=window.AbortController?new AbortController():null;setTimeout(()=>ac&&ac.abort(),8000);
+ fetch(u,ac?{signal:ac.signal}:{}).then(r=>r.json()).then(o=>{if(o&&o.ok&&Array.isArray(o.e)){REF=o.e;try{localStorage.setItem('innocar_refcot',JSON.stringify(o.e))}catch(e){}if(typeof drawRes==='function')try{drawRes()}catch(e){}}}).catch(()=>{})})();
+const nzs=t=>String(t||'').toLowerCase().replace(/-/g,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+function refModelo(k){const m=modelo();if(!m||!REF.length)return null;const w=nzs(m[0]).split(' ').filter(x=>x.length>=2),mot=(String(m[1]).match(/\d\.\d/)||[])[0],lim=new Date(Date.now()-730*864e5).toISOString().slice(0,10);
+ let l=REF.filter(e=>e[0]===st.marca&&e[2]===k&&(!e[4]||e[4]>=lim)&&w.every(x=>e[1].replace(/-/g,'').includes(x)));if(!l.length)return null;
+ if(mot){l=l.filter(e=>{const d=e[1].match(/\d\.\d/g);return !d||d.includes(mot)});if(!l.length)return null}
+ l=l.sort((a,b)=>String(b[4]).localeCompare(String(a[4]))).slice(0,3).map(e=>e[3]).sort((a,b)=>a-b);let c=l[Math.floor(l.length/2)];
+ const g=HIST[k]&&HIST[k]['*'];if(g&&g[2]>=4)c=Math.max(c,g[0]*.95);return c}
+function hr(k,a,b,mult){mult=mult||1;const rm=refModelo(k);if(rm)return[rm*mult*.95,rm*mult*1.05];const e=HIST[k];if(!e)return[a*mult,b*mult];const g=e['*'],m=e[st.marca],p=ctx().prem,gOk=g&&g[2]>=4;let c=null;const chico=['city','sedan'].includes(modelo()?modelo()[2]:st.tipo);if(gOk)c=(k.startsWith('buj')?g[0]:(chico&&/^(pd|pt|bal)$/.test(k))?(g[0]+g[3])/2:g[3])*p;if(m&&m[2]>=3)c=c?(m[2]>=5?m[3]:(m[3]+c)/2):m[3];if(c==null)return[a*mult,b*mult];if(gOk)c=Math.min(c,g[1]*p*1.15);c*=mult;return[c*.85,c*1.15]}
 const cil=()=>{const m=modelo(),t=m?(m[0]+' '+m[1]):'';const x=t.match(/\b[VW](6|8|10|12)\b/i);return x?+x[1]:(/\b5\.[0-9]|\b[4-6]\.[0-9] ?V8/.test(t)?8:4)}
 const filtro=(id,n)=>{const c=ctx(),[a0,b0]=FILTROS[id],[a,b]=hr('f-'+id,mg(a0,P.margenFiltro)*c.prem,mg(b0,P.margenFiltro)*c.prem);return L('f-'+id,n,a,b,'r')};
 function precioLitro(){const v=VISC.find(v=>v[0]===st.visc)||VISC[0],cfg=(v[2]==null?P.aceite5w30:mg(v[2],P.margenAceite))*nivel().oil;
  /* Lo cobrado antes sirve de referencia, pero nunca baja del precio fijado */
- const e=HIST['oil-'+st.visc],h=e?(e[st.marca]?e[st.marca][3]:(e['*']&&e['*'][2]>=3?e['*'][3]:0)):0;return Math.max(cfg,h)}
+ const rmo=refModelo('oil-'+st.visc);if(rmo)return Math.max(cfg,rmo);const e=HIST['oil-'+st.visc],h=e?(e[st.marca]?e[st.marca][3]:(e['*']&&e['*'][2]>=3?e['*'][3]:0)):0;return Math.max(cfg,h)}
 const fixed=(k,n,a,b)=>()=>{const c=ctx();return[L(k,n,a*c.f*c.prem,b*c.f*c.prem,'r')]};
 const plano=(k,n,a,b)=>()=>[L(k,n,a,b??a,'mo')];
 const moFD=()=>L('moFD','Mano de obra frenos delanteros',mo(P.moFrenoDel),mo(P.moFrenoDel),'mo');

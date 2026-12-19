@@ -3157,6 +3157,41 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  +'@media (max-width:640px){#v-orden .sx-h{flex-direction:column}#v-orden .sx-tag{text-align:left}#v-orden .sx-g{grid-template-columns:1fr}#v-orden .sx-c+.sx-c{border-left:0;border-top:1px solid var(--sxl)}#v-orden .sx-tot{width:100%}#v-orden .sx-marca{font-size:24pt}}'
  +'@media print{.sh.sx{padding:0 5mm;border:0}.sx-pie{display:none}}.sh.sx .pcn{color:#5b6876}body.tt .sh.sx{color:#1e2a3a}';
  document.head.appendChild(st)})();
+/* 3.14: precios de referencia para el cotizador de clientes.
+   Sube a tu script SOLO: marca, modelo del auto, tipo de repuesto, precio y fecha. Sin nombres, patentes ni teléfonos. */
+(function(){
+ var MAR={vw:'volkswagen',porshe:'porsche',renult:'renault',mercedes:'mercedes-benz',orlando:'chevrolet',voyage:'volkswagen','4runner':'toyota',great:'great-wall',land:'land-rover'};
+ function nz(t){return norm(String(t||'')).toLowerCase()}
+ function marca(v){var w=nz(v).split(/\s+/)[0]||'';return MAR[w]||w}
+ var MO=/^(mantenimiento|mantencion|revision|reemplazo|cambio|mano de obra|diagnostico|instalacion|reparacion|engrase|purgado|rectific|servicio|desmontaje|limpieza|ajuste|regulacion|scanner|escaner)/;
+ function clase(n){var t=nz(n);if(MO.test(t)||/insumo|golilla|reten|sello|empaquet/.test(t))return null;
+  if(/filt+ro/.test(t)){if(/polen|cabina|habitac|antipolen/.test(t))return'f-polen';if(/combust|petrol|diesel|bencina|gasolina/.test(t))return'f-comb';if(/aceite/.test(t))return'f-aceite';if(/aire/.test(t)&&t.indexOf('acondicion')<0)return'f-aire';return null}
+  if(t.indexOf('pastilla')>=0)return/tras/.test(t)?'pt':'pd';if(t.indexOf('balata')>=0)return'bal';
+  if(/\bdiscos?\b/.test(t)&&t.indexOf('embrag')<0)return/tras/.test(t)?'dt':'dd';
+  if(/bujia/.test(t)&&!/incandes|precalent/.test(t))return/irid|laser|platin/.test(t)?'buj-i':'buj-n';
+  if(/\baceite\b/.test(t)&&!/caja|diferencial|hidraul|transmision|atf|direccion|cvt/.test(t))return'oil';return null}
+ function entradas(){var L;try{L=ctFilas()}catch(e){return[]}var out=[];
+  L.forEach(function(x){if(x.cat==='mo'||x.cat==='ins')return;var k=clase(x.n);if(!k||!x.v)return;
+   if(k!=='f-aceite'&&k!=='oil'&&/original/.test(nz(x.n)))return;
+   var q=+x.q||1,u=+x.u||0,tot=u*q,t=nz(x.n),val;
+   if(k==='oil'){var vm=t.match(/(\d{1,2})\s?w\s?-?(\d{2})/),lm=t.match(/(\d{1,2}(?:[.,]\d)?)\s?(?:l|lt|lts|litros?)\b/);if(!vm)return;
+    if(lm&&q<=2)val=tot/(parseFloat(lm[1].replace(',','.'))*q);else if(u<25000)val=u;else return;
+    if(val<5000||val>40000)return;k='oil-'+(vm[1]+'W'+vm[2]).toUpperCase()}
+   else if(k.indexOf('buj')===0)val=q>1?tot/q:(u>15000?u/4:u);else val=tot;
+   if(val<2000)return;var v=nz(x.v).replace(/\s+/g,' ').trim();
+   out.push([marca(v),v,k,Math.round(val),String(x.f||'').slice(0,10)])});
+  return out}
+ var REF_K='innocar_refcot_firma';
+ function subir(){var c=espCfg();if(!c.url||!c.clave||!navigator.onLine)return;
+  var e=entradas();if(!e.length)return;var j=JSON.stringify(e),f=j.length+':'+j.split('').reduce(function(a,ch){return(a*31+ch.charCodeAt(0))|0},7);
+  if(localStorage.getItem(REF_K)===f)return;
+  fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'refcot',clave:c.clave,e:e})})
+   .then(function(r){return r.json()}).then(function(o){if(o&&o.ok)try{localStorage.setItem(REF_K,f)}catch(x){}}).catch(function(){})}
+ function revisar(){try{if(!CT.h&&typeof ctCargar==='function')ctCargar(function(){subir()});else subir()}catch(x){}}
+ setTimeout(revisar,9000);setInterval(revisar,5*60000);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')revisar()});
+ window.INNOCAR_REFCOT={entradas:entradas,subir:subir};
+})();
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

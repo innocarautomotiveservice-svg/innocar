@@ -72,6 +72,17 @@ aside{position:sticky;top:16px}
 .wa svg{width:22px;height:22px;fill:#1faa53}
 .nota{font-size:13px;color:#cfe0ff;margin:12px 0 0}
 .limpiar{background:none;border:1px solid #ffffff55;color:#fff;border-radius:12px;min-height:44px;padding:8px 14px;margin-top:10px;width:100%}
+.tec{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--ln)}
+.tec small{color:var(--mut);font-size:13px;display:block;margin-top:4px}
+.segs,.step{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg{border:1px solid var(--ln);background:var(--bg);border-radius:10px;min-height:44px;min-width:44px;padding:6px 12px;font-weight:600}
+.seg[aria-pressed=true]{background:var(--nv);color:#fff;border-color:var(--nv)}
+.step b{min-width:56px;text-align:center;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{background:#ffffff1f;border:0;color:#fff;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px}
+.chip span{color:var(--y);font-weight:800;margin-inline-start:4px}
+.res li.mo span:first-child,.res li.i span:first-child{color:#cfe0ff}
+.res li.vacio{color:#cfe0ff;border:0}
 .barra{display:none}
 @media(max-width:900px){
  main{grid-template-columns:minmax(0,1fr)}
@@ -103,17 +114,22 @@ aside{position:sticky;top:16px}
   </section>
 
   <section id="s2">
-   <h2><span class="n">2</span>Tipo de vehículo</h2>
+   <h2><span class="n">2</span>Tu vehículo</h2>
    <div class="tipos" id="tipos"></div>
    <div class="row2">
     <div><label for="modelo">Modelo (opcional)</label><input type="text" id="modelo" placeholder="Ej.: Yaris, Tucson, Hilux" autocomplete="off"></div>
     <div><label for="anio">Año (opcional)</label><input type="text" id="anio" inputmode="numeric" maxlength="4" placeholder="2018" autocomplete="off"></div>
    </div>
+   <div class="tec">
+    <div><label>Aceite</label><div class="segs" id="visc"></div><small id="lp"></small></div>
+    <div><label>Litros aprox.</label><div class="step"><button type="button" class="seg" data-l="-0.5" aria-label="Menos aceite">−</button><b id="lt"></b><button type="button" class="seg" data-l="0.5" aria-label="Más aceite">+</button></div><small>Según el motor</small></div>
+    <div><label>Frenos traseros</label><div class="segs" id="tras"></div><small>Si no sabes, déjalo en disco</small></div>
+   </div>
   </section>
 
   <section id="s3">
    <h2><span class="n">3</span>¿Qué necesitas?</h2>
-   <p class="h">Puedes elegir varios. Los valores incluyen repuestos, mano de obra e IVA.</p>
+   <p class="h">Puedes elegir varios. Los valores incluyen repuestos, mano de obra, insumos e IVA. Al sumar servicios, la mano de obra y los insumos compartidos se cobran una sola vez.</p>
    <div class="cats" id="cats"></div>
    <div class="srvs" id="srvs"></div>
   </section>
@@ -123,6 +139,7 @@ aside{position:sticky;top:16px}
   <div class="res" id="res">
    <h2>Tu cotización</h2>
    <p class="veh" id="veh">Elige la marca y el tipo de vehículo</p>
+   <div class="chips" id="chips"></div>
    <ul id="lista"></ul>
    <div class="tot"><small>Valor aproximado, IVA incluido</small><div class="big" id="total">$0</div></div>
    <a class="wa" id="wa" target="_blank" rel="noopener" aria-disabled="true" href="#">
@@ -139,55 +156,89 @@ aside{position:sticky;top:16px}
 
 <script>
 {
-/* ===== PRECIOS: edita aquí. Valores en pesos, IVA incluido, para un auto sedán / hatchback =====
-   [nombre, detalle, desde, hasta, categoría] */
-const SERVICIOS=[
- ['Cambio de aceite y filtro','Aceite sintético y filtro de aceite',45000,75000,'Mantención'],
- ['Mantención 10.000 km','Aceite, filtros de aceite y aire, revisión general',80000,140000,'Mantención'],
- ['Mantención mayor','Filtros, bujías, líquidos y revisión de 40 puntos',160000,280000,'Mantención'],
- ['Filtro de cabina (polen)','Cambio del filtro del aire acondicionado',18000,35000,'Mantención'],
- ['Pastillas de freno delanteras','Repuesto e instalación',55000,95000,'Frenos'],
- ['Pastillas y discos delanteros','Rectificado o cambio de discos',130000,230000,'Frenos'],
- ['Frenos traseros','Balatas o pastillas traseras',60000,110000,'Frenos'],
- ['Cambio de líquido de frenos','Purgado completo del sistema',35000,50000,'Frenos'],
- ['Escáner computarizado','Lectura de fallas y testigos del tablero',25000,35000,'Diagnóstico'],
- ['Revisión pre-compra','Informe con fotos antes de comprar un usado',45000,60000,'Diagnóstico'],
- ['Revisión para viaje','Frenos, neumáticos, luces y líquidos',30000,45000,'Diagnóstico'],
- ['Amortiguadores delanteros (par)','Repuesto e instalación',160000,300000,'Suspensión'],
- ['Bieletas, rótulas o terminales','Según pieza a reemplazar',60000,120000,'Suspensión'],
- ['Alineación y balanceo','Cuatro ruedas',25000,40000,'Suspensión'],
- ['Kit de distribución','Correa, tensores y polea',280000,520000,'Motor'],
- ['Kit de embrague','Disco, prensa y rodamiento',350000,650000,'Motor'],
- ['Empaquetadura tapa de válvulas','Cambio por filtración de aceite',70000,140000,'Motor'],
- ['Cambio de refrigerante','Vaciado y llenado del sistema',40000,60000,'Motor'],
- ['Bomba de agua','Repuesto e instalación',150000,280000,'Motor'],
- ['Batería instalada','Batería nueva con prueba de carga',90000,160000,'Eléctrico'],
- ['Revisión de alternador o partida','Diagnóstico del sistema de carga',30000,50000,'Eléctrico'],
- ['Carga de aire acondicionado','Gas, aceite y prueba de fugas',45000,70000,'Eléctrico']
-];
-/* Tipo de vehículo: multiplica el valor base */
+/* =====================================================================
+   PRECIOS DEL TALLER — edita aquí. Todo en pesos, precio final al cliente (IVA incluido).
+   Regla de márgenes (igual que en la app): precio = costo ÷ (1 − margen)
+   ===================================================================== */
+const P={
+ insumos:15000,                       // una vez por trabajo
+ moMant:{city:35000,sedan:40000,suv:45000,pick:50000},   // mano de obra mantención (SUV = 45.000 confirmado)
+ litros:{city:3.5,sedan:4,suv:5,pick:7},                 // litros de aceite aproximados por tipo
+ aceite5w30:10000,                    // precio por litro 5W30
+ margenAceite:.10,                    // otras viscosidades: costo referencial con 10 % de margen
+ margenFiltro:.30,                    // filtros: 30 % de margen sobre costo
+ premium:1.35,                        // repuestos de marcas premium
+ moFrenoDel:30000,
+ moFrenoTras:{disco:[30000,30000],tambor:[45000,45000],electrico:[75000,80000]},
+ pastillas:[45000,60000]              // juego de pastillas o balatas por eje
+};
+/* Costo referencial por litro (sin margen) para otras viscosidades */
+const VISC=[['5W30','5W30',null],['0W20','0W20',11000],['0W30','0W30',11000],['5W40','5W40',10500]];
+/* Costo referencial de filtros (sin margen) [desde, hasta] */
+const FILTROS={aceite:[5000,9000],aire:[7000,14000],polen:[6000,12000],comb:[12000,25000]};
+const TRAS=[['disco','Disco','Freno normal'],['tambor','Tambor','Mixto: disco adelante, tambor atrás'],['electrico','Eléctrico','Freno de mano eléctrico atrás']];
+
 const TIPOS=[
  ['city','Citycar','Spark, Morning, Swift',.9,'M4 20h56M8 20v-4l8-6h22l10 6h8v4'],
  ['sedan','Sedán / Hatch','Yaris, Accent, Mazda 3',1,'M2 20h60M4 20v-4l10-6h26l12 6h8v4'],
  ['suv','SUV','Tucson, CX-5, RAV4',1.15,'M2 20h60M4 20V10l6-4h32l10 6h8v8'],
  ['pick','Camioneta','Hilux, L200, Ranger',1.25,'M2 20h60M4 20v-6h4l6-8h20v8h26v6']
 ];
-/* Marcas premium: +35 % */
 const PREMIUM=['bmw','mercedes-benz','audi','volvo','land-rover','porsche','lexus','jaguar','mini','infiniti','tesla','alfa-romeo','ds','cupra'];
 const POP=['toyota','chevrolet','hyundai','kia','suzuki','nissan','mazda','peugeot','ford','mitsubishi','mg','chery','volkswagen','renault','subaru','honda'];
 const ARCH='acura alfa-romeo audi baic-motor bmw brilliance byd changan chery chevrolet chrysler citroen cupra daewoo daihatsu dodge dongfeng ds exeed faw fiat ford foton gac-group geely great-wall haima haval hino honda hyundai infiniti isuzu iveco jac jaecoo jaguar jeep jetour jmc kaiyi kgm kia lada land-rover landwind lexus lifan mahindra maxus mazda mercedes-benz mg mini mitsubishi nissan omoda opel peugeot porsche proton ram renault seat skoda ssangyong subaru suzuki tata tesla toyota volkswagen volvo zotye'.split(' ');
 const SIGLAS={bmw:'BMW',mg:'MG',ds:'DS',jac:'JAC',jmc:'JMC',byd:'BYD',faw:'FAW',kgm:'KGM',ram:'RAM','gac-group':'GAC Group','baic-motor':'BAIC','mercedes-benz':'Mercedes-Benz',citroen:'Citroën',skoda:'Škoda',ssangyong:'SsangYong'};
 const nombre=k=>SIGLAS[k]||k.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
 const CEL='56994947575';
-const CATS=['Todos',...new Set(SERVICIOS.map(s=>s[4]))];
+
+/* Líneas de cada servicio. k = clave: líneas con la misma clave se cobran una sola vez. */
+const mg=(c,m)=>c/(1-m);
+const L=(k,n,a,b,g)=>({k,n,a,b:b??a,g});
+function ctx(){const prem=PREMIUM.includes(st.marca)?P.premium:1;return{prem,f:(TIPOS.find(t=>t[0]===st.tipo)||[])[3]||1,lt:st.litros??P.litros[st.tipo]}}
+const ins=()=>L('ins','Insumos de taller',P.insumos,P.insumos,'i');
+const moM=()=>L('moM','Mano de obra mantención',P.moMant[st.tipo],P.moMant[st.tipo],'mo');
+const filtro=(id,n)=>{const c=ctx(),[a,b]=FILTROS[id];return L('f-'+id,n,mg(a,P.margenFiltro)*c.prem,mg(b,P.margenFiltro)*c.prem,'r')};
+function precioLitro(){const v=VISC.find(v=>v[0]===st.visc)||VISC[0];return v[2]==null?P.aceite5w30:mg(v[2],P.margenAceite)}
+const fixed=(k,n,a,b)=>()=>{const c=ctx();return[L(k,n,a*c.f*c.prem,b*c.f*c.prem,'r')]};
+const SERVICIOS=[
+ ['aceite','Cambio de aceite y filtro',()=>'Aceite '+st.visc+' · '+String(ctx().lt).replace('.',',')+' L aprox.','Mantención',()=>{const c=ctx(),pl=precioLitro();return[moM(),ins(),L('oil','Aceite '+st.visc+' × '+String(c.lt).replace('.',',')+' L',pl*c.lt,pl*c.lt,'r'),filtro('aceite','Filtro de aceite')]}],
+ ['faire','Filtro de aire','Del motor, en la misma mantención','Mantención',()=>[moM(),ins(),filtro('aire','Filtro de aire')]],
+ ['fpolen','Filtro de cabina (polen)','Filtro del aire acondicionado','Mantención',()=>[moM(),ins(),filtro('polen','Filtro de polen')]],
+ ['fcomb','Filtro de combustible','Recomendado en diésel','Mantención',()=>[moM(),ins(),filtro('comb','Filtro de combustible')]],
+ ['fdel','Frenos delanteros','Pastillas y mano de obra','Frenos',()=>{const c=ctx();return[ins(),L('moFD','Mano de obra frenos delanteros',P.moFrenoDel,P.moFrenoDel,'mo'),L('pd','Pastillas delanteras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')]}],
+ ['ftras','Frenos traseros',()=>(TRAS.find(t=>t[0]===st.tras)||TRAS[0])[2],'Frenos',()=>{const c=ctx(),t=TRAS.find(t=>t[0]===st.tras)||TRAS[0],m=P.moFrenoTras[t[0]];return[ins(),L('moFT','Mano de obra frenos traseros ('+t[1].toLowerCase()+')',m[0],m[1],'mo'),L('pt',st.tras==='tambor'?'Balatas traseras':'Pastillas traseras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')]}],
+ ['liqfr','Cambio de líquido de frenos','Purgado completo del sistema','Frenos',fixed('liqfr','Cambio de líquido de frenos',35000,50000)],
+ ['scan','Escáner computarizado','Lectura de fallas y testigos del tablero','Diagnóstico',fixed('scan','Escáner computarizado',25000,35000)],
+ ['precompra','Revisión pre-compra','Informe con fotos antes de comprar un usado','Diagnóstico',fixed('precompra','Revisión pre-compra',45000,60000)],
+ ['viaje','Revisión para viaje','Frenos, neumáticos, luces y líquidos','Diagnóstico',fixed('viaje','Revisión para viaje',30000,45000)],
+ ['amort','Amortiguadores delanteros (par)','Repuesto e instalación','Suspensión',fixed('amort','Amortiguadores delanteros',160000,300000)],
+ ['rotulas','Bieletas, rótulas o terminales','Según pieza a reemplazar','Suspensión',fixed('rotulas','Bieletas, rótulas o terminales',60000,120000)],
+ ['alin','Alineación y balanceo','Cuatro ruedas','Suspensión',fixed('alin','Alineación y balanceo',25000,40000)],
+ ['distri','Kit de distribución','Correa, tensores y polea','Motor',fixed('distri','Kit de distribución',280000,520000)],
+ ['embr','Kit de embrague','Disco, prensa y rodamiento','Motor',fixed('embr','Kit de embrague',350000,650000)],
+ ['tapav','Empaquetadura tapa de válvulas','Cambio por filtración de aceite','Motor',fixed('tapav','Empaquetadura tapa de válvulas',70000,140000)],
+ ['refri','Cambio de refrigerante','Vaciado y llenado del sistema','Motor',fixed('refri','Cambio de refrigerante',40000,60000)],
+ ['bagua','Bomba de agua','Repuesto e instalación','Motor',fixed('bagua','Bomba de agua',150000,280000)],
+ ['bat','Batería instalada','Batería nueva con prueba de carga','Eléctrico',fixed('bat','Batería instalada',90000,160000)],
+ ['alt','Revisión de alternador o partida','Diagnóstico del sistema de carga','Eléctrico',fixed('alt','Revisión de alternador o partida',30000,50000)],
+ ['ac','Carga de aire acondicionado','Gas, aceite y prueba de fugas','Eléctrico',fixed('ac','Carga de aire acondicionado',45000,70000)]
+];
+const byId=id=>SERVICIOS.find(s=>s[0]===id);
+const CATS=['Todos',...new Set(SERVICIOS.map(s=>s[3]))];
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const money=n=>'$'+(Math.round(n/1000)*1000).toLocaleString('es-CL');
+const r1=n=>Math.round(n/1000)*1000;
+const money=n=>'$'+r1(n).toLocaleString('es-CL');
+const rango=(a,b)=>r1(a)===r1(b)?money(a):money(a)+' – '+money(b);
+const txt=v=>typeof v==='function'?v():v;
 
-let st={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:''};
+const BASE={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:'',visc:'5W30',litros:null,tras:'disco'};
+let st={...BASE};
 
-function factor(){const t=TIPOS.find(t=>t[0]===st.tipo);return (t?t[3]:1)*(PREMIUM.includes(st.marca)?1.35:1)}
+function lineas(sel){const m=new Map();sel.forEach(id=>{const s=byId(id);if(s)s[4]().forEach(l=>{if(!m.has(l.k))m.set(l.k,l)})});return[...m.values()]}
+const suma=ls=>ls.reduce((t,l)=>[t[0]+l.a,t[1]+l.b],[0,0]);
+function extra(id){const sin=suma(lineas(st.sel.filter(x=>x!==id))),con=suma(lineas([...st.sel.filter(x=>x!==id),id]));return[con[0]-sin[0],con[1]-sin[1]]}
 
 function drawMarcas(){
  const q=$('buscar').value.trim().toLowerCase();
@@ -199,45 +250,52 @@ function drawMarcas(){
 function drawTipos(){
  $('tipos').innerHTML=TIPOS.map(t=>`<button type="button" class="tipo" data-t="${t[0]}" aria-pressed="${t[0]===st.tipo}"><svg viewBox="0 0 64 24" aria-hidden="true"><path d="${t[4]}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="20" r="3.4"/><circle cx="48" cy="20" r="3.4"/></svg><b>${t[1]}</b><small>${t[2]}</small></button>`).join('');
 }
+function drawTec(){
+ $('visc').innerHTML=VISC.map(v=>`<button type="button" class="seg" data-v="${v[0]}" aria-pressed="${v[0]===st.visc}">${v[1]}</button>`).join('');
+ $('lt').textContent=String(ctx().lt).replace('.',',')+' L';
+ $('tras').innerHTML=TRAS.map(t=>`<button type="button" class="seg" data-r="${t[0]}" aria-pressed="${t[0]===st.tras}">${t[1]}</button>`).join('');
+ $('lp').textContent=money(precioLitro())+' por litro';
+}
 function drawSrv(){
- const f=factor();
  $('cats').innerHTML=CATS.map(c=>`<button type="button" class="cat" data-c="${c}" aria-pressed="${c===st.cat}">${c}</button>`).join('');
- $('srvs').innerHTML=SERVICIOS.map((s,i)=>[s,i]).filter(([s])=>st.cat==='Todos'||s[4]===st.cat).map(([s,i])=>{const on=st.sel.includes(i);return`<button type="button" class="srv" data-s="${i}" aria-pressed="${on}"><i>${on?'✓':''}</i><b>${s[0]}</b><small>${s[1]}</small><span class="p">${money(s[2]*f)} – ${money(s[3]*f)}</span></button>`}).join('');
+ $('srvs').innerHTML=SERVICIOS.filter(s=>st.cat==='Todos'||s[3]===st.cat).map(s=>{const on=st.sel.includes(s[0]),[a,b]=extra(s[0]),mas=!on&&st.sel.length&&suma(s[4]())[0]>a+1;return`<button type="button" class="srv" data-s="${s[0]}" aria-pressed="${on}"><i>${on?'✓':''}</i><b>${s[1]}</b><small>${esc(txt(s[2]))}</small><span class="p">${mas?'+ ':''}${rango(a,b)}</span></button>`}).join('');
 }
 function vehTxt(){return [st.marca&&nombre(st.marca),st.modelo,st.anio].filter(Boolean).join(' ')}
 function drawRes(){
- const f=factor(),items=st.sel.map(i=>SERVICIOS[i]);
- const min=items.reduce((a,s)=>a+s[2]*f,0),max=items.reduce((a,s)=>a+s[3]*f,0);
- const t=TIPOS.find(t=>t[0]===st.tipo);
+ const ls=lineas(st.sel),[min,max]=suma(ls),t=TIPOS.find(t=>t[0]===st.tipo),ok=ls.length>0;
  $('veh').textContent=st.marca?vehTxt()+' · '+t[1]:'Elige la marca y el tipo de vehículo';
- $('lista').innerHTML=items.map((s,k)=>`<li><span>${s[0]}</span><span>${money(s[2]*f)} – ${money(s[3]*f)}</span><button type="button" data-q="${st.sel[k]}" aria-label="Quitar ${s[0]}">×</button></li>`).join('');
- if(!items.length)$('lista').innerHTML='<li class="vacio" style="border:0">Aún no eliges servicios.</li>';
- const tot=items.length?money(min)+' – '+money(max):'$0';
- $('total').textContent=tot;$('total2').textContent=items.length?'desde '+money(min):'$0';
- const ok=items.length>0;
- const msg=['Hola INNOCAR 👋, quiero cotizar:','','🚗 '+(vehTxt()||'Mi auto')+' ('+t[1]+')','',...items.map(s=>'▪️ '+s[0]),'','Valor aproximado que vi: '+tot,'¿Me confirman el precio exacto y cuándo tienen hora?'].join('\n');
- const href='https://wa.me/'+CEL+'?text='+encodeURIComponent(msg);
- $('wa').href=ok?href:'#';$('wa').setAttribute('aria-disabled',!ok);
- $('s1').classList.toggle('done',!!st.marca);$('s3').classList.toggle('done',ok);$('s2').classList.toggle('done',!!st.marca);
+ $('chips').innerHTML=st.sel.map(id=>`<button type="button" class="chip" data-q="${id}" aria-label="Quitar ${byId(id)[1]}">${byId(id)[1]} <span aria-hidden="true">×</span></button>`).join('');
+ const orden={mo:0,r:1,i:2};
+ $('lista').innerHTML=ok?[...ls].sort((x,y)=>orden[x.g]-orden[y.g]).map(l=>`<li class="${l.g}"><span>${esc(l.n)}</span><span>${rango(l.a,l.b)}</span></li>`).join(''):'<li class="vacio">Aún no eliges servicios.</li>';
+ const tot=ok?rango(min,max):'$0';
+ $('total').textContent=tot;$('total2').textContent=ok?(r1(min)===r1(max)?'':'desde ')+money(min):'$0';
+ const det=[...ls].sort((x,y)=>orden[x.g]-orden[y.g]).map(l=>'▪️ '+l.n+': '+rango(l.a,l.b));
+ const msg=['Hola INNOCAR 👋, quiero cotizar:','','🚗 '+(vehTxt()||'Mi auto')+' ('+t[1]+')','',...st.sel.map(id=>'✅ '+byId(id)[1]),'','Detalle aproximado:',...det,'','Total aproximado: '+tot,'¿Me confirman el precio exacto y cuándo tienen hora?'].join('\n');
+ $('wa').href=ok?'https://wa.me/'+CEL+'?text='+encodeURIComponent(msg):'#';$('wa').setAttribute('aria-disabled',!ok);
+ $('s1').classList.toggle('done',!!st.marca);$('s2').classList.toggle('done',!!st.marca);$('s3').classList.toggle('done',ok);
  window.claude?.hot?.snapshot?.(()=>st);
 }
-function all(){drawMarcas();drawTipos();drawSrv();drawRes()}
+function all(){drawMarcas();drawTipos();drawTec();drawSrv();drawRes()}
+function calc(){drawTec();drawSrv();drawRes()}
 
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;
- if(b.dataset.m!==undefined){st.marca=st.marca===b.dataset.m?'':b.dataset.m;drawMarcas();drawSrv();drawRes();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
- else if(b.dataset.t){st.tipo=b.dataset.t;drawTipos();drawSrv();drawRes()}
- else if(b.dataset.c){st.cat=b.dataset.c;drawSrv()}
- else if(b.dataset.s!==undefined){const i=+b.dataset.s;st.sel=st.sel.includes(i)?st.sel.filter(x=>x!==i):[...st.sel,i];drawSrv();drawRes()}
- else if(b.dataset.q!==undefined){const i=+b.dataset.q;st.sel=st.sel.filter(x=>x!==i);drawSrv();drawRes()}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;drawMarcas();calc();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
+ else if(d.t){st.tipo=d.t;st.litros=null;drawTipos();calc()}
+ else if(d.v){st.visc=d.v;calc()}
+ else if(d.r){st.tras=d.r;calc()}
+ else if(d.l){st.litros=Math.min(12,Math.max(2,ctx().lt+(+d.l)));calc()}
+ else if(d.c){st.cat=d.c;drawSrv()}
+ else if(d.s!==undefined){st.sel=st.sel.includes(d.s)?st.sel.filter(x=>x!==d.s):[...st.sel,d.s];drawSrv();drawRes()}
+ else if(d.q!==undefined){st.sel=st.sel.filter(x=>x!==d.q);drawSrv();drawRes()}
  else if(b.id==='vermas'){st.todas=true;drawMarcas()}
- else if(b.id==='limpiar'){st={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:''};$('modelo').value=$('anio').value=$('buscar').value='';all();scrollTo({top:0,behavior:'smooth'})}
+ else if(b.id==='limpiar'){st={...BASE};$('modelo').value=$('anio').value=$('buscar').value='';all();scrollTo({top:0,behavior:'smooth'})}
 });
 $('buscar').addEventListener('input',drawMarcas);
 $('modelo').addEventListener('input',e=>{st.modelo=e.target.value.trim();drawRes()});
 $('anio').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');st.anio=e.target.value;drawRes()});
 
-function start(d){if(d&&typeof d==='object'&&Array.isArray(d.sel))st={...st,...d,sel:d.sel.filter(i=>SERVICIOS[i])};$('modelo').value=st.modelo||'';$('anio').value=st.anio||'';all()}
+function start(d){if(d&&typeof d==='object'&&Array.isArray(d.sel))st={...BASE,...d,sel:d.sel.filter(id=>typeof id==='string'&&byId(id))};$('modelo').value=st.modelo||'';$('anio').value=st.anio||'';all()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

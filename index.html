@@ -2925,25 +2925,39 @@ function syncMotMO(){var d=S.d;if(!d||!d.rec||!Array.isArray(d.rec.mot)||!Array.
   if(!d.items.some(function(x){return itCat(x)==='mo'}))k=d.items.findIndex(function(x){return itCat(x)==='ins'}),k=k<0?d.items.length:k;
   d.items.splice(k,0,it)})}
 (function(){var _sv=save;save=function(){try{syncMotMO()}catch(e){}return _sv.apply(this,arguments)}})();
-/* ===== 🔑 Archivo de configuración: pasa links, claves y ajustes a otro equipo de una vez ===== */
-function cfgArchivoCrear(){var dc={};try{dc=JSON.parse(localStorage.getItem('innocar_drive_cfg'))||{}}catch(e){}
- if(!dc.url){toast('Primero conecta Google Drive en este equipo');return}
- var o={tipo:'innocar-config',v:1,fecha:new Date().toISOString(),drive:dc,ajustes:clone(S.cfg)};
- var txt=JSON.stringify(o,null,1),nom='INNOCAR-configuracion.json',A=window.InnocarAndroid;
+/* ===== 🔑 Archivo de configuración: pasa links, claves y ajustes a otro equipo de una vez (protegido con clave) ===== */
+function b64u(buf){var s='',a=new Uint8Array(buf);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+function u8(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+function cfgLlave(clave,salt){var e=new TextEncoder();return crypto.subtle.importKey('raw',e.encode(clave),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
+function cfgCifrar(txt,clave){var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ return cfgLlave(clave,salt).then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(txt))}).then(function(c){return JSON.stringify({tipo:'innocar-config',v:2,cifrado:true,salt:b64u(salt),iv:b64u(iv),datos:b64u(c)})})}
+function cfgDescifrar(o,clave){return cfgLlave(clave,u8(o.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:u8(o.iv)},k,u8(o.datos))}).then(function(b){return JSON.parse(new TextDecoder().decode(b))})}
+function cfgBajar(txt){var nom='INNOCAR-configuracion.json',A=window.InnocarAndroid;
  if(A&&!A.__web&&A.saveFile){A.saveFile(nom,'application/json',btoa(unescape(encodeURIComponent(txt))));return}
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nom;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500);toast('Archivo creado: guárdalo y no lo subas a internet')}
+function cfgArchivoCrear(){var dc={};try{dc=JSON.parse(localStorage.getItem('innocar_drive_cfg'))||{}}catch(e){}
+ if(!dc.url){toast('Primero conecta Google Drive en este equipo');return}
+ if(!(window.crypto&&crypto.subtle)){toast('Este equipo no permite proteger el archivo con clave');return}
+ hoja('Crear archivo de configuración','<p class="h" style="margin-top:0">Ponle una clave. Sin esa clave nadie puede abrir el archivo. Anótala: no se puede recuperar.</p><label>Clave del archivo</label><input id="cfg-c1" type="password" autocomplete="new-password" style="width:100%"><label>Repite la clave</label><input id="cfg-c2" type="password" autocomplete="new-password" style="width:100%"><button type="button" class="b" id="cfg-hacer" style="width:100%;margin-top:12px">Crear archivo protegido</button>');
+ setTimeout(function(){var x=$('#cfg-c1');x&&x.focus()},350);
+ $('#cfg-hacer').onclick=function(){var c1=$('#cfg-c1').value,c2=$('#cfg-c2').value;if(c1.length<4){toast('La clave debe tener al menos 4 caracteres');return}if(c1!==c2){toast('Las claves no son iguales');return}
+  var o={tipo:'innocar-config',v:1,fecha:new Date().toISOString(),drive:dc,ajustes:clone(S.cfg)};
+  cfgCifrar(JSON.stringify(o),c1).then(function(t){cerrarHoja();cfgBajar(t)}).catch(function(e){toast('No se pudo crear: '+e.message)})}}
 function cfgArchivoCargar(f){var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(String(rd.result))}catch(e){}
+  if(o&&o.tipo==='innocar-config'&&o.cifrado){hoja('Archivo protegido','<p class="h" style="margin-top:0">Escribe la clave que le pusiste al crear el archivo.</p><input id="cfg-cl" type="password" autocomplete="off" style="width:100%"><button type="button" class="b" id="cfg-abrir" style="width:100%;margin-top:12px">Abrir</button>');setTimeout(function(){var x=$('#cfg-cl');x&&x.focus()},350);
+   $('#cfg-abrir').onclick=function(){cfgDescifrar(o,$('#cfg-cl').value).then(function(d){cfgMostrar(d)}).catch(function(){toast('Clave incorrecta');vibrar(40)})};return}
+  cfgMostrar(o)};rd.readAsText(f)}
+function cfgMostrar(o){
   if(!o||o.tipo!=='innocar-config'||!o.drive||!o.drive.url||!o.drive.clave){toast('Ese archivo no es una configuración de INNOCAR');return}
-  hoja('Cargar configuración','<p class="h" style="margin-top:0">Se van a poner en este equipo:</p><ul style="margin:0 0 10px 18px;line-height:1.6"><li>Link del script de Google y su clave de seguridad</li><li>Página web para los links de clientes</li><li>Ajustes del taller (precios, márgenes, IVA, datos del taller, tema, stickers QR…)</li></ul><p class="h">Creado el '+esc(new Date(o.fecha||Date.now()).toLocaleDateString('es-CL'))+'. Tus órdenes y clientes llegan solos por Drive después.</p><button type="button" class="b" id="cfg-ok" style="width:100%">Cargar y reiniciar la app</button>');
+  hoja('Cargar configuración','<p class="h" style="margin-top:0">Se van a poner en este equipo:</p><ul style="margin:0 0 10px 18px;line-height:1.6"><li>Link del script de Google y su clave de seguridad</li><li>Página web para los links de clientes</li><li>Clave del bot de Telegram</li><li>Ajustes del taller (precios, márgenes, IVA, datos del taller, tema, stickers QR…)</li></ul><p class="h">Creado el '+esc(new Date(o.fecha||Date.now()).toLocaleDateString('es-CL'))+'. Tus órdenes y clientes llegan solos por Drive después.</p><button type="button" class="b" id="cfg-ok" style="width:100%">Cargar y reiniciar la app</button>');
   $('#cfg-ok').onclick=function(){try{
    localStorage.setItem('innocar_drive_cfg',JSON.stringify(o.drive));
    if(o.ajustes&&typeof o.ajustes==='object'){Object.keys(o.ajustes).forEach(function(k){S.cfg[k]=o.ajustes[k]})}
    regGlobal&&regGlobal('Cargó un archivo de configuración');flush();
    var A=window.InnocarAndroid;if(A&&!A.__web&&A.driveConfig)A.driveConfig(o.drive.url,o.drive.clave);
-   toast('Configuración cargada ✓ · Ahora borra el archivo');setTimeout(function(){location.reload()},1200)}catch(e){toast('No se pudo cargar: '+e.message)}}};
- rd.readAsText(f)}
+   toast('Configuración cargada ✓ · Ahora borra el archivo');setTimeout(function(){location.reload()},1200)}catch(e){toast('No se pudo cargar: '+e.message)}}}
 (function(){var _rc=rCfg;rCfg=function(){var v=_rc.apply(this,arguments);try{var c=$('#v-cfg');if(c&&!$('#cfg-arch')){var d=document.createElement('div');d.className='card';d.id='cfg-arch';
- d.innerHTML='<h3>🔑 Pasar configuración a otro equipo</h3><p class="h">Un archivo con <b>todos los links y claves</b> (script de Google, clave de seguridad, página web) y los ajustes del taller. En el otro equipo lo cargas y queda listo, sin escribir nada.</p>'
+ d.innerHTML='<h3>🔑 Pasar configuración a otro equipo</h3><p class="h">Un archivo <b>protegido con clave</b> con todos los links y claves (script de Google, clave de seguridad, página web, bot de Telegram) y los ajustes del taller. En el otro equipo lo cargas y queda listo, sin escribir nada.</p>'
  +'<button type="button" class="b" data-a="cfgcrear" style="width:100%">Crear archivo de configuración</button><button type="button" class="b2" data-a="cfgcargar" style="width:100%;margin-top:8px">Cargar archivo de configuración</button>'
  +'<p class="warn" style="margin-top:10px">⚠️ El archivo tiene las claves del taller: no lo subas a internet ni lo dejes en grupos. Después de cargarlo, bórralo.</p><input id="cfg-file" type="file" style="display:none">';c.appendChild(d)}}catch(e){}return v}})();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;

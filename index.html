@@ -2910,6 +2910,21 @@ document.addEventListener('change',function(e){if(e.target&&e.target.id==='it-fi
  +'.it-arch{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #c9d8ee;background:transparent;padding:10px 14px;min-height:52px;font:inherit;color:inherit}.it-i{font-size:22px;flex:none}.it-n{flex:1;min-width:0;font-weight:700;font-size:15px}.it-n small{display:block;font-weight:500;color:#5b6b78;font-size:12px}'
  +'body.tt .it-auto{background:#16244b;border-color:#2b4479}body.tt .it-arch{border-top-color:#2b4479}body.tt .it-auto summary small,body.tt .it-n small,body.tt .it-v,body.tt .it-t{color:#8da3cf}';
  document.head.appendChild(st)})();
+/* Cada motivo de ingreso crea solo su mano de obra (mismo nombre) en Trabajo; el precio lo pones tú */
+function syncMotMO(){var d=S.d;if(!d||!d.rec||!Array.isArray(d.rec.mot)||!Array.isArray(d.items))return;if(/final/i.test(d.estado||''))return;
+ var mots=d.rec.mot.map(function(x){return String(x||'').trim()}).filter(Boolean);d.motMO=(d.motMO||[]).filter(function(m){return mots.indexOf(m)>=0});
+ d.items=d.items.filter(function(x){return !(x.auto==='mot'&&x.m&&mots.indexOf(x.m)<0&&!String(x.c||'').trim())});
+ mots.forEach(function(m){if(d.motMO.indexOf(m)>=0)return;d.motMO.push(m);
+  var ya=d.items.filter(function(x){return itCat(x)==='mo'&&(x.m===m||norm(x.n)===norm(m))})[0];
+  if(ya){if(!ya.m)ya.m=m;return}
+  if(d.items.length>=60)return;
+  var it={q:'1',n:m,t:'Mano de obra',c:'',id:'im'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:m,auto:'mot'};
+  var pos=0;d.items.forEach(function(x,i){if(itCat(x)==='mo')pos=i+1});
+  /* va después de la última mano de obra (con sus repuestos), antes de los insumos */
+  var k=pos;while(k<d.items.length&&itCat(d.items[k])!=='mo'&&itCat(d.items[k])!=='ins'&&d.items[k].mo)k++;
+  if(!d.items.some(function(x){return itCat(x)==='mo'}))k=d.items.findIndex(function(x){return itCat(x)==='ins'}),k=k<0?d.items.length:k;
+  d.items.splice(k,0,it)})}
+(function(){var _sv=save;save=function(){try{syncMotMO()}catch(e){}return _sv.apply(this,arguments)}})();
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

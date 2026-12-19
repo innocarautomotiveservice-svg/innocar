@@ -504,7 +504,7 @@ function rTrabajo(){var d=S.d,D=derive(),P=D.P,cf=S.cfg;
  var o=function(a,b){return'<option'+(a===b?' selected':'')+'>'+a+'</option>'};
  var approveBtn=d.doc==='Presupuesto'?'<button type="button" class="bok" style="width:100%" data-a="aprobar">✓ Aprobar presupuesto y pasar a Orden de Trabajo</button>':'';
  $('#v-trabajo').innerHTML='<div class="card"><h2>3. Datos del '+(d.doc==='Presupuesto'?'presupuesto':'trabajo')+'</h2>'+approveBtn+'<div class="g2"><div><label>Documento</label><select data-k="doc">'+o('Presupuesto',d.doc)+o('Orden de Trabajo',d.doc)+'</select></div><div><label>N°</label><input data-k="num" value="'+esc(d.num)+'"></div><div><label>Fecha</label><input type="date" data-k="fecha" value="'+(d.fecha||todayISO())+'"></div><div><label>Estado</label><select data-k="estado">'+['Pendiente de aprobación','Aprobado','En proceso','Finalizada','Rechazado'].map(function(x){return o(x,d.estado)}).join('')+'</select></div><div><label>Teléfono</label><input data-k="tel" value="'+esc(d.tel)+'"></div><div><label>Kilometraje actual</label><input data-k="km" value="'+esc(d.km)+'" placeholder="Ej.: 105.800 km"></div></div>'+(P.km?'<p class="h">Registrado en Patentes Chile: '+esc(P.km)+' <a href="#" data-a="usekm">usar</a></p>':'')+'<label>Próxima mantención (opcional)</label><input data-k="prox" value="'+esc(d.prox)+'" placeholder="Ej.: 115.000 km o 06-06-2027"><button type="button" class="b2" style="min-height:36px;font-size:13px" data-a="prox10">+10.000 km</button><label>Celular (si no está en Clientes)</label><input data-k="cel" value="'+esc(d.cel)+'"><label>Dirección (si no está en Clientes)</label><input data-k="dir" value="'+esc(d.dir)+'"></div>'
- +'<div class="card"><h3>Cliente y vehículo (automático)</h3><div class="ro" style="padding:8px;border-radius:8px;font-size:14px">'+(D.cli.name?'<b>'+esc(D.cli.name)+'</b> · '+esc(D.cli.rut)+'<br>'+esc(D.cli.cel)+' '+esc(D.cli.dir)+'<br>':'<span class="warn">Falta el cliente: vuelve a 1 Pegar.</span><br>')+esc(D.mm)+' '+esc(P.anio||'')+' · '+esc(P.patente||'sin patente')+(P.chasis?' · Chasis: '+esc(P.chasis):'')+'</div></div>'
+ +'<div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px">Cliente y vehículo (automático)<button type="button" class="b2" data-a="infotec:auto" style="font-size:13px;padding:6px 10px;flex:none">📚 Info técnica</button></h3><div class="ro" style="padding:8px;border-radius:8px;font-size:14px">'+(D.cli.name?'<b>'+esc(D.cli.name)+'</b> · '+esc(D.cli.rut)+'<br>'+esc(D.cli.cel)+' '+esc(D.cli.dir)+'<br>':'<span class="warn">Falta el cliente: vuelve a 1 Pegar.</span><br>')+esc(D.mm)+' '+esc(P.anio||'')+' · '+esc(P.patente||'sin patente')+(P.chasis?' · Chasis: '+esc(P.chasis):'')+'</div></div>'
  +'<div class="card"><h2>Repuestos, servicios e insumos</h2><label>Agregar del catálogo (nombre o código)</label><input id="cq" autocomplete="off" placeholder="Ej.: filtro aire mazda · MZCX30FAF-000"><div id="cqr"></div><h3 style="margin-top:14px">En esta '+(d.doc==='Presupuesto'?'cotización':'orden')+'</h3><div id="items"></div><button type="button" class="b" data-a="addi">+ Ítem manual</button> <button type="button" class="b2" data-a="addins">+ Insumos de taller</button> <button type="button" class="b2" data-a="addgol">+ Golilla de cárter</button><p class="h" style="margin-top:10px">Se ordena solo: cada <b>mano de obra</b> con sus repuestos debajo y los <b>insumos</b> al final. <b>Mantén presionado un repuesto</b> para seleccionar varios y asignarlos a una mano de obra.</p><p class="h">Original: costo ÷ '+(1-cf.mo).toFixed(2).replace('.',',')+' · Alternativo: costo ÷ '+(1-cf.ma).toFixed(2).replace('.',',')+' · Tercerizado: costo ÷ '+(1-(cf.mt==null||isNaN(cf.mt)?.1:cf.mt)).toFixed(2).replace('.',',')+' · Mano de obra e insumo: precio final al cliente.</p></div>'
  +'<div class="card" id="prov-cotizador"></div>'
  +'<div class="card" id="tt"></div>'
@@ -2839,6 +2839,76 @@ function inicioAncho(){var c=$('#inicio .in-cont');if(!c)return;var ancho=innerW
  +'#inicio .in-col>.in-t:first-child{margin-top:6px}#inicio .in-col>.in-seguir:first-child{margin-top:0}'
  +'#inicio .in-ancho .in-nuevo{flex-direction:row;align-items:center;min-height:64px}'
  +'@media (min-width:1000px){#inicio .in-ancho .in-crear button{min-height:104px!important}#inicio .in-ancho .in-crear b{font-size:16px}#inicio .in-ancho .in-cab{padding:16px 22px 18px}}';
+ document.head.appendChild(st)})();
+/* ===== 📚 Info técnica: PDF y fotos de Autodata guardados en tu Drive privado (carpeta INNOCAR/Info técnica) ===== */
+var IT={lista:null,db:null,cache:{}};
+try{IT.lista=JSON.parse(localStorage.getItem('innocar_infotec_lista')||'null')}catch(e){}
+(function(){try{var r=indexedDB.open('innocar_infotec',1);r.onupgradeneeded=function(){r.result.createObjectStore('f')};r.onsuccess=function(){IT.db=r.result;itMarcarGuardados()}}catch(e){}})();
+function itGet(id,cb){if(!IT.db)return cb(null);try{var q=IT.db.transaction('f').objectStore('f').get(id);q.onsuccess=function(){cb(q.result||null)};q.onerror=function(){cb(null)}}catch(e){cb(null)}}
+function itPut(id,v){if(IT.db)try{IT.db.transaction('f','readwrite').objectStore('f').put(v,id)}catch(e){}}
+function itMarcarGuardados(){if(!IT.db)return;try{var q=IT.db.transaction('f').objectStore('f').getAllKeys();q.onsuccess=function(){IT.cache={};(q.result||[]).forEach(function(k){IT.cache[k]=1});var h=$('#it-lista');if(h)itPintar()}}catch(e){}}
+function itAutos(){return (IT.lista&&IT.lista.autos)||[]}
+function itCoincide(a,ov){if(!ov)return false;var n=norm(a.marca+' '+a.auto),ma=norm(ov.marca||''),mo=norm(ov.modelo||'').split(' ')[0];if(!ma||n.indexOf(ma)<0)return false;if(mo&&n.indexOf(mo.replace(/-/g,''))<0&&n.replace(/-/g,'').indexOf(mo.replace(/-/g,''))<0)return false;return true}
+function itCargar(cb){var c=espCfg();if(!c.url||!c.clave){cb&&cb('sin-drive');return}
+ fetch(c.url+'?accion=infotec&clave='+encodeURIComponent(c.clave)).then(function(r){return r.json()}).then(function(o){if(o&&o.ok){IT.lista={autos:o.autos||[],t:Date.now()};try{localStorage.setItem('innocar_infotec_lista',JSON.stringify(IT.lista))}catch(e){}cb&&cb()}else cb&&cb(o&&o.error||'error')}).catch(function(){cb&&cb('sin-internet')})}
+function itTam(kb){return kb>=1024?(kb/1024).toFixed(1).replace('.',',')+' MB':kb+' KB'}
+function itIco(t){return /image/.test(t)?'🖼️':'📄'}
+function itPintar(){var h=$('#it-lista');if(!h)return;var q=norm(($('#it-q')||{}).value||''),ov=IT.ctx,L=itAutos(),html='';
+ if(!IT.lista){h.innerHTML='<p class="it-v">Cargando desde tu Drive…</p>';return}
+ if(!L.length){h.innerHTML='<p class="it-v">Todavía no hay archivos. Toca <b>+ Agregar archivos</b> o sube carpetas a <b>INNOCAR / Info técnica</b> en tu Drive.</p>';return}
+ var pal=q?q.split(' ').filter(Boolean):[];
+ var vis=L.filter(function(a){var t=norm(a.marca+' '+a.auto+' '+a.archivos.map(function(f){return f.n}).join(' '));return pal.every(function(w){return t.indexOf(w)>=0})});
+ var mios=ov&&!q?vis.filter(function(a){return itCoincide(a,ov)}):[];
+ function bloque(a,abierto){return '<details class="it-auto"'+(abierto?' open':'')+'><summary><b>'+esc(a.auto||a.marca)+'</b><small>'+a.archivos.length+' archivo'+(a.archivos.length==1?'':'s')+'</small></summary>'
+  +a.archivos.map(function(f){return '<button type="button" class="it-arch" data-a="itabrir:'+esc(f.id)+'"><span class="it-i">'+itIco(f.t)+'</span><span class="it-n">'+esc(f.n.replace(/\.(pdf|png|jpe?g)$/i,'').replace(/\s*\|\s*Autodata/i,''))+'<small>'+itTam(f.kb)+(IT.cache[f.id]?' · ✓ guardado sin internet':'')+'</small></span></button>'}).join('')+'</details>'}
+ if(mios.length)html+='<div class="it-t">Para este auto</div>'+mios.map(function(a){return bloque(a,true)}).join('');
+ var marcas={};vis.forEach(function(a){(marcas[a.marca]=marcas[a.marca]||[]).push(a)});
+ Object.keys(marcas).sort().forEach(function(m){html+='<div class="it-t">'+esc(m)+'</div>'+marcas[m].map(function(a){return bloque(a,!!q)}).join('')});
+ h.innerHTML=html||'<p class="it-v">No encontré nada con “'+esc(q)+'”.</p>'}
+function itAbrir(ctx){IT.ctx=ctx||null;var ok=!!espCfg().url;
+ hoja('📚 Info técnica','<p class="it-v" style="margin-top:0">Especificaciones, tiempos de reparación e ilustraciones (Autodata). Están en tu Drive privado; lo que abres queda guardado para verlo sin internet.</p>'
+ +'<input id="it-q" type="search" placeholder="Buscar: marca, modelo, año o “tiempos”" autocomplete="off" style="width:100%;margin-bottom:8px"'+(ctx?' value=""':'')+'>'
+ +'<div class="it-bot"><button type="button" class="b2" data-a="itsubir">+ Agregar archivos</button><button type="button" class="b2" data-a="ittodo">⬇︎ Guardar todo sin internet</button></div>'
+ +(ok?'':'<p class="warn">Conecta Google Drive en Ajustes para ver la información técnica.</p>')
+ +'<div id="it-lista"></div><input id="it-file" type="file" accept="application/pdf,image/*" multiple style="display:none">');
+ itPintar();itCargar(function(e){if(e&&!IT.lista){var h=$('#it-lista');if(h)h.innerHTML='<p class="it-v">'+(e==='sin-internet'?'Sin internet: no pude traer la lista.':e==='sin-drive'?'':'No pude leer la carpeta: '+esc(String(e)))+'</p>'}else itPintar()})}
+function itB64aBlob(b64,t){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:t})}
+function itMostrar(f,b64){var A=window.InnocarAndroid;
+ if(A&&!A.__web&&A.abrirArchivo){A.abrirArchivo(JSON.stringify({nombre:f.n,tipo:f.t,b64:b64}));return}
+ var url=URL.createObjectURL(itB64aBlob(b64,f.t));
+ if(/image/.test(f.t)){hoja(f.n,'<img src="'+url+'" alt="" style="width:100%;height:auto;border-radius:10px;touch-action:pinch-zoom">');return}
+ var w=window.open(url,'_blank');if(!w){var a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}}
+function itBuscar(id){var r=null;itAutos().forEach(function(a){a.archivos.forEach(function(f){if(f.id===id)r=f})});return r}
+function itBajar(f,cb){var c=espCfg();fetch(c.url+'?accion=infotecarch&clave='+encodeURIComponent(c.clave)+'&id='+encodeURIComponent(f.id)).then(function(r){return r.json()}).then(function(o){if(o&&o.ok&&o.b64){itPut(f.id,o.b64);IT.cache[f.id]=1;cb(o.b64)}else cb(null,o&&o.error)}).catch(function(){cb(null,'sin-internet')})}
+function itAbrirArch(id){var f=itBuscar(id);if(!f)return;vibrar&&vibrar(15);
+ itGet(id,function(b){if(b){itMostrar(f,b);return}toast('Descargando '+itTam(f.kb)+'…');itBajar(f,function(b64,e){if(b64){itMostrar(f,b64);itPintar()}else toast(e==='sin-internet'?'Sin internet: este archivo aún no está guardado en el equipo':'No se pudo abrir: '+(e||'error'))})})}
+function itTodo(){var l=[];itAutos().forEach(function(a){a.archivos.forEach(function(f){if(!IT.cache[f.id])l.push(f)})});if(!l.length){toast('Todo ya está guardado ✓');return}
+ var n=0,mal=0;toast('Guardando '+l.length+' archivos…');(function sig(){var f=l.shift();if(!f){toast(mal?'Listo, '+mal+' no se pudieron bajar':'Listo: todo queda guardado sin internet ✓');itPintar();return}itBajar(f,function(b){n++;if(!b)mal++;if(n%5==0)itPintar();sig()})})()}
+function itSubir(files){var c=espCfg();if(!c.url){toast('Conecta Google Drive primero');return}
+ var ov=(S.d&&S.d.ov)||{},sug=IT.ctx?[ov.marca,ov.modelo,ov.anio].filter(Boolean).join(' '):'';
+ var opts=itAutos().map(function(a){return '<option value="'+esc(a.carpeta||a.auto)+'">'}).join('');
+ hoja('Agregar a Info técnica','<p class="it-v" style="margin-top:0">'+files.length+' archivo'+(files.length==1?'':'s')+'. ¿De qué auto es?</p><label>Marca, modelo y año</label><input id="it-auto" list="it-autos" placeholder="Ej.: Mazda CX-30 2021" value="'+esc(sug)+'" style="width:100%"><datalist id="it-autos">'+opts+'</datalist><button type="button" class="b" id="it-ok" style="width:100%;margin-top:12px">Subir a mi Drive</button>');
+ $('#it-ok').onclick=function(){var au=String($('#it-auto').value||'').trim().replace(/\s+/g,' ');if(au.length<3){toast('Escribe marca, modelo y año');return}cerrarHoja();
+  var l=[].slice.call(files),ok=0,mal=0;toast('Subiendo '+l.length+'…');
+  (function sig(){var f=l.shift();if(!f){toast(mal?ok+' subidos, '+mal+' con error':'Subido a tu Drive ✓');itCargar(function(){itAbrir(IT.ctx)});return}
+   if(f.size>20*1024*1024){mal++;sig();return}
+   var rd=new FileReader();rd.onload=function(){var b64=String(rd.result).split(',')[1];
+    fetch(c.url,{method:'POST',body:JSON.stringify({clave:c.clave,tipo:'infotec',auto:au,nombre:f.name,mime:f.type||'application/pdf',b64:b64})}).then(function(r){return r.json()}).then(function(o){if(o&&o.ok){ok++;if(o.id){itPut(o.id,b64);IT.cache[o.id]=1}}else mal++;sig()}).catch(function(){mal++;sig()})};rd.readAsDataURL(f)})()}}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+ if(a==='infotec'||a==='infotec:auto'){e.stopPropagation();e.preventDefault();itAbrir(a==='infotec:auto'?((S.d&&S.d.ov)||{}):null);return}
+ if(a.indexOf('itabrir:')===0){e.stopPropagation();e.preventDefault();itAbrirArch(a.slice(8));return}
+ if(a==='ittodo'){e.stopPropagation();itTodo();return}
+ if(a==='itsubir'){e.stopPropagation();var fi=$('#it-file');if(fi){fi.value='';fi.click()}return}},true);
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='it-q')itPintar()});
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='it-file'&&e.target.files&&e.target.files.length)itSubir(e.target.files)});
+(function(){var _r=rInicio;rInicio=function(){var v=_r.apply(this,arguments);try{if(!$('#inicio .in-it')){var bu=$('#inicio [data-a="ini:buscar"]');if(bu){var x=document.createElement('button');x.type='button';x.className='in-fila in-it';x.dataset.a='infotec';
+  var n=itAutos().length;x.innerHTML='<span class="in-ic">📚</span><span class="in-tx"><b>Info técnica</b><small>'+(n?n+' autos · Autodata, tiempos y especificaciones':'Autodata, tiempos y especificaciones')+'</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>';bu.insertAdjacentElement('afterend',x)}}}catch(e){}return v};
+ var _m=rMas;rMas=function(){var v=_m.apply(this,arguments);try{var b=$('#v-mas [data-a="go:buscar"]');if(b&&!$('#v-mas [data-a="infotec"]')){var x=document.createElement('button');x.type='button';x.className='b';x.style.width='100%';x.dataset.a='infotec';x.textContent='📚 Info técnica';b.insertAdjacentElement('afterend',x)}}catch(e){}return v};
+ var st=document.createElement('style');st.textContent='.it-v{color:#5b6b78;font-size:14px;line-height:1.4}.it-bot{display:flex;gap:8px;margin-bottom:6px}.it-bot button{flex:1;font-size:14px}'
+ +'.it-t{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#5b6b78;margin:14px 2px 6px}'
+ +'.it-auto{background:#eaf1fb;border:1px solid #b7cbe8;border-radius:14px;margin-bottom:8px;overflow:hidden}.it-auto summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;min-height:48px;list-style:none}.it-auto summary::-webkit-details-marker{display:none}.it-auto summary small{color:#5b6b78;font-size:13px;flex:none}'
+ +'.it-arch{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #c9d8ee;background:transparent;padding:10px 14px;min-height:52px;font:inherit;color:inherit}.it-i{font-size:22px;flex:none}.it-n{flex:1;min-width:0;font-weight:700;font-size:15px}.it-n small{display:block;font-weight:500;color:#5b6b78;font-size:12px}'
+ +'body.tt .it-auto{background:#16244b;border-color:#2b4479}body.tt .it-arch{border-top-color:#2b4479}body.tt .it-auto summary small,body.tt .it-n small,body.tt .it-v,body.tt .it-t{color:#8da3cf}';
  document.head.appendChild(st)})();
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},

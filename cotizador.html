@@ -142,7 +142,7 @@ aside{position:sticky;top:16px}
 
   <section id="s3">
    <h2><span class="n">3</span>¿Qué necesitas?</h2>
-   <p class="h">Puedes elegir varios. Los valores incluyen repuestos, mano de obra, insumos e IVA. Al sumar servicios, la mano de obra y los insumos compartidos se cobran una sola vez. El filtro de aceite es original; los de aire y polen, alternativos de buena calidad.</p>
+   <p class="h">Puedes elegir varios. Los valores incluyen repuestos, mano de obra, insumos e IVA. Al sumar servicios, la mano de obra y los insumos compartidos se cobran una sola vez. El filtro de aceite es original (si no hay, alternativo de buena calidad); los de aire y polen, alternativos de buena calidad.</p>
    <div class="cats" id="cats"></div>
    <div class="srvs" id="srvs"></div>
   </section>
@@ -154,7 +154,7 @@ aside{position:sticky;top:16px}
    <p class="veh" id="veh">Elige la marca y el tipo de vehículo</p>
    <div class="chips" id="chips"></div>
    <ul id="lista"></ul>
-   <p class="nota" id="nfil" hidden>Filtro de aceite original. Filtros de aire y polen alternativos de buena calidad. Aceite cobrado en litros enteros.</p>
+   <p class="nota" id="nfil" hidden>Filtro de aceite original (si no hay, alternativo de buena calidad). Filtros de aire y polen alternativos de buena calidad. Aceite cobrado en litros enteros.</p>
    <div class="tot"><small>Valor aproximado, IVA incluido</small><div class="big" id="total">$0</div></div>
    <a class="wa" id="wa" target="_blank" rel="noopener" aria-disabled="true" href="#">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c0 .2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg>
@@ -321,7 +321,7 @@ function drawRes(){
  $('nfil').hidden=!ls.some(l=>/^f-|^oil$/.test(l.k));
  $('total').textContent=tot;$('total2').textContent=ok?(r1(min)===r1(max)?'':'desde ')+money(min):'$0';
  const det=[...ls].sort((x,y)=>orden[x.g]-orden[y.g]).map(l=>'▪️ '+l.n+': '+rango(l.a,l.b));
- const msg=['Hola INNOCAR 👋, quiero cotizar:','','🚗 '+(vehTxt()||'Mi auto')+' ('+t[1]+')','',...st.sel.map(id=>'✅ '+byId(id)[1]),'','Detalle aproximado:',...det,...(ls.some(l=>/^f-/.test(l.k))?['(Filtro de aceite original; aire y polen alternativos de buena calidad)']:[]),'','Total aproximado: '+tot,'¿Me confirman el precio exacto y cuándo tienen hora?'].join('\n');
+ const msg=['Hola INNOCAR 👋, quiero cotizar:','','🚗 '+(vehTxt()||'Mi auto')+' ('+t[1]+')','',...st.sel.map(id=>'✅ '+byId(id)[1]),'','Detalle aproximado:',...det,...(ls.some(l=>/^f-/.test(l.k))?['(Filtro de aceite original o, si no hay, alternativo de buena calidad; aire y polen alternativos de buena calidad)']:[]),'','Total aproximado: '+tot,'¿Me confirman el precio exacto y cuándo tienen hora?'].join('\n');
  $('wa').href=ok?'https://wa.me/'+CEL+'?text='+encodeURIComponent(msg):'#';$('wa').setAttribute('aria-disabled',!ok);
  $('s1').classList.toggle('done',!!st.marca);$('s2').classList.toggle('done',!!st.marca);$('s3').classList.toggle('done',ok);
  window.claude?.hot?.snapshot?.(()=>st);

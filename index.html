@@ -2925,6 +2925,30 @@ function syncMotMO(){var d=S.d;if(!d||!d.rec||!Array.isArray(d.rec.mot)||!Array.
   if(!d.items.some(function(x){return itCat(x)==='mo'}))k=d.items.findIndex(function(x){return itCat(x)==='ins'}),k=k<0?d.items.length:k;
   d.items.splice(k,0,it)})}
 (function(){var _sv=save;save=function(){try{syncMotMO()}catch(e){}return _sv.apply(this,arguments)}})();
+/* ===== 🔑 Archivo de configuración: pasa links, claves y ajustes a otro equipo de una vez ===== */
+function cfgArchivoCrear(){var dc={};try{dc=JSON.parse(localStorage.getItem('innocar_drive_cfg'))||{}}catch(e){}
+ if(!dc.url){toast('Primero conecta Google Drive en este equipo');return}
+ var o={tipo:'innocar-config',v:1,fecha:new Date().toISOString(),drive:dc,ajustes:clone(S.cfg)};
+ var txt=JSON.stringify(o,null,1),nom='INNOCAR-configuracion.json',A=window.InnocarAndroid;
+ if(A&&!A.__web&&A.saveFile){A.saveFile(nom,'application/json',btoa(unescape(encodeURIComponent(txt))));return}
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nom;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500);toast('Archivo creado: guárdalo y no lo subas a internet')}
+function cfgArchivoCargar(f){var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(String(rd.result))}catch(e){}
+  if(!o||o.tipo!=='innocar-config'||!o.drive||!o.drive.url||!o.drive.clave){toast('Ese archivo no es una configuración de INNOCAR');return}
+  hoja('Cargar configuración','<p class="h" style="margin-top:0">Se van a poner en este equipo:</p><ul style="margin:0 0 10px 18px;line-height:1.6"><li>Link del script de Google y su clave de seguridad</li><li>Página web para los links de clientes</li><li>Ajustes del taller (precios, márgenes, IVA, datos del taller, tema, stickers QR…)</li></ul><p class="h">Creado el '+esc(new Date(o.fecha||Date.now()).toLocaleDateString('es-CL'))+'. Tus órdenes y clientes llegan solos por Drive después.</p><button type="button" class="b" id="cfg-ok" style="width:100%">Cargar y reiniciar la app</button>');
+  $('#cfg-ok').onclick=function(){try{
+   localStorage.setItem('innocar_drive_cfg',JSON.stringify(o.drive));
+   if(o.ajustes&&typeof o.ajustes==='object'){Object.keys(o.ajustes).forEach(function(k){S.cfg[k]=o.ajustes[k]})}
+   regGlobal&&regGlobal('Cargó un archivo de configuración');flush();
+   var A=window.InnocarAndroid;if(A&&!A.__web&&A.driveConfig)A.driveConfig(o.drive.url,o.drive.clave);
+   toast('Configuración cargada ✓ · Ahora borra el archivo');setTimeout(function(){location.reload()},1200)}catch(e){toast('No se pudo cargar: '+e.message)}}};
+ rd.readAsText(f)}
+(function(){var _rc=rCfg;rCfg=function(){var v=_rc.apply(this,arguments);try{var c=$('#v-cfg');if(c&&!$('#cfg-arch')){var d=document.createElement('div');d.className='card';d.id='cfg-arch';
+ d.innerHTML='<h3>🔑 Pasar configuración a otro equipo</h3><p class="h">Un archivo con <b>todos los links y claves</b> (script de Google, clave de seguridad, página web) y los ajustes del taller. En el otro equipo lo cargas y queda listo, sin escribir nada.</p>'
+ +'<button type="button" class="b" data-a="cfgcrear" style="width:100%">Crear archivo de configuración</button><button type="button" class="b2" data-a="cfgcargar" style="width:100%;margin-top:8px">Cargar archivo de configuración</button>'
+ +'<p class="warn" style="margin-top:10px">⚠️ El archivo tiene las claves del taller: no lo subas a internet ni lo dejes en grupos. Después de cargarlo, bórralo.</p><input id="cfg-file" type="file" style="display:none">';c.appendChild(d)}}catch(e){}return v}})();
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+ if(a==='cfgcrear'){e.stopPropagation();cfgArchivoCrear()}else if(a==='cfgcargar'){e.stopPropagation();var f=$('#cfg-file');if(f){f.value='';f.click()}}},true);
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='cfg-file'&&e.target.files&&e.target.files[0])cfgArchivoCargar(e.target.files[0])});
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

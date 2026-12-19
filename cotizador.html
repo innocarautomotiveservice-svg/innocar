@@ -426,18 +426,19 @@ function drawRes(){
  window.claude?.hot?.snapshot?.(()=>st);
 }
 function irA(id){setTimeout(()=>{const el=$(id);if(!el)return;const y=el.getBoundingClientRect().top+scrollY-12;scrollTo({top:y,behavior:'smooth'})},60)}
+function irCentro(id){setTimeout(()=>{const el=$(id);if(!el)return;const r=el.getBoundingClientRect();scrollTo({top:Math.max(0,r.top+scrollY-(innerHeight*.42-r.height/2)),behavior:'smooth'})},60)}
 function all(){drawMarcas();drawTipos();drawTec();drawSrv();drawRes()}
 function calc(){drawTec();drawSrv();drawRes()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;st.mod=null;st.buj=null;st.litros=null;st.trasM=null;drawMarcas();calc();if(st.marca&&innerWidth<=900)irA('s2')}
- else if(d.t){st.tipo=d.t;st.litros=null;if(modelo()){st.mod=null;st.trasM=null}drawTipos();calc();irA('pregepb')}
+ else if(d.t){st.tipo=d.t;st.litros=null;if(modelo()){st.mod=null;st.trasM=null}drawTipos();calc();irCentro('anio')}
  else if(d.v){st.visc=d.v;calc()}
  else if(d.r){st.trasM=d.r;st.epb=false;calc()}
  else if(d.b){st.buj=d.b;calc()}
  else if(d.e!==undefined){st.epb=d.e==='1';calc();irA('s3')}
- else if(d.o!==undefined){const i=+d.o;st.mod=st.mod===i?null:i;st.litros=null;st.trasM=null;const m=modelo();if(m){st.tipo=m[2];st.visc=/W/.test(m[5]||'')?m[5]:'5W30';drawTipos()}calc();if(m)irA('pregepb');else if(st.mod===-1)irA('tipowrap')}
+ else if(d.o!==undefined){const i=+d.o;st.mod=st.mod===i?null:i;st.litros=null;st.trasM=null;const m=modelo();if(m){st.tipo=m[2];st.visc=/W/.test(m[5]||'')?m[5]:'5W30';drawTipos()}calc();if(m)irCentro('anio');else if(st.mod===-1)irA('tipowrap')}
  else if(d.l){st.litros=Math.min(12,Math.max(2,ctx().lt+(+d.l)));calc()}
  else if(d.c){st.cat=d.c;drawSrv()}
  else if(d.s!==undefined){st.sel=st.sel.includes(d.s)?st.sel.filter(x=>x!==d.s):[...st.sel,d.s];drawSrv();drawRes()}

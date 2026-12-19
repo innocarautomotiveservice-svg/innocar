@@ -3011,6 +3011,79 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  if(a==='pendadd'){e.stopPropagation();var inp=$('#pend-in'),v=inp?inp.value.trim():'';if(!v){toast('Escribe qué quedó pendiente');return}d.pend=d.pend||[];if(d.pend.indexOf(v)<0)d.pend.push(v);save();vibrar(12);pendMontar();return}
  if(a.indexOf('pendde:')===0){e.stopPropagation();d.pend=d.pend||[];var m=a.slice(7);if(d.pend.indexOf(m)<0)d.pend.push(m);save();vibrar(12);pendMontar();return}
  if(a.indexOf('pendquita:')===0){e.stopPropagation();(d.pend||[]).splice(+a.slice(10),1);save();pendMontar();return}},true);
+/* ===== 3.12: Cotizador con precios de presupuestos anteriores ===== */
+var CT={h:null,f:'todo',auto:true};
+try{CT.h=JSON.parse(localStorage.getItem('innocar_precios_hist')||'null')}catch(e){}
+function ctCat(n){n=norm(n);if(/^insumo/.test(n))return'ins';if(/^(mantenimiento|mantencion|revision|reemplazo|cambio|mano de obra|diagnostico|instalacion|reparacion|engrase|alineacion|balanceo|desmontaje|scanner|escaner|limpieza|purgado|rectificado|servicio|desabolladura|pintura|programacion|carga|recarga|regulacion|ajuste|lavado|traslado|visita)/.test(n))return'mo';return'rep'}
+function ctCargar(cb){var c=espCfg();if(!c.url||!c.clave){cb&&cb('sin-drive');return}
+ fetch(c.url+'?accion=precios&clave='+encodeURIComponent(c.clave)).then(function(r){return r.json()}).then(function(o){if(o&&o.ok){CT.h={v:o.v,d:o.d||[]};try{localStorage.setItem('innocar_precios_hist',JSON.stringify(CT.h))}catch(e){}cb&&cb()}else cb&&cb(o&&o.error||'error')}).catch(function(){cb&&cb('sin-internet')})}
+function ctFilas(){var L=[];
+ ((CT.h&&CT.h.d)||[]).forEach(function(o){(o[3]||[]).forEach(function(i){L.push({n:i[0],q:i[1],u:i[2],f:o[0],v:o[1],doc:o[2],src:'pdf'})})});
+ var docs=S.saved.slice();if(S.d&&!docs.some(function(x){return x.uid===S.d.uid}))docs.push(S.d);
+ docs.forEach(function(x){if(!x||!(x.items||[]).length)return;var D;try{D=deriveFrom(x)}catch(e){return}var v=[D.P.marca,D.P.modelo,D.P.anio].filter(Boolean).join(' ');
+  (x.items||[]).forEach(function(it){var n=String(it.n||'').trim();if(!n)return;var r;try{r=calc(it)}catch(e){return}if(!r||!r.E)return;var q=num(it.q)||1;
+   L.push({n:n,q:q,u:Math.round(r.E/q),f:x.fecha||String(x.updatedAt||'').slice(0,10),v:v,doc:x.doc==='Presupuesto'?'Presupuesto':'OT',src:'app',uid:x.uid,cat:it.t==='Mano de obra'?'mo':it.t==='Insumo'?'ins':null})})});
+ L.forEach(function(x){if(!x.cat)x.cat=ctCat(x.n);x.k=norm(x.n).replace(/\s+/g,' ').trim()});return L}
+function ctAuto(){var P=S.d&&S.d.ov||{};return [P.marca,P.modelo].filter(Boolean).join(' ').trim()}
+function ctMatchAuto(v,a){var w=norm(a).split(/\s+/).filter(function(x){return x.length>=2&&!/^\d{4}$/.test(x)}),t=norm(v).replace(/-/g,'');if(!w.length)return false;return w.every(function(x){return t.indexOf(x.replace(/-/g,''))>=0})}
+function ctMoney(n){return money(n)}
+function ctAbrir(){var a=ctAuto();
+ hoja('🧮 Cotizador','<div class="ct-top"><button type="button" class="b ct-cli" data-a="ctcli">🧾 Cotizador para clientes<small>Rangos de precio para mostrarle al cliente</small></button></div>'
+ +'<p class="it-v" style="margin:12px 0 6px">Precios que has cobrado antes (presupuestos y órdenes). Busca un trabajo o repuesto para ver cuánto cobraste y en qué auto.</p>'
+ +'<input id="ct-q" type="search" placeholder="Ej.: pastillas, embrague, cx-30, 5w30" autocomplete="off" style="width:100%">'
+ +'<div class="ct-chips">'+['Mantención','Frenos','Embrague','Correa','Amortiguador','Bujías','Aceite','Refrigerante'].map(function(x){return'<button type="button" class="ct-chip" data-a="ctq:'+x+'">'+x+'</button>'}).join('')+'</div>'
+ +'<div class="ct-fil">'+[['todo','Todo'],['mo','Mano de obra'],['rep','Repuestos']].map(function(x){return'<button type="button" class="ct-f'+(CT.f===x[0]?' on':'')+'" data-a="ctf:'+x[0]+'">'+x[1]+'</button>'}).join('')
+ +(a?'<label class="ct-sw"><input type="checkbox" id="ct-auto"'+(CT.auto?' checked':'')+'> Solo '+esc(a)+'</label>':'')+'</div>'
+ +'<div id="ct-res"></div>');
+ ctPintar();ctCargar(function(e){if(e&&!CT.h){var h=$('#ct-res');if(h&&!ctFilas().length)h.innerHTML='<p class="it-v">'+(e==='sin-drive'?'Conecta Google Drive en Ajustes para traer los precios de tus presupuestos anteriores.':'Sin internet: no pude traer los presupuestos anteriores.')+'</p>'}else ctPintar()})}
+function ctPintar(){var h=$('#ct-res');if(!h)return;var q=norm(($('#ct-q')||{}).value||'').trim(),a=ctAuto(),soloA=a&&$('#ct-auto')&&$('#ct-auto').checked;CT.auto=!!soloA;
+ var L=ctFilas();if(!L.length){h.innerHTML='<p class="it-v">Cargando precios…</p>';return}
+ var pal=q?q.replace(/-/g,'').split(/\s+/).filter(Boolean):[];
+ var V=L.filter(function(x){if(CT.f!=='todo'&&x.cat!==CT.f)return false;if(soloA&&!ctMatchAuto(x.v,a))return false;var t=(x.k+' '+norm(x.v)).replace(/-/g,'');return pal.every(function(w){return t.indexOf(w)>=0})});
+ if(!q&&!soloA)V=V.filter(function(x){return x.cat!=='ins'});
+ if(!V.length){h.innerHTML='<p class="it-v">No encontré precios'+(q?' para “'+esc(q)+'”':'')+(soloA?' en '+esc(a)+'. <button type="button" class="lnk" data-a="ctautooff">Buscar en todos los autos</button>':'.')+'</p>';return}
+ var G={};V.forEach(function(x){(G[x.k]=G[x.k]||{n:x.n,cat:x.cat,l:[]}).l.push(x)});
+ var gs=Object.keys(G).map(function(k){var g=G[k];g.l.sort(function(a,b){return String(b.f).localeCompare(String(a.f))});var u=g.l.map(function(x){return x.u});g.min=Math.min.apply(null,u);g.max=Math.max.apply(null,u);g.avg=Math.round(u.reduce(function(s,x){return s+x},0)/u.length);return g});
+ gs.sort(function(a,b){return (a.cat==='mo'?0:1)-(b.cat==='mo'?0:1)||b.l.length-a.l.length||String(b.l[0].f).localeCompare(String(a.l[0].f))});
+ var tot=V.length,html='<div class="ct-res-t">'+tot+' precio'+(tot==1?'':'s')+(soloA?' en '+esc(a):'')+'</div>';
+ html+=gs.slice(0,60).map(function(g){var u=g.l[0];return'<details class="ct-g"><summary><span class="ct-tag '+g.cat+'">'+(g.cat==='mo'?'MO':g.cat==='ins'?'INS':'REP')+'</span><span class="ct-n"><b>'+esc(g.n)+'</b><small>'
+  +(g.l.length>1?g.l.length+' veces · '+ctMoney(g.min)+(g.max!==g.min?' a '+ctMoney(g.max):'')+' · prom. '+ctMoney(g.avg):esc(u.v||'Sin auto')+' · '+esc(fechaTxt(u.f)))
+  +'</small></span><span class="ct-p">'+ctMoney(u.u)+'<small>último</small></span></summary>'
+  +g.l.slice(0,25).map(function(x){return'<div class="ct-e"><span>'+esc(x.v||'Sin auto')+'<small>'+esc(fechaTxt(x.f))+' · '+(x.doc==='OT'?'Orden':'Presupuesto')+(x.q>1?' · '+x.q+' un.':'')+'</small></span><b>'+ctMoney(x.u)+'</b>'+(x.uid?'<button type="button" class="lnk" data-a="ctdoc:'+esc(x.uid)+'">Abrir</button>':'')+'</div>'}).join('')+'</details>'}).join('');
+ if(gs.length>60)html+='<p class="it-v">…y '+(gs.length-60)+' más. Escribe algo más específico.</p>';
+ html+='<p class="it-v" style="font-size:12px;margin-top:10px">Precios con IVA, por unidad. Incluye '+((CT.h&&CT.h.d)||[]).length+' presupuestos en PDF y tus documentos de la app.</p>';
+ h.innerHTML=html}
+function fechaTxt(f){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(f||'');if(!m)return f||'';var M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];return +m[3]+' '+M[+m[2]-1]+' '+m[1]}
+function ctCliente(){cerrarHoja();var o=document.createElement('div');o.id='ct-pant';o.innerHTML='<div class="ct-pc"><button type="button" data-a="ctclix" aria-label="Volver">‹ Volver</button><b>Cotizador para clientes</b></div><iframe src="cotizador.html" class="ct-if" title="Cotizador"></iframe>';document.body.appendChild(o);requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})})}
+function ctClienteX(){var o=$('#ct-pant');if(!o)return false;o.classList.remove('on');setTimeout(function(){o.remove()},320);return true}
+var _atrasCt=window.INNOCAR_ATRAS;window.INNOCAR_ATRAS=function(){if(ctClienteX()){vibrar(8);return true}return _atrasCt?_atrasCt():false};
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='ct-q'){clearTimeout(CT.t);CT.t=setTimeout(ctPintar,120)}});
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='ct-auto'){ctPintar()}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+ if(a==='cotiz'){e.stopPropagation();cerrarInicio&&$('#inicio.on')&&cerrarInicio();ctAbrir();vibrar(10);return}
+ if(a==='ctcli'){e.stopPropagation();ctCliente();return}
+ if(a==='ctclix'){e.stopPropagation();ctClienteX();return}
+ if(a.indexOf('ctq:')===0){e.stopPropagation();var i=$('#ct-q');if(i){i.value=a.slice(4);ctPintar()}vibrar(8);return}
+ if(a.indexOf('ctf:')===0){e.stopPropagation();CT.f=a.slice(4);Array.prototype.forEach.call(document.querySelectorAll('.ct-f'),function(x){x.classList.toggle('on',x.dataset.a===a)});ctPintar();vibrar(8);return}
+ if(a==='ctautooff'){e.stopPropagation();var c=$('#ct-auto');if(c){c.checked=false;ctPintar()}return}
+ if(a.indexOf('ctdoc:')===0){e.stopPropagation();cerrarHoja();abrirDoc(a.slice(6));return}},true);
+(function(){var _r=rInicio;rInicio=function(){var v=_r.apply(this,arguments);try{if(!$('#inicio .in-ct')){var bu=$('#inicio .in-it')||$('#inicio [data-a="ini:buscar"]');if(bu){var x=document.createElement('button');x.type='button';x.className='in-fila in-ct';x.dataset.a='cotiz';
+  x.innerHTML='<span class="in-ic">🧮</span><span class="in-tx"><b>Cotizador</b><small>Cuánto cobraste antes · cotizador para clientes</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>';bu.insertAdjacentElement('afterend',x)}}}catch(e){}return v};
+ var _m=rMas;rMas=function(){var v=_m.apply(this,arguments);try{var b=$('#v-mas [data-a="infotec"]')||$('#v-mas [data-a="go:buscar"]');if(b&&!$('#v-mas [data-a="cotiz"]')){var x=document.createElement('button');x.type='button';x.className='b';x.style.width='100%';x.dataset.a='cotiz';x.textContent='🧮 Cotizador';b.insertAdjacentElement('afterend',x)}}catch(e){}return v};
+ var st=document.createElement('style');st.textContent='.ct-cli{width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px}.ct-cli small{font-weight:500;opacity:.85;font-size:12.5px}'
+ +'.ct-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.ct-chips::-webkit-scrollbar{display:none}.ct-chip{flex:none;border:1px solid rgba(37,99,235,.3);background:rgba(37,99,235,.08);color:inherit;border-radius:999px;padding:7px 12px;font:600 13px inherit}'
+ +'.ct-fil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.ct-f{border:1px solid rgba(100,116,139,.35);background:transparent;color:inherit;border-radius:9px;padding:7px 11px;font:600 13px inherit}.ct-f.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}'
+ +'.ct-sw{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin-left:auto}.ct-sw input{width:18px;height:18px}'
+ +'.ct-res-t{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin:6px 0}'
+ +'.ct-g{border-radius:12px;background:rgba(37,99,235,.06);border:1px solid rgba(37,99,235,.14);margin:6px 0;overflow:hidden}.ct-g>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}.ct-g>summary::-webkit-details-marker{display:none}'
+ +'.ct-n{flex:1;min-width:0}.ct-n b{display:block;font-size:14.5px;line-height:1.25}.ct-n small{display:block;font-size:12px;opacity:.7;margin-top:2px}.ct-p{text-align:right;font-weight:800;font-size:15px;white-space:nowrap}.ct-p small{display:block;font-size:10px;font-weight:600;opacity:.6}'
+ +'.ct-tag{flex:none;font-size:10px;font-weight:900;padding:3px 6px;border-radius:6px;background:#dbeafe;color:#1d4ed8}.ct-tag.rep{background:#dcfce7;color:#15803d}.ct-tag.ins{background:#f1f5f9;color:#475569}'
+ +'.ct-e{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px dashed rgba(100,116,139,.3);font-size:13.5px}.ct-e span{flex:1;min-width:0}.ct-e small{display:block;font-size:11.5px;opacity:.65}.ct-e .lnk{background:none;border:0;color:#2563eb;font-weight:700;padding:4px}'
+ +'.lnk{background:none;border:0;color:#2563eb;font-weight:700;padding:0;font:inherit;text-decoration:underline}'
+ +'#ct-pant{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:#0b2a6b;transform:translateY(100%);transition:transform .45s cubic-bezier(.32,.72,0,1)}#ct-pant.on{transform:none}.ct-pc{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;color:#fff}.ct-pc button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:9px 12px;font:700 15px inherit}.ct-if{flex:1;width:100%;border:0;display:block;background:#fff}'
+ +'.ct-cli small{color:inherit}'
+ +'body.tt .ct-g{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}body.tt .ct-chip{background:rgba(255,198,41,.1);border-color:rgba(255,198,41,.35)}body.tt .ct-f.on{background:#ffc629;border-color:#ffc629;color:#111}body.tt .ct-tag{background:rgba(96,165,250,.18);color:#93c5fd}body.tt .ct-tag.rep{background:rgba(74,222,128,.15);color:#4ade80}body.tt .ct-tag.ins{background:rgba(148,163,184,.15);color:#cbd5e1}body.tt .lnk,body.tt .ct-e .lnk{color:#ffc629}';
+ document.head.appendChild(st)})();
 /* Acceso de solo lectura para complementos (Drive). No cambia datos. */
 window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){var p=pxP(S.d);p.enviado=new Date().toISOString();save();flush();if(view==='orden')go('orden')},
  actual:function(){var d=S.d,D=derive(),c=JSON.parse(JSON.stringify(d));delete c.updatedAt;

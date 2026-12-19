@@ -136,6 +136,7 @@ aside{position:sticky;top:16px}
     <div><label>Aceite</label><div class="segs" id="visc"></div><small id="lp"></small></div>
     <div><label>Litros aprox.</label><div class="step"><button type="button" class="seg" data-l="-0.5" aria-label="Menos aceite">−</button><b id="lt"></b><button type="button" class="seg" data-l="0.5" aria-label="Más aceite">+</button></div><small id="ltv"></small></div>
     <div><label>Frenos traseros</label><div class="segs" id="tras"></div><small>Disco = normal · Tambor = mixto</small></div>
+    <div><label>Bujías</label><div class="segs" id="buj"></div><small>Mazda, Toyota, Honda y Subaru: iridium</small></div>
    </div>
    </details>
   </section>
@@ -187,10 +188,11 @@ const P={
  pastillas:[45000,60000],             // juego de pastillas o balatas por eje
  moBalatas:[60000,75000],             // cambio de balatas (tambor)
  moDiscoLado:5000,                    // cambio de disco: adicional por lado
- discosPar:[50000,100000],            // par de discos, precio referencial (por confirmar)
+ discosPar:[70000,160000],            // par de discos, precio al cliente
  moComb:[15000,30000],                // filtro de combustible: según complejidad (en la bomba: hasta 45.000)
  moBujias:15000,                      // cambio de bujías: adicional a la mantención
- bujias:[16000,40000]                 // juego de 4 bujías, costo referencial (por confirmar), margen de filtros
+ bujias:{normal:[20000,40000],iridium:[60000,100000],mazda:[120000,120000]},  // juego de 4, precio al cliente (normal e iridium: referencia de internet; Mazda iridium: confirmado)
+ bujIridium:['mazda','toyota','lexus','honda','subaru']   // marcas que por defecto llevan iridium
 };
 /* Costo referencial por litro (sin margen) para otras viscosidades */
 const VISC=[['5W30','5W30',null],['0W20','0W20',11000],['0W30','0W30',11000],['5W40','5W40',10500]];
@@ -238,6 +240,7 @@ const mg=(c,m)=>c/(1-m);
 const L=(k,n,a,b,g)=>({k,n,a,b:b??a,g});
 const modelo=()=>st.mod==null?null:(MODELOS[st.marca]||[])[st.mod]||null;
 const diesel=()=>modelo()?.[5]==='d';
+function tipoBuj(){return st.buj||(P.bujIridium.includes(st.marca)?'iridium':'normal')}
 function trasero(){if(st.epb)return'electrico';return st.trasM||modelo()?.[4]||'disco'}
 function ctx(){const prem=PREMIUM.includes(st.marca)?P.premium:1,m=modelo();return{prem,f:(TIPOS.find(t=>t[0]===st.tipo)||[])[3]||1,lt:st.litros??(m?m[3]:P.litros[st.tipo])}}
 const ins=()=>L('ins','Insumos de taller',P.insumos,P.insumos,'i');
@@ -256,13 +259,13 @@ const SERVICIOS=[
  ['faire','Filtro de aire','Alternativo de buena calidad, en la misma mantención','Mantención',()=>[moM(),ins(),filtro('aire','Filtro de aire alternativo')]],
  ['fpolen','Filtro de cabina (polen)','Alternativo de buena calidad','Mantención',()=>[moM(),ins(),filtro('polen','Filtro de polen alternativo')]],
  ['fcomb','Filtro de combustible','Recomendado en diésel. Si va dentro del estanque (en la bomba), hasta $45.000 de mano de obra','Mantención',()=>[moM(),ins(),L('moComb','Mano de obra filtro de combustible',P.moComb[0],P.moComb[1],'mo'),filtro('comb','Filtro de combustible')]],
- ['bujias','Cambio de bujías','Junto con la mantención','Mantención',()=>[moM(),ins(),L('moBuj','Mano de obra bujías',P.moBujias,P.moBujias,'mo'),(()=>{const c=ctx();return L('buj','Bujías (juego)',mg(P.bujias[0],P.margenFiltro)*c.prem,mg(P.bujias[1],P.margenFiltro)*c.prem,'r')})()],()=>!diesel()],
+ ['bujias','Cambio de bujías',()=>(tipoBuj()==='iridium'?'Bujías iridium':'Bujías normales')+', junto con la mantención','Mantención',()=>[moM(),ins(),L('moBuj','Mano de obra bujías',P.moBujias,P.moBujias,'mo'),(()=>{const t=tipoBuj(),r=t==='iridium'&&st.marca==='mazda'?P.bujias.mazda:P.bujias[t];return L('buj','Bujías '+(t==='iridium'?'iridium':'normales')+' (juego)',r[0],r[1],'r')})()],()=>!diesel()],
  ['fdel','Frenos delanteros','Mantención y cambio de pastillas','Frenos',()=>{const c=ctx();return[ins(),moFD(),L('pd','Pastillas delanteras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')]}],
  ['ftras','Frenos traseros',()=>trasero()==='tambor'?'Mantención del tambor (limpieza y regulación)':(TRAS.find(t=>t[0]===trasero())||TRAS[0])[2]+': mantención y cambio de pastillas','Frenos',()=>{const c=ctx();return[ins(),moFTd(),...(trasero()==='tambor'?[]:[L('pt','Pastillas traseras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')])]}],
  ['balatas','Cambio de balatas traseras','Frenos de tambor','Frenos',()=>{const c=ctx();return[ins(),{...L('moFT','Mano de obra cambio de balatas',P.moBalatas[0],P.moBalatas[1],'mo'),pr:1},L('bal','Balatas traseras',P.pastillas[0]*c.prem,P.pastillas[1]*c.prem,'r')]},()=>trasero()==='tambor'],
- ['discdel','Cambio de discos delanteros','$5.000 adicional por lado','Frenos',()=>{const c=ctx();return[ins(),moFD(),L('moDD','Cambio de discos delanteros (2 lados)',P.moDiscoLado*2,P.moDiscoLado*2,'mo'),L('dd','Discos delanteros (par)',P.discosPar[0]*c.prem,P.discosPar[1]*c.prem,'r')]}],
- ['disctras','Cambio de discos traseros','$5.000 adicional por lado','Frenos',()=>{const c=ctx();return[ins(),moFTd(),L('moDT','Cambio de discos traseros (2 lados)',P.moDiscoLado*2,P.moDiscoLado*2,'mo'),L('dt','Discos traseros (par)',P.discosPar[0]*c.prem,P.discosPar[1]*c.prem,'r')]},()=>trasero()!=='tambor'],
- ['liqfr','Cambio de líquido de frenos','Purgado completo del sistema','Frenos',fixed('liqfr','Cambio de líquido de frenos',35000,50000)],
+ ['discdel','Cambio de discos delanteros','$5.000 adicional por lado','Frenos',()=>{const c=ctx();return[ins(),moFD(),L('moDD','Cambio de discos delanteros (2 lados)',P.moDiscoLado*2,P.moDiscoLado*2,'mo'),L('dd','Discos delanteros (par)',P.discosPar[0],P.discosPar[1],'r')]}],
+ ['disctras','Cambio de discos traseros','$5.000 adicional por lado','Frenos',()=>{const c=ctx();return[ins(),moFTd(),L('moDT','Cambio de discos traseros (2 lados)',P.moDiscoLado*2,P.moDiscoLado*2,'mo'),L('dt','Discos traseros (par)',P.discosPar[0],P.discosPar[1],'r')]},()=>trasero()!=='tambor'],
+ ['liqfr','Cambio de líquido de frenos','Purgado completo del sistema','Frenos',plano('liqfr','Cambio de líquido de frenos',75000,90000)],
  ['scan','Escáner computarizado','Lectura de fallas y testigos del tablero','Diagnóstico',plano('scan','Escáner computarizado',25000)],
  ['visita','Visita de diagnóstico','Revisión general del problema','Diagnóstico',plano('visita','Visita de diagnóstico',35000)],
  ['elec','Revisión sistema eléctrico a domicilio','Desde $45.000, según lo que se encuentre','Eléctrico',plano('elec','Revisión sistema eléctrico a domicilio (desde)',45000)],
@@ -289,7 +292,7 @@ const money=n=>'$'+r1(n).toLocaleString('es-CL');
 const rango=(a,b)=>r1(a)===r1(b)?money(a):money(a)+' – '+money(b);
 const txt=v=>typeof v==='function'?v():v;
 
-const BASE={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:'',visc:'5W30',litros:null,mod:null,epb:false,trasM:null};
+const BASE={marca:'',tipo:'sedan',sel:[],cat:'Todos',todas:false,modelo:'',anio:'',visc:'5W30',litros:null,mod:null,epb:false,trasM:null,buj:null};
 let st={...BASE};
 
 const vis=s=>!s[5]||s[5]();
@@ -312,6 +315,7 @@ function drawTec(){
  $('lt').textContent=String(ctx().lt).replace('.',',')+' L';
  $('ltv').textContent='Se cobran '+Math.ceil(ctx().lt-.05)+' L (litros enteros)';
  $('tras').innerHTML=TRAS.filter(t=>t[0]!=='electrico').map(t=>`<button type="button" class="seg" data-r="${t[0]}" aria-pressed="${!st.epb&&t[0]===trasero()}">${t[1]}</button>`).join('');
+ $('buj').innerHTML=[['normal','Normales'],['iridium','Iridium']].map(([v,n])=>`<button type="button" class="seg" data-b="${v}" aria-pressed="${v===tipoBuj()}">${n}</button>`).join('');
  $('epb').innerHTML=[[0,'Palanca'],[1,'Botón (eléctrico)']].map(([v,n])=>`<button type="button" class="seg" data-e="${v}" aria-pressed="${!!v===st.epb}">${n}</button>`).join('');
  const ms=MODELOS[st.marca]||[];
  $('modelos').innerHTML=ms.length?ms.map((m,i)=>`<button type="button" class="mod" data-o="${i}" aria-pressed="${i===st.mod}"><b>${esc(m[0])}</b><small>${esc(m[1])}${m[5]==='h'?' · híbrido':''}</small></button>`).join('')+`<button type="button" class="mod" data-o="-1" aria-pressed="${st.mod===-1}"><b>Otro modelo</b><small>Lo escribo yo</small></button>`:'';
@@ -347,10 +351,11 @@ function calc(){drawTec();drawSrv();drawRes()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;st.mod=null;st.litros=null;st.trasM=null;drawMarcas();calc();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
+ if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;st.mod=null;st.buj=null;st.litros=null;st.trasM=null;drawMarcas();calc();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
  else if(d.t){st.tipo=d.t;st.litros=null;if(modelo()){st.mod=null;st.trasM=null}drawTipos();calc()}
  else if(d.v){st.visc=d.v;calc()}
  else if(d.r){st.trasM=d.r;st.epb=false;calc()}
+ else if(d.b){st.buj=d.b;calc()}
  else if(d.e!==undefined){st.epb=d.e==='1';calc()}
  else if(d.o!==undefined){const i=+d.o;st.mod=st.mod===i?null:i;st.litros=null;st.trasM=null;const m=modelo();if(m){st.tipo=m[2];st.visc=/W/.test(m[5]||'')?m[5]:'5W30';drawTipos()}calc()}
  else if(d.l){st.litros=Math.min(12,Math.max(2,ctx().lt+(+d.l)));calc()}

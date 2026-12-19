@@ -1365,6 +1365,7 @@ function aplicarNovedades(lista){var msgs=[],cambio=false;(lista||[]).forEach(fu
  var docs=[S.d].concat(S.saved.filter(function(x){return x.uid!==S.d.uid}));
  docs.forEach(function(d){var p=d.portal;if(!p||p.tok!==n.tok)return;
   if(n.visto&&!p.visto){p.visto=n.visto;cambio=true}
+  if(n.decision&&p.reab&&(!n.fecha||n.fecha<=p.reab))return;
   if(n.decision&&(!p.resp||p.resp.decision!==n.decision)){p.resp={decision:n.decision,nota:n.nota||'',fecha:n.fecha||new Date().toISOString()};p.respNueva=true;cambio=true;
    if(d.doc==='Presupuesto'&&(d.estado==='Pendiente de aprobación'||!d.estado||d.estado==='Rechazado'))d.estado=n.decision==='aprobado'?'Aprobado':'Rechazado';
    var D=deriveFrom(d);msgs.push({uid:d.uid,t:proper((D.cli.name||'El cliente').split(' ')[0])+(n.decision==='aprobado'?' aprobó':' rechazó')+' el presupuesto #'+d.num})}})});
@@ -1512,7 +1513,7 @@ function cardAdmDoc(d){if(!ADM.on||d.doc===RVD)return'';var r=((d.portal||{}).re
   +'<label>Tipo de documento</label><div class="adm-chips">'+['Presupuesto','Orden de Trabajo'].map(function(x){return'<button type="button" class="adm-c'+(d.doc===x?' on':'')+'" data-a="adm:doc:'+x+'">'+x+'</button>'}).join('')+'</div>'
   +'<label>Estado</label><div class="adm-chips">'+ES.map(function(x){return'<button type="button" class="adm-c'+(d.estado===x?' on':'')+'" data-a="adm:est:'+x+'">'+x+'</button>'}).join('')+'</div>'
   +(r?'<label>Respuesta del cliente</label><p class="h" style="margin:0 0 6px">El cliente '+(r==='aprobado'?'aprobó':'rechazó')+' desde su link.</p><button type="button" class="b2" data-a="adm:resp">Borrar respuesta del cliente</button>':'')+'</div>'}
-function admBorrarResp(d){var p=d.portal||{};if(!p.resp)return;delete p.resp;p.respNueva=false;
+function admBorrarResp(d){var p=d.portal||{};if(!p.resp)return;delete p.resp;p.respNueva=false;p.reab=new Date().toISOString();
  try{if(p.tok&&window.InnocarAndroid&&InnocarAndroid.driveEncolar)InnocarAndroid.driveEncolar(JSON.stringify({tipo:'reabrir',cola:'reabrir_'+String(d.uid).replace(/[^A-Za-z0-9]/g,''),tok:p.tok}))}catch(e){}}
 function admAccion(k,v){var d=S.d,f,g;
  if(k==='crear'){f=($('#adm-p1')||{}).value||'';g=($('#adm-p2')||{}).value||'';if(!/^\d{4,8}$/.test(f)){toast('La clave debe tener de 4 a 8 números');return}if(f!==g){toast('Las claves no coinciden');return}

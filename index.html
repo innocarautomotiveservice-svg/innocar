@@ -2862,11 +2862,14 @@ window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){v
   var LOTE = ['H7AWUPAN', 'WHP4RY28', 'D3GZKNHP', 'YKA8TK4N', '3ANRJBQN', 'NXPR366M', 'LLQ6LVY8', 'F3M98RQ4', 'T7QXGWWV', 'LPZGJ7JK',
     'ZZ89D375', '3CQADCB3', '5EXAHMST', 'KDQHNXAU', 'N7XLWB6R', '6C754RQR', 'TABMH8G2', 'WE6BUMJS', '8PQYJS5W', 'DGCW7N8R'];
   var GARANTIA_MESES = 3, GARANTIA_KM = 3000;
+  var URL_QR = 'HTTPS://INNOCAR-TALCAHUANO.NETLIFY.APP/Q/';
+  /* Stickers creados desde la app (N° 21 en adelante): se guardan en Ajustes y se sincronizan con los otros equipos */
+  function codigos() { return LOTE.concat((S.cfg && S.cfg.qrExtra) || []); }
 
-  function numDe(c) { var i = LOTE.indexOf(c); return i < 0 ? '' : String(i + 1).padStart(2, '0'); }
+  function numDe(c) { var i = codigos().indexOf(c); return i < 0 ? '' : String(i + 1).padStart(2, '0'); }
   function codigoDe(t) {
     t = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (/^\d{1,2}$/.test(t)) return LOTE[+t - 1] || '';
+    if (/^\d{1,4}$/.test(t)) return codigos()[+t - 1] || '';
     return /^[A-Z0-9]{8}$/.test(t) ? t : '';
   }
   function vehActual() { try { var P = derive().P; return P.patente ? findVeh(P.patente) : null; } catch (e) { return null; } }
@@ -2897,7 +2900,7 @@ window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){v
     var act = b.getAttribute('data-a');
     if (act === 'qrvincular') {
       var c = codigoDe((document.getElementById('qr-in') || {}).value);
-      if (!c) { toast('Escribe el N° del sticker (1 a ' + LOTE.length + ') o su código de 8 letras'); return; }
+      if (!c) { toast('Escribe el N° del sticker (1 a ' + codigos().length + ') o su código de 8 letras'); return; }
       var v = vehActual() || guardarVeh(true); if (!v) { toast('Falta la patente: vuelve a 1 Pegar'); return; }
       var otro = S.veh.filter(function (x) { return x !== v && x.qr === c; })[0];
       if (otro && !confirm('Ese sticker estaba en ' + otro.patente + '. ¿Pasarlo a ' + v.patente + '?')) return;
@@ -2905,6 +2908,98 @@ window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){v
       v.qr = c; save(); refrescar(); toast('Sticker ' + etiqueta(c) + ' vinculado a ' + v.patente);
     } else if (act === 'qrquitar') {
       var w = vehActual(); if (w && w.qr && confirm('¿Quitar el sticker de ' + w.patente + '?')) { delete w.qr; save(); refrescar(); }
+    }
+  });
+
+  /* ---------- Ajustes: crear e imprimir stickers nuevos ---------- */
+  var ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I, que se confunden
+  function codigoNuevo(usados) {
+    for (;;) {
+      var r = new Uint8Array(8), c = '';
+      (window.crypto || window.msCrypto).getRandomValues(r);
+      for (var i = 0; i < 8; i++) c += ALFABETO[r[i] % ALFABETO.length];
+      if (usados.indexOf(c) < 0) return c;
+    }
+  }
+  function enUso() { var u = {}; S.veh.forEach(function (v) { if (v.qr) u[v.qr] = v.patente; }); return u; }
+  function tarjetaCfg() {
+    var t = codigos(), u = enUso(), libres = t.filter(function (c) { return !u[c]; }).length;
+    return '<div class="card" id="qr-cfg"><h3>Stickers QR</h3>'
+      + '<p class="h">Tienes ' + t.length + ' stickers (N° 01 a N° ' + String(t.length).padStart(2, '0') + '): <b>' + (t.length - libres) + ' en autos</b> y <b>' + libres + ' sin usar</b>. '
+      + 'La hoja es tamaño A4 con 12 stickers redondos de 6,2 cm. Imprímela en papel adhesivo o llévala a una imprenta.</p>'
+      + '<label>Crear stickers nuevos</label><div class="g3" style="grid-template-columns:1fr auto">'
+      + '<select id="qr-cant"><option value="12">12 (1 hoja)</option><option value="24">24 (2 hojas)</option><option value="36">36 (3 hojas)</option></select>'
+      + '<button type="button" class="b" data-a="qrcrear" style="margin-top:0">Crear e imprimir</button></div>'
+      + '<p class="h">Los nuevos siguen la numeración: N° ' + String(t.length + 1).padStart(2, '0') + ' en adelante. Créalos desde un solo equipo, para que no se repitan los números.</p>'
+      + '<label>Volver a imprimir</label><div class="g3" style="grid-template-columns:1fr 1fr auto">'
+      + '<input id="qr-desde" inputmode="numeric" placeholder="Desde N°"><input id="qr-hasta" inputmode="numeric" placeholder="Hasta N°">'
+      + '<button type="button" class="b2" data-a="qrreimprimir">Imprimir</button></div></div>';
+  }
+  var _rCfgQr = rCfg;
+  rCfg = function () {
+    _rCfgQr.apply(this, arguments);
+    var v = document.getElementById('v-cfg'); if (!v || document.getElementById('qr-cfg')) return;
+    v.insertAdjacentHTML('beforeend', tarjetaCfg());
+  };
+  function refrescarCfg() { var e = document.getElementById('qr-cfg'); if (!e) return; var a = document.createElement('div'); a.innerHTML = tarjetaCfg(); e.parentNode.replaceChild(a.firstChild, e); }
+
+  var libsQr = null;
+  function cargarLibsQr() {
+    if (libsQr) return libsQr;
+    function js(src, ya) { return ya() ? Promise.resolve() : new Promise(function (ok, mal) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { mal(new Error('sin conexión')); }; document.head.appendChild(s); }); }
+    libsQr = js('vendor/qrcode.min.js', function () { return !!window.qrcode; })
+      .then(function () { return js('vendor/jspdf.umd.min.js', function () { return !!(window.jspdf && window.jspdf.jsPDF); }); });
+    libsQr.catch(function () { libsQr = null; });
+    return libsQr;
+  }
+  /* Hoja A4, 3 × 4 stickers de 62 mm (igual que el lote 1) */
+  function pdfStickers(desde, hasta) {
+    var t = codigos(), J = window.jspdf.jsPDF, pdf = new J({ unit: 'mm', format: 'a4', compress: true });
+    var W = 210, H = 297, D = 62, cols = 3, filas = 4, gx = (W - cols * D) / (cols + 1), gy = (H - filas * D) / (filas + 1);
+    for (var n = desde; n <= hasta; n++) {
+      var c = t[n - 1], k = (n - desde) % 12; if (!c) continue;
+      if (n > desde && k === 0) pdf.addPage('a4', 'portrait');
+      var col = k % cols, fila = Math.floor(k / cols), cx = gx + col * (D + gx) + D / 2, cy = gy + fila * (D + gy) + D / 2;
+      pdf.setDrawColor(0, 55, 129); pdf.setLineWidth(0.42); pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, D / 2, 'FD');
+      var q = window.qrcode(0, 'H'); q.addData(URL_QR + c, 'Alphanumeric'); q.make();
+      var m = q.getModuleCount(), s = 33, cel = s / m, ox = cx - s / 2, oy = cy - s / 2 - 0.5;
+      pdf.setFillColor(0, 0, 0);
+      for (var r = 0; r < m; r++) for (var x = 0; x < m; x++) if (q.isDark(r, x)) pdf.rect(ox + x * cel, oy + r * cel, cel + 0.02, cel + 0.02, 'F');
+      pdf.setTextColor(0, 55, 129); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10); pdf.text('INNOCAR', cx, cy - s / 2 - 6.6, { align: 'center', baseline: 'alphabetic' });
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(6.3); pdf.text('Historial y próxima mantención', cx, cy - s / 2 - 3.3, { align: 'center' });
+      pdf.setFillColor(255, 198, 41); pdf.roundedRect(cx - 9, cy + s / 2 + 1.6, 18, 5.2, 2.6, 2.6, 'F');
+      pdf.setTextColor(0, 55, 129); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.text('N° ' + String(n).padStart(2, '0'), cx, cy + s / 2 + 5.1, { align: 'center' });
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(6); pdf.text(c, cx, cy + s / 2 + 9.4, { align: 'center' });
+    }
+    return pdf.output('datauristring').split(',')[1];
+  }
+  function imprimir(desde, hasta) {
+    toast('Creando la hoja de stickers…');
+    cargarLibsQr().then(function () {
+      var b64 = pdfStickers(desde, hasta), nombre = 'Stickers QR INNOCAR N' + String(desde).padStart(2, '0') + '-' + String(hasta).padStart(2, '0') + '.pdf';
+      if (window.InnocarAndroid && InnocarAndroid.saveFile) InnocarAndroid.saveFile(nombre, 'application/pdf', b64);
+      else { var a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + b64; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); }
+    }).catch(function () { toast('No se pudo crear la hoja: revisa la conexión a internet e intenta de nuevo'); });
+  }
+  window.INNOCAR_QR_PDF = function (d, h) { return cargarLibsQr().then(function () { return pdfStickers(d, h); }); }; // para pruebas
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-a]'); if (!b) return;
+    var act = b.getAttribute('data-a');
+    if (act === 'qrcrear') {
+      var cant = +((document.getElementById('qr-cant') || {}).value || 12), t = codigos(), ini = t.length + 1;
+      if (!confirm('Se crearán ' + cant + ' stickers nuevos: N° ' + String(ini).padStart(2, '0') + ' a N° ' + String(ini + cant - 1).padStart(2, '0') + '. ¿Continuar?')) return;
+      var extra = ((S.cfg.qrExtra) || []).slice();
+      for (var i = 0; i < cant; i++) extra.push(codigoNuevo(LOTE.concat(extra)));
+      S.cfg.qrExtra = extra;
+      try { regGlobal('Creó ' + cant + ' stickers QR (N° ' + ini + ' a ' + (ini + cant - 1) + ')'); } catch (x) {}
+      flush(); refrescarCfg(); imprimir(ini, ini + cant - 1);
+    } else if (act === 'qrreimprimir') {
+      var tot = codigos().length, d = parseInt((document.getElementById('qr-desde') || {}).value, 10), h = parseInt((document.getElementById('qr-hasta') || {}).value, 10);
+      if (!d) { toast('Escribe desde qué N° imprimir'); return; }
+      if (!h) h = d;
+      if (d > h) { var z = d; d = h; h = z; }
+      if (d < 1 || h > tot) { toast('Tus stickers van del N° 01 al N° ' + String(tot).padStart(2, '0')); return; }
+      imprimir(d, h);
     }
   });
 

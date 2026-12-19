@@ -13,6 +13,8 @@
   function claveNueva() { var a = new Uint8Array(18); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
 
   var cfg = leer(KC, null) || {};
+  /* Netlify ya no se usa: los links de clientes ahora van por GitHub */
+  if (/netlify\.app/i.test(String(cfg.sitio || ''))) { cfg.sitio = 'https://innocarautomotiveservice-svg.github.io/innocar'; grabar(KC, cfg); }
   if (!cfg.clave) cfg.clave = claveNueva();
   if (cfg.ordenes == null) cfg.ordenes = true;
   if (cfg.presupuestos == null) cfg.presupuestos = false;
@@ -157,7 +159,7 @@
     c.innerHTML = '<h3>Guardar en Google Drive</h3><p class="h">Las órdenes finalizadas se guardan solas en PDF en tu Drive, en <b>INNOCAR › Órdenes finalizadas › Marca › Modelo › Año</b>. Si no hay internet, se suben después.</p>'
       + '<label>Link del script de Google</label><input id="dv-url" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(cfg.url || '') + '">'
       + chk('ordenes', 'Órdenes de trabajo finalizadas') + chk('presupuestos', 'Presupuestos aprobados') + chk('revisiones', 'Revisiones pre-compra finalizadas') + chk('respaldo', 'Respaldo automático diario (guarda los últimos 30)')
-      + '<label>Tu página web (para el link del cliente)</label><input id="dv-sitio" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Ej.: innocar.netlify.app" value="' + esc(cfg.sitio || '') + '">'
+      + '<label>Tu página web (para el link del cliente)</label><input id="dv-sitio" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Ej.: innocarautomotiveservice-svg.github.io/innocar" value="' + esc(cfg.sitio || '') + '">'
       + '<p class="h">Sube a tu página el archivo cliente.html (botón de abajo) junto con _redirects. Así el cliente ve tu página, sin la franja de Google.</p><button type="button" class="b2" id="dv-cliente">Descargar cliente.html</button>'
       + '<p class="h" id="dv-estado" style="margin:8px 0"></p>'
       + '<div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="b" id="dv-probar">Probar conexión</button><button type="button" class="b2" id="dv-ahora">Subir documento abierto</button><button type="button" class="b2" id="dv-resp">Subir respaldo ahora</button></div>'

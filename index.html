@@ -2862,7 +2862,7 @@ window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){v
   var LOTE = ['H7AWUPAN', 'WHP4RY28', 'D3GZKNHP', 'YKA8TK4N', '3ANRJBQN', 'NXPR366M', 'LLQ6LVY8', 'F3M98RQ4', 'T7QXGWWV', 'LPZGJ7JK',
     'ZZ89D375', '3CQADCB3', '5EXAHMST', 'KDQHNXAU', 'N7XLWB6R', '6C754RQR', 'TABMH8G2', 'WE6BUMJS', '8PQYJS5W', 'DGCW7N8R'];
   var GARANTIA_MESES = 3, GARANTIA_KM = 3000;
-  var URL_QR = 'HTTPS://INNOCAR-TALCAHUANO.NETLIFY.APP/Q/';
+  var URL_QR = 'https://innocarautomotiveservice-svg.github.io/innocar/qr.html?c='; // tu sitio en GitHub
   /* Stickers creados desde la app (N° 21 en adelante): se guardan en Ajustes y se sincronizan con los otros equipos */
   function codigos() { return LOTE.concat((S.cfg && S.cfg.qrExtra) || []); }
 
@@ -2961,7 +2961,7 @@ window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){v
       if (n > desde && k === 0) pdf.addPage('a4', 'portrait');
       var col = k % cols, fila = Math.floor(k / cols), cx = gx + col * (D + gx) + D / 2, cy = gy + fila * (D + gy) + D / 2;
       pdf.setDrawColor(0, 55, 129); pdf.setLineWidth(0.42); pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, D / 2, 'FD');
-      var q = window.qrcode(0, 'H'); q.addData(URL_QR + c, 'Alphanumeric'); q.make();
+      var q = window.qrcode(0, 'Q'); q.addData(URL_QR + c, 'Byte'); q.make();
       var m = q.getModuleCount(), s = 33, cel = s / m, ox = cx - s / 2, oy = cy - s / 2 - 0.5;
       pdf.setFillColor(0, 0, 0);
       for (var r = 0; r < m; r++) for (var x = 0; x < m; x++) if (q.isDark(r, x)) pdf.rect(ox + x * cel, oy + r * cel, cel + 0.02, cel + 0.02, 'F');

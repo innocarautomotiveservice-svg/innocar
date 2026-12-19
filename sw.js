@@ -2,7 +2,7 @@
 const C='innocar-web-3.10.0';
 const OCR='innocar-ocr-1'; // lector de fotos: pesa ~10 MB, se guarda una vez y no se borra al actualizar
 const F=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./logo-innocar.png','./mejoras.css','./mejoras.js','./drive.js','./android-bridge.js','./web-puente.js','./vendor/html2canvas.min.js','./vendor/jspdf.umd.min.js','./vendor/qrcode.min.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==OCR).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
  if(/\/(cliente\.html|o\/)/.test(u.pathname))return; // la página del cliente siempre fresca

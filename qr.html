@@ -7,9 +7,9 @@
 <meta name="description" content="Historial de servicios, próxima mantención y garantía de tu auto en INNOCAR.">
 <meta name="theme-color" content="#003781">
 <meta name="robots" content="noindex">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="icon-192.png">
 <style>
-@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(/fuentes/barlow-cond-800.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(fuentes/barlow-cond-800.woff2) format("woff2");font-display:swap}
 :root{--nv:#003781;--y:#ffc629;--bg:#eef2f8;--card:#fff;--ink:#0a2350;--mut:#5b6b78;--ln:#d3dbe6;--ok:#1b7a43;--er:#b3261e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -48,7 +48,7 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:6px 16px 24px}
 </head>
 <body>
 <header>
- <img src="/logo-innocar.png" alt="INNOCAR">
+ <img src="logo-innocar.png" alt="INNOCAR">
  <h1 id="tit">Tu auto en INNOCAR</h1>
  <p id="sub">Cargando…</p>
  <div id="pat"></div>
@@ -95,7 +95,7 @@ function verificar(){
  if(!/^\d{4}$/.test(d)){m.className='msg er';m.textContent='Escribe los 4 dígitos.';return}
  m.className='msg';m.textContent='Revisando…';
  fetch(SCRIPT+'?formato=qr&q='+encodeURIComponent(code)+'&d='+d).then(r=>r.json()).then(j=>{
-  if(j&&j.ok&&/^[A-Za-z0-9]{16,40}$/.test(j.tok||'')){m.textContent='¡Listo! Abriendo tus órdenes…';location.href='/o/'+j.tok;return}
+  if(j&&j.ok&&/^[A-Za-z0-9]{16,40}$/.test(j.tok||'')){m.textContent='¡Listo! Abriendo tus órdenes…';location.href='o/'+j.tok;return}
   m.className='msg er';m.textContent=j&&j.error==='bloqueado'?'Demasiados intentos. Prueba más tarde o escríbenos por WhatsApp.':'Los dígitos no coinciden con el celular registrado.';
  }).catch(()=>{m.className='msg er';m.textContent='Sin conexión. Inténtalo de nuevo.'});
 }

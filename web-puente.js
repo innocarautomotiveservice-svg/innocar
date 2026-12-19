@@ -271,7 +271,20 @@
 
   // ---------- Funciona sin internet (guarda la app en el equipo) ----------
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    var t0 = Date.now(), recargado = false;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        /* el iPad deja la app "dormida": al volver a abrirla, busca si hay versión nueva */
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+      }).catch(function () {});
+    });
+    /* llegó una versión nueva: se recarga sola si recién abriste la app o estás en el inicio */
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (recargado) return;
+      var ini = document.getElementById('inicio');
+      var enInicio = ini && ini.offsetParent !== null && getComputedStyle(ini).display !== 'none';
+      if (Date.now() - t0 < 15000 || enInicio) { recargado = true; location.reload(); }
+    });
   }
   // Pide al navegador que no borre los datos del taller
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}

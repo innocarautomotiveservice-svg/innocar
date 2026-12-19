@@ -53,11 +53,14 @@ label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
 .srv b{font-size:16px;line-height:1.25}
 .srv small{color:var(--mut);font-size:14px}
 .srv .p{grid-column:2;font-weight:700;font-size:15px}
-aside{position:sticky;top:16px}
+aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;border-radius:18px}
+html{scroll-behavior:smooth}
+.otro{border-style:dashed!important;background:transparent!important}
+#tipowrap.abre{animation:abre .35s cubic-bezier(.32,.72,0,1)}@keyframes abre{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .res{background:var(--nv);color:#fff;border-radius:18px;padding:20px;border:0}
 .res h2{font-size:28px;margin-bottom:6px}
 .veh{color:#cfe0ff;margin:0 0 14px;font-size:15px}
-.res ul{list-style:none;margin:0 0 14px;padding:0;max-height:38vh;overflow:auto}
+.res ul{list-style:none;margin:0 0 14px;padding:0}
 .res li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff22;font-size:15px}
 .res li button{background:none;border:0;color:#cfe0ff;width:36px;height:36px;border-radius:8px;flex:none;font-size:20px}
 .res li span:first-child{flex:1}
@@ -96,7 +99,7 @@ aside{position:sticky;top:16px}
 .barra{display:none}
 @media(max-width:900px){
  main{grid-template-columns:minmax(0,1fr)}
- aside{position:static}
+ aside{position:static;max-height:none;overflow:visible}
  .barra{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--nv);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center;justify-content:space-between;z-index:5;box-shadow:0 -4px 16px #0003}
  .barra .big{font-size:24px;color:var(--y)}
  .barra a{background:var(--y);color:var(--nv);font-weight:800;text-decoration:none;border-radius:12px;padding:10px 16px;min-height:44px;display:grid;place-items:center}
@@ -385,9 +388,10 @@ function drawTec(){
  $('buj').innerHTML=[['normal','Normales'],['iridium','Iridium']].map(([v,n])=>`<button type="button" class="seg" data-b="${v}" aria-pressed="${v===tipoBuj()}">${n}</button>`).join('');
  $('epb').innerHTML=[[0,'Palanca'],[1,'Botón (eléctrico)']].map(([v,n])=>`<button type="button" class="seg" data-e="${v}" aria-pressed="${!!v===st.epb}">${n}</button>`).join('');
  const ms=MODELOS[st.marca]||[];
- $('modelos').innerHTML=ms.length?ms.map((m,i)=>`<button type="button" class="mod" data-o="${i}" aria-pressed="${i===st.mod}"><b>${esc(m[0])}</b><small>${esc(m[1])}${m[5]==='h'?' · híbrido':''}${m[5]==='e'?' · sin cambio de aceite':''}</small></button>`).join('')+`<button type="button" class="mod" data-o="-1" aria-pressed="${st.mod===-1}"><b>Otro modelo</b><small>Lo escribo yo</small></button>`:'';
+ $('modelos').innerHTML=ms.length?ms.map((m,i)=>`<button type="button" class="mod" data-o="${i}" aria-pressed="${i===st.mod}"><b>${esc(m[0])}</b><small>${esc(m[1])}${m[5]==='h'?' · híbrido':''}${m[5]==='e'?' · sin cambio de aceite':''}</small></button>`).join('')+`<button type="button" class="mod otro" data-o="-1" aria-pressed="${st.mod===-1}"><b>¿No encuentras tu modelo?</b><small>Toca aquí y elige el tipo de vehículo</small></button>`:'';
  $('modwrap').hidden=!ms.length;
- $('tipoh').textContent=ms.length?'¿No encuentras tu modelo? Elige el tipo de vehículo:':'¿Qué tipo de vehículo es?';
+ $('tipoh').textContent=ms.length?'Elige el tipo de vehículo:':'¿Qué tipo de vehículo es?';
+ const vt=!ms.length||st.mod===-1;if(vt&&$('tipowrap').hidden){$('tipowrap').classList.remove('abre');void $('tipowrap').offsetWidth;$('tipowrap').classList.add('abre')}$('tipowrap').hidden=!vt;
  $('libre').hidden=ms.length&&st.mod!==-1;
 
  $('lp').textContent=money(precioLitro())+' por litro';
@@ -414,18 +418,19 @@ function drawRes(){
  $('s1').classList.toggle('done',!!st.marca);$('s2').classList.toggle('done',!!st.marca);$('s3').classList.toggle('done',ok);
  window.claude?.hot?.snapshot?.(()=>st);
 }
+function irA(id){setTimeout(()=>{const el=$(id);if(!el)return;const y=el.getBoundingClientRect().top+scrollY-12;scrollTo({top:y,behavior:'smooth'})},60)}
 function all(){drawMarcas();drawTipos();drawTec();drawSrv();drawRes()}
 function calc(){drawTec();drawSrv();drawRes()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;st.mod=null;st.buj=null;st.litros=null;st.trasM=null;drawMarcas();calc();if(st.marca&&innerWidth<=900)$('s2').scrollIntoView({behavior:'smooth'})}
- else if(d.t){st.tipo=d.t;st.litros=null;if(modelo()){st.mod=null;st.trasM=null}drawTipos();calc()}
+ if(d.m!==undefined){st.marca=st.marca===d.m?'':d.m;st.mod=null;st.buj=null;st.litros=null;st.trasM=null;drawMarcas();calc();if(st.marca&&innerWidth<=900)irA('s2')}
+ else if(d.t){st.tipo=d.t;st.litros=null;if(modelo()){st.mod=null;st.trasM=null}drawTipos();calc();irA('s3')}
  else if(d.v){st.visc=d.v;calc()}
  else if(d.r){st.trasM=d.r;st.epb=false;calc()}
  else if(d.b){st.buj=d.b;calc()}
  else if(d.e!==undefined){st.epb=d.e==='1';calc()}
- else if(d.o!==undefined){const i=+d.o;st.mod=st.mod===i?null:i;st.litros=null;st.trasM=null;const m=modelo();if(m){st.tipo=m[2];st.visc=/W/.test(m[5]||'')?m[5]:'5W30';drawTipos()}calc()}
+ else if(d.o!==undefined){const i=+d.o;st.mod=st.mod===i?null:i;st.litros=null;st.trasM=null;const m=modelo();if(m){st.tipo=m[2];st.visc=/W/.test(m[5]||'')?m[5]:'5W30';drawTipos()}calc();if(m)irA('s3');else if(st.mod===-1)irA('tipowrap')}
  else if(d.l){st.litros=Math.min(12,Math.max(2,ctx().lt+(+d.l)));calc()}
  else if(d.c){st.cat=d.c;drawSrv()}
  else if(d.s!==undefined){st.sel=st.sel.includes(d.s)?st.sel.filter(x=>x!==d.s):[...st.sel,d.s];drawSrv();drawRes()}
@@ -434,6 +439,7 @@ document.addEventListener('click',e=>{
  else if(b.id==='limpiar'){st={...BASE};$('modelo').value=$('anio').value=$('buscar').value='';all();scrollTo({top:0,behavior:'smooth'})}
 });
 $('buscar').addEventListener('input',drawMarcas);
+document.querySelector('#barra a').addEventListener('click',e=>{e.preventDefault();irA('res')});
 $('modelo').addEventListener('input',e=>{st.modelo=e.target.value.trim();drawRes()});
 $('anio').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');st.anio=e.target.value;drawRes()});
 

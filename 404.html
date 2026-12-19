@@ -20,6 +20,8 @@
    así que las mejoras futuras de la página no requieren volver a subir nada a Netlify. */
 var SCRIPT = 'https://script.google.com/macros/s/AKfycby386UkXEkQfjB2QFDF4vOS5viu1jtEnXABOrsdXnbp4uLDSZudZihvn4G6fgM1EGSm/exec';
 (function(){
+  var qr=(location.pathname.match(/\/q\/([A-Za-z0-9]{8})\/?$/i)||[])[1];
+  if(qr){location.replace('/qr.html?c='+qr.toUpperCase());return}
   var qs=new URLSearchParams(location.search),o=qs.get('o')||((location.pathname.match(/\/o\/([A-Za-z0-9]+)/)||[])[1])||'';
   if(/^[A-Za-z0-9]{16,40}$/.test(o))window.__PRE=fetch(SCRIPT+'?formato=json&o='+encodeURIComponent(o)+(qs.get('yo')==='1'?'&yo=1':'')).then(function(r){return r.json()});
   var falla=function(){document.getElementById('m').innerHTML='<div><b>No pudimos cargar tu orden</b>Revisa tu conexión a internet y vuelve a abrir el link.</div>'};

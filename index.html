@@ -2851,6 +2851,104 @@ window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){v
  portalDatos:function(){flush();return pxDatos()},
  portalWa:function(){var D=derive();return{tel:waPhone(D.cli.cel||S.d.tel),nombre:proper((D.cli.name||'').split(' ')[0]),marca:proper(D.P.marca||''),doc:S.d.doc,num:S.d.num}}
 };
+/* ===== INNOCAR · Sticker con QR en el auto =====
+   Cada sticker tiene un código propio (8 letras y números). En la Recepción lo vinculas a la patente.
+   Al subir la página del cliente, la app agrega "qr": el código del sticker, los últimos 4 dígitos
+   del celular (para que solo el dueño vea las órdenes completas) y una versión PÚBLICA del auto:
+   marca, modelo, patente, trabajos con fecha, próxima mantención y garantía. Sin nombres, teléfonos ni precios.
+   Tu Google Script guarda eso por código y lo entrega en tu-sitio/q/CODIGO. */
+(function(){
+  /* Lote 1: 20 stickers. N° impreso -> código del QR */
+  var LOTE = ['H7AWUPAN', 'WHP4RY28', 'D3GZKNHP', 'YKA8TK4N', '3ANRJBQN', 'NXPR366M', 'LLQ6LVY8', 'F3M98RQ4', 'T7QXGWWV', 'LPZGJ7JK',
+    'ZZ89D375', '3CQADCB3', '5EXAHMST', 'KDQHNXAU', 'N7XLWB6R', '6C754RQR', 'TABMH8G2', 'WE6BUMJS', '8PQYJS5W', 'DGCW7N8R'];
+  var GARANTIA_MESES = 3, GARANTIA_KM = 3000;
+
+  function numDe(c) { var i = LOTE.indexOf(c); return i < 0 ? '' : String(i + 1).padStart(2, '0'); }
+  function codigoDe(t) {
+    t = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (/^\d{1,2}$/.test(t)) return LOTE[+t - 1] || '';
+    return /^[A-Z0-9]{8}$/.test(t) ? t : '';
+  }
+  function vehActual() { try { var P = derive().P; return P.patente ? findVeh(P.patente) : null; } catch (e) { return null; } }
+  function etiqueta(c) { var n = numDe(c); return (n ? 'N° ' + n + ' · ' : '') + c; }
+
+  /* ---------- Recepción: vincular sticker ---------- */
+  function tarjeta() {
+    var v = vehActual(), c = v && v.qr;
+    return '<div class="card" id="qr-card"><h3>Sticker QR del auto</h3>'
+      + '<p class="h">Pega el sticker dentro del parabrisas y escribe su número (ej.: 7) o el código impreso bajo el QR. '
+      + 'Al escanearlo, el cliente ve su auto, los trabajos, la próxima mantención y la garantía. Con los últimos 4 dígitos de su celular ve las órdenes completas.</p>'
+      + (c ? '<p><b>Vinculado: ' + esc(etiqueta(c)) + '</b></p><button type="button" class="b2" data-a="qrquitar">Quitar sticker</button>'
+        : '<div class="g3" style="grid-template-columns:1fr auto"><input id="qr-in" autocomplete="off" autocapitalize="characters" placeholder="N° del sticker o código"><button type="button" class="b" data-a="qrvincular" style="margin-top:0">Vincular</button></div>')
+      + '</div>';
+  }
+  var _rRecepcion = rRecepcion;
+  rRecepcion = function () {
+    _rRecepcion.apply(this, arguments);
+    var v = document.getElementById('v-recepcion'); if (!v) return;
+    var cards = v.querySelectorAll('.card'), ult = cards[cards.length - 1];
+    var a = document.createElement('div'); a.innerHTML = tarjeta();
+    if (ult) ult.parentNode.insertBefore(a.firstChild, ult); else v.appendChild(a.firstChild);
+  };
+  function refrescar() { var e = document.getElementById('qr-card'); if (!e) return; var a = document.createElement('div'); a.innerHTML = tarjeta(); e.parentNode.replaceChild(a.firstChild, e); }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-a]'); if (!b) return;
+    var act = b.getAttribute('data-a');
+    if (act === 'qrvincular') {
+      var c = codigoDe((document.getElementById('qr-in') || {}).value);
+      if (!c) { toast('Escribe el N° del sticker (1 a ' + LOTE.length + ') o su código de 8 letras'); return; }
+      var v = vehActual() || guardarVeh(true); if (!v) { toast('Falta la patente: vuelve a 1 Pegar'); return; }
+      var otro = S.veh.filter(function (x) { return x !== v && x.qr === c; })[0];
+      if (otro && !confirm('Ese sticker estaba en ' + otro.patente + '. ¿Pasarlo a ' + v.patente + '?')) return;
+      if (otro) delete otro.qr;
+      v.qr = c; save(); refrescar(); toast('Sticker ' + etiqueta(c) + ' vinculado a ' + v.patente);
+    } else if (act === 'qrquitar') {
+      var w = vehActual(); if (w && w.qr && confirm('¿Quitar el sticker de ' + w.patente + '?')) { delete w.qr; save(); refrescar(); }
+    }
+  });
+
+  /* ---------- Versión pública para el QR ---------- */
+  function fechaISO(d) { var f = d.fecha || (d.updatedAt || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}/.test(f) ? f.slice(0, 10) : ''; }
+  function kmDe(d) { var k = String(d.km || (d.rec && d.rec.kmi) || '').replace(/\D/g, ''); return k ? +k : 0; }
+  function trabajos(d) {
+    var D = deriveFrom(d), mo = [], t = [];
+    D.rows.forEach(function (r) { if (r.mo) mo.push(String(r.name || '').trim()); });
+    (mo.length ? mo : ((d.rec && d.rec.mot) || [])).forEach(function (x) { x = String(x || '').trim(); if (x && t.indexOf(x) < 0) t.push(x); });
+    return t;
+  }
+  function publico(patente) {
+    var ords = histPat(patente).slice();
+    if (S.d && plN(derive().P.patente) === plN(patente)) ords = [S.d].concat(ords.filter(function (x) { return x.uid !== S.d.uid; }));
+    ords = ords.filter(function (d) { return d.doc === 'Orden de Trabajo'; })
+      .sort(function (a, b) { return (fechaISO(b) || '').localeCompare(fechaISO(a) || ''); });
+    var lista = ords.map(function (d) { return { fecha: fechaISO(d), km: kmDe(d), trabajos: trabajos(d) }; }).filter(function (x) { return x.trabajos.length; });
+    var u = ords[0], gar = null;
+    if (u && fechaISO(u)) {
+      var f = new Date(fechaISO(u) + 'T12:00:00'); f.setMonth(f.getMonth() + GARANTIA_MESES);
+      var hasta = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
+      gar = { hasta: hasta, km: kmDe(u) ? kmDe(u) + GARANTIA_KM : 0, texto: GARANTIA_MESES + ' meses o ' + GARANTIA_KM.toLocaleString('es-CL') + ' km, lo que ocurra primero' };
+    }
+    return { trabajos: lista.slice(0, 30), proxima: (u && u.prox) || '', garantia: gar };
+  }
+
+  var _pxDatos = pxDatos;
+  pxDatos = function () {
+    var j = _pxDatos.apply(this, arguments);
+    try {
+      var o = JSON.parse(j), v = o.auto && o.auto.patente ? findVeh(o.auto.patente) : null;
+      if (!v || !v.qr) return j;
+      var p = publico(o.auto.patente), cel = String((o.cliente && o.cliente.cel) || '').replace(/\D/g, '');
+      o.qr = {
+        codigo: v.qr, cel4: cel.slice(-4),
+        pub: { auto: { marca: o.auto.marca, modelo: o.auto.modelo, anio: o.auto.anio, patente: o.auto.patente },
+          trabajos: p.trabajos, proxima: p.proxima, garantia: p.garantia,
+          taller: { nombre: o.taller.nombre, wa: o.taller.wa, dir: o.taller.dir }, actualizado: o.actualizado }
+      };
+      return JSON.stringify(o);
+    } catch (e) { return j; }
+  };
+})();
 idb(start);setTimeout(start,4000);
 })();
 </script><script>if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){});}</script><script src="mejoras.js"></script><script src="drive.js"></script></body></html>

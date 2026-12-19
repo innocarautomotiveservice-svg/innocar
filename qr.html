@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>INNOCAR · Tu auto</title>
+<meta name="description" content="Historial de servicios, próxima mantención y garantía de tu auto en INNOCAR.">
+<meta name="theme-color" content="#003781">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon-192.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(/fuentes/barlow-cond-800.woff2) format("woff2");font-display:swap}
+:root{--nv:#003781;--y:#ffc629;--bg:#eef2f8;--card:#fff;--ink:#0a2350;--mut:#5b6b78;--ln:#d3dbe6;--ok:#1b7a43;--er:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,.big{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+header{background:var(--nv);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 26px}
+header img{height:34px;display:block;margin-bottom:18px}
+header h1{font-size:clamp(34px,9vw,48px)}
+header p{margin:6px 0 0;color:#cfe0ff}
+.pat{display:inline-block;background:#fff;color:var(--nv);font:800 20px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;padding:6px 12px;border-radius:8px;border:2px solid var(--y);margin-top:12px}
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+section{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:18px;margin-bottom:14px}
+section h2{font-size:26px;margin-bottom:10px}
+.prox{background:var(--y);border:0}
+.prox .big{font-size:32px}
+.gar b{display:inline-block;padding:4px 10px;border-radius:999px;color:#fff;font-size:14px}
+.gar .si{background:var(--ok)}.gar .no{background:var(--er)}
+.h{color:var(--mut);font-size:15px;margin:6px 0 0}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 12px;padding:12px 0;border-top:1px solid var(--ln)}
+li:first-child{border-top:0;padding-top:0}
+li time{font-weight:700;white-space:nowrap}li small{color:var(--mut);grid-column:1}
+li ul{margin:0;padding-left:18px;grid-row:span 2}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:14px;border:0;font:700 17px system-ui,-apple-system,sans-serif;text-decoration:none;cursor:pointer}
+.wa{background:#1faa53;color:#fff}
+.pri{background:var(--nv);color:#fff}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+input{font:600 22px system-ui,sans-serif;letter-spacing:.3em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--ln);width:100%;color:var(--ink)}
+form .btn{width:auto;padding:0 20px}
+.msg{margin:8px 0 0;font-size:15px}.msg.er{color:var(--er)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.spin{width:34px;height:34px;margin:40px auto 12px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--nv);animation:g 1s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:6px 16px 24px}
+</style>
+</head>
+<body>
+<header>
+ <img src="/logo-innocar.png" alt="INNOCAR">
+ <h1 id="tit">Tu auto en INNOCAR</h1>
+ <p id="sub">Cargando…</p>
+ <div id="pat"></div>
+</header>
+<main id="m"><div class="spin" aria-hidden="true"></div></main>
+<footer>INNOCAR · Servicios y Mantenimiento Automotriz · Talcahuano</footer>
+<script>
+{
+const SCRIPT='https://script.google.com/macros/s/AKfycby386UkXEkQfjB2QFDF4vOS5viu1jtEnXABOrsdXnbp4uLDSZudZihvn4G6fgM1EGSm/exec';
+const WA_TALLER='56994947575';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fecha=f=>{const m=String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'-'+m[2]+'-'+m[1]:esc(f)};
+const km=n=>n?Number(n).toLocaleString('es-CL')+' km':'';
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const code=(new URLSearchParams(location.search).get('c')||(location.pathname.match(/\/q\/([A-Za-z0-9]{8})/i)||[])[1]||'').toUpperCase();
+const waLink=(num,txt)=>'https://wa.me/'+(num||WA_TALLER)+'?text='+encodeURIComponent(txt);
+const waBtn=(num,txt,lab)=>`<a class="btn wa" href="${waLink(num,txt)}" target="_blank" rel="noopener">${lab}</a>`;
+
+function sinVincular(){
+ $('tit').textContent='Sticker sin activar';$('sub').textContent='Este sticker aún no está asociado a un auto.';
+ $('m').innerHTML=`<section><h2>¿Es tu auto?</h2><p>Escríbenos y lo dejamos activado en tu próxima visita.</p>${waBtn('','Hola INNOCAR 👋, escaneé el sticker '+code+' y aparece sin activar.','Escribir por WhatsApp')}</section>`;
+}
+function error(t){$('sub').textContent=t;$('m').innerHTML=`<section><p>${esc(t)}</p>${waBtn('','Hola INNOCAR 👋, no pude abrir el sticker '+code+'.','Escribir por WhatsApp')}</section>`}
+
+function pintar(p){
+ const a=p.auto||{},t=p.taller||{},auto=[a.marca,a.modelo,a.anio].filter(Boolean).join(' ');
+ $('tit').textContent=auto||'Tu auto';$('sub').textContent='Historial de servicios en '+(t.nombre||'INNOCAR');
+ $('pat').innerHTML=a.patente?`<span class="pat">${esc(a.patente)}</span>`:'';
+ const g=p.garantia,vig=g&&g.hasta&&hoyISO()<=g.hasta;
+ const tr=(p.trabajos||[]);
+ $('m').innerHTML=
+  (p.proxima?`<section class="prox"><h2>Próxima mantención</h2><div class="big">${esc(p.proxima)}</div>${waBtn(t.wa,'Hola '+(t.nombre||'INNOCAR')+' 👋, quiero agendar la mantención de mi '+auto+(a.patente?' ('+a.patente+')':'')+'.','Agendar por WhatsApp')}</section>`:'')
+  +(g?`<section class="gar"><h2>Garantía del último trabajo</h2><b class="${vig?'si':'no'}">${vig?'Vigente':'Vencida'}</b><p class="h">${vig?'Hasta el '+fecha(g.hasta):'Venció el '+fecha(g.hasta)}${g.km?' o a los '+km(g.km):''}. ${esc(g.texto||'')}.</p></section>`:'')
+  +`<section><h2>Trabajos realizados</h2>${tr.length?'<ol>'+tr.map(x=>`<li><time>${fecha(x.fecha)}</time><ul>${(x.trabajos||[]).map(s=>`<li style="display:list-item;border:0;padding:2px 0">${esc(s)}</li>`).join('')}</ul><small>${km(x.km)}</small></li>`).join('')+'</ol>':'<p class="h">Aún no hay trabajos registrados.</p>'}</section>`
+  +`<section><h2>¿Eres el dueño?</h2><p class="h">Escribe los últimos 4 dígitos del celular registrado en el taller para ver tus órdenes completas, con fotos y valores.</p><form id="f" novalidate><input id="d4" inputmode="numeric" autocomplete="off" maxlength="4" pattern="\\d{4}" aria-label="Últimos 4 dígitos del celular" placeholder="····"><button class="btn pri" type="submit">Ver</button></form><p class="msg" id="msg" role="status"></p></section>`
+  +`<section>${waBtn(t.wa,'Hola '+(t.nombre||'INNOCAR')+' 👋, tengo una consulta por mi '+auto+(a.patente?' ('+a.patente+')':'')+'.','Escribir al taller')}${t.dir?`<p class="h" style="text-align:center">${esc(t.dir)}</p>`:''}</section>`;
+ $('d4').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+ $('f').addEventListener('submit',e=>{e.preventDefault();verificar()});
+}
+
+function verificar(){
+ const d=$('d4').value,m=$('msg');
+ if(!/^\d{4}$/.test(d)){m.className='msg er';m.textContent='Escribe los 4 dígitos.';return}
+ m.className='msg';m.textContent='Revisando…';
+ fetch(SCRIPT+'?formato=qr&q='+encodeURIComponent(code)+'&d='+d).then(r=>r.json()).then(j=>{
+  if(j&&j.ok&&/^[A-Za-z0-9]{16,40}$/.test(j.tok||'')){m.textContent='¡Listo! Abriendo tus órdenes…';location.href='/o/'+j.tok;return}
+  m.className='msg er';m.textContent=j&&j.error==='bloqueado'?'Demasiados intentos. Prueba más tarde o escríbenos por WhatsApp.':'Los dígitos no coinciden con el celular registrado.';
+ }).catch(()=>{m.className='msg er';m.textContent='Sin conexión. Inténtalo de nuevo.'});
+}
+
+if(!/^[A-Z0-9]{8}$/.test(code))error('Este código no es válido.');
+else{let n=0;(function pedir(){fetch(SCRIPT+'?formato=qr&q='+encodeURIComponent(code)).then(r=>r.json()).then(j=>{
+  if(j&&j.ok&&j.pub)pintar(j.pub);else if(j&&j.error==='sin_vincular')sinVincular();else throw 0;
+ }).catch(()=>{if(++n<3)setTimeout(pedir,2000);else error('No pudimos cargar la información. Revisa tu conexión.')})})()}
+}
+</script>
+</body>
+</html>

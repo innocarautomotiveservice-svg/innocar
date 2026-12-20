@@ -52,7 +52,7 @@ body.tt .hecho b{font-family:'Barlow Condensed',Inter,sans-serif;font-size:19px}
 body.tt .env{background:#0f1b3d;color:#ffc629}
 body.tt .tabs button.on{background:#ffc629;color:#1b1400}
 .nota{color:#cfe0ff;font-size:13px;text-align:center;margin-top:6px}
-</style></head><body>
+.stxt{text-align:center;font-size:13.5px;color:#64748b;margin-top:12px}.cand{font-size:13px;color:#64748b;margin-top:10px}body.tt .stxt,body.tt .cand{color:#93a8d2}body.tt .tad-w{margin:22px 0 20px}body.tt .tad{max-width:92%;font-size:19px}</style></head><body>
 <div class="wrap">
  <div class="proto">Página de prueba con datos inventados · no envía nada</div>
  <div class="tabs"><button data-t="" class="on">Clásico</button><button data-t="tt">Tema Taller</button></div>
@@ -79,8 +79,8 @@ function pinta(){
 }
 function aprobado(){
  const ad=Q==='ad';$('#zona').innerHTML='<div class="env"><span></span>Enviando…</div>';
- setTimeout(()=>{const f=fecha(),t=ad?'Aprobado':'Presupuesto aprobado';
-  $('#zona').innerHTML='<div class="tad-w"><span class="tad anim">✅ '+t+'<small>'+f+'</small></span></div><div class="tadc-w"><div class="tadc anim"><span class="tc"><svg viewBox="0 0 24 24"><path d="M7 12.5l3.2 3.2L17 9"/></svg></span><span class="tt2"><b>'+t+'</b><small>'+f+'</small></span></div></div><div class="hecho"><i>✓</i><div><b>'+(ad?'Aprobaste el adicional':'Aprobaste este presupuesto')+'</b><small>'+(ad?'Lo hacemos en esta misma visita.':'Te escribimos para agendar la hora.')+'</small></div></div>';
+ setTimeout(()=>{const f=fecha(),t=ad?'Adicional aprobado':'Presupuesto aprobado';
+  $('#zona').innerHTML='<div class="tad-w"><span class="tad anim">✅ '+t+'<small>'+f+'</small></span></div><div class="tadc-w"><div class="tadc anim"><span class="tc"><svg viewBox="0 0 24 24"><path d="M7 12.5l3.2 3.2L17 9"/></svg></span><span class="tt2"><b>'+t+'</b><small>'+f+'</small></span></div></div><p class="stxt">Aprobado a las '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+' · '+(ad?'Lo hacemos en esta misma visita.':'Te escribimos para agendar la hora.')+'</p><p class="cand">🔒 Tu aprobación quedó registrada. Si necesitas cambiar algo, escríbenos.</p>';
   const c=$('#card');c.classList.remove('golpe');void c.offsetWidth;if(document.body.classList.contains('tt')){c.classList.add('golpe');setTimeout(()=>vib(40),600)}else setTimeout(()=>vib([10,40,10]),350);
  },2000);
 }

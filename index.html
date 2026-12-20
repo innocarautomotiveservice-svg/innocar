@@ -75,6 +75,18 @@ td.pc{color:#b45309}td.pc i{font-style:normal;font-weight:700;white-space:nowrap
 .sh tr.mo td{font-weight:700;background:#edf1f7}.sh td.rp{padding-left:16px}.tpl{font:13px/1.35 ui-monospace,Menlo,monospace;min-height:200px}.cl3{display:grid;grid-template-columns:1fr;gap:6px;margin:6px 0}.cl3 .sg{min-height:52px}.cl3 small{font-weight:500;font-size:12px}.sg.ok.on{background:#dcfce7;border-color:#1b7a43;color:#166534}.sg.am.on{background:#fff3cd;border-color:#d9a400;color:#7a5600}.sg.ro.on{background:#fde7e5;border-color:#b3261e;color:#b3261e}.sg.na.on{background:#e3e8ec;border-color:#5b6b78;color:#33414d}
 .rvi{border-bottom:1px solid #e3e8ec;padding:8px 0}.rvi:last-child{border:0}.rvi b{display:block;font-size:15px}
 .st-ok{color:#166534}.st-am{color:#9a6700}.st-ro{color:#b3261e}.st-na{color:#5b6b78}
+.qaf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}.qaf>span{font-size:12px;font-weight:700;opacity:.8;margin-right:2px}
+.qaf-c{border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;border-radius:99px;min-height:36px;padding:0 12px;font:inherit;font-size:13px;font-weight:700}
+.qaf-c.on{background:#fff;color:#003781;border-color:#fff}
+.qaf-l{display:grid;gap:6px;margin:8px 0 4px;animation:qafIn .22s ease}@keyframes qafIn{from{opacity:0;transform:translateY(-4px)}}
+.qaf-l button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:14px;padding:10px 12px;min-height:44px}
+.qaf-l button em{font-style:normal;font-weight:800;white-space:nowrap}.qaf-l button:active{background:rgba(255,255,255,.25)}
+.ad-urg .adm-c{border-color:#c9d4e6;color:#1d2b45;background:#fff}.ad-urg .adm-c.on{background:#003781;border-color:#003781;color:#fff}.ad-urg .adm-c[data-a$=":1"].on{background:#c62828;border-color:#c62828}
+.ad-resp{background:#fff7e6;border:1px solid #f0d49a;color:#6b4a00;border-radius:10px;padding:8px 10px}
+.card.reapr{border:1.5px dashed #9fb3d1}.card.reapr .bok{width:100%}
+body.tt .ad-urg .adm-c{background:transparent;color:#e8eefc;border-color:rgba(255,255,255,.3)}body.tt .ad-urg .adm-c.on{background:#ffc629;border-color:#ffc629;color:#111}body.tt .ad-urg .adm-c[data-a$=":1"].on{background:#e53935;border-color:#e53935;color:#fff}
+body.tt .ad-it{background:rgba(255,255,255,.04);border-color:rgba(255,198,41,.35)}body.tt .ad-it.on{border-color:#ffc629;box-shadow:none}body.tt .ad-tx b{color:#fff}body.tt .ad-tx small{color:#9fb3d9}
+body.tt .ad-resp,body.tt .ad-resp b{background:rgba(255,198,41,.12);border-color:rgba(255,198,41,.4);color:#ffd970!important}body.tt .ad-resp b{background:none}
 </style><link rel="stylesheet" href="mejoras.css"></head><body>
 <div id="app">
 <div class="top"><b class="marca"><img src="logo-innocar.png" alt="INNOCAR"></b><span id="topr"></span></div>
@@ -3397,6 +3409,42 @@ window.INNOCAR_API={aplicarNovedades:aplicarNovedades,marcarEnviado:function(){v
     } catch (e) { return j; }
   };
 })();
+/* ===== v3.15: cambios del prototipo (frecuentes, urgencia del adicional, validez, volver a aprobar) ===== */
+var QAF={mant:['Mantención de motor',[['Mantención de motor con pauta de mantenimiento y scan profesional',35000],['Mantención de motor con pauta de mantenimiento, scan profesional y cambio de bujías',50000],['Mantención de motor con pauta de mantenimiento, scan profesional y cambio de filtro de combustible',55000],['Mantención de motor con pauta de mantenimiento, scan profesional, cambio de bujías y filtro de combustible',70000]]],
+ fren:['Frenos',[['Revisión y mantención del sistema de frenos delantero',30000],['Revisión y mantención del sistema de frenos trasero',30000],['Revisión y mantención del sistema de frenos trasero eléctrico',75000],['Revisión y mantención del sistema de frenos delantero y trasero',60000],['Revisión y mantención del sistema de frenos delantero y trasero eléctrico',105000]]]},QAF_SEL='';
+var _qaPintar315=qaPintar;qaPintar=function(){_qaPintar315.apply(this,arguments);var q=$('#qa');if(!q)return;var c=q.querySelector('.qa-cab');if(!c)return;
+ var h='<div class="qaf"><span>Frecuentes</span>'+Object.keys(QAF).map(function(k){return'<button type="button" class="qaf-c'+(QAF_SEL===k?' on':'')+'" data-qaf="'+k+'">'+QAF[k][0]+'</button>'}).join('')+'</div>';
+ if(QAF_SEL)h+='<div class="qaf-l">'+QAF[QAF_SEL][1].map(function(x,i){return'<button type="button" data-qafv="'+i+'"><span>'+esc(x[0])+'</span><em>'+money(x[1])+'</em></button>'}).join('')+'</div>';
+ c.insertAdjacentHTML('afterend',h)};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-qaf],[data-qafv]');if(!b)return;e.preventDefault();e.stopPropagation();
+ if(b.hasAttribute('data-qaf')){var k=b.getAttribute('data-qaf');QAF_SEL=QAF_SEL===k?'':k;vibrar(8);qaPintar();return}
+ var x=QAF[QAF_SEL]&&QAF[QAF_SEL][1][+b.getAttribute('data-qafv')];if(!x)return;
+ if(S.d.items.some(function(it){return norm(itNom(it))===norm(x[0])})){toast('Ya está en la lista');return}
+ QAF_SEL='';QA.t='Mano de obra';qaPintar();$('#qa-n').value=x[0];$('#qa-q').value='1';$('#qa-c').value=String(x[1]);qaAgregar();vibrar(15)},true);
+
+/* Adicional: ¿qué tan urgente es? */
+function adUrgHtml(a){return'<label>¿Qué tan urgente es?</label><div class="adm-chips ad-urg"><button type="button" class="adm-c'+(a.urg===true?' on':'')+'" data-a="ad:urg:'+a.id+':1">Urgente</button><button type="button" class="adm-c'+(a.urg===false?' on':'')+'" data-a="ad:urg:'+a.id+':0">Puede esperar</button></div>'
+ +(a.urg===false?'<p class="h ad-resp">Al cliente le saldrá: <b>Puede esperar, bajo su responsabilidad</b>. Si no lo repara y después falla, queda claro que fue su decisión.</p>':'')}
+var _cardAdic315=cardAdic;cardAdic=function(){var h=_cardAdic315.apply(this,arguments);if(!h)return h;
+ h=h.replace(/<label class="prov-chk"><input type="checkbox" data-adf="[^":]+:urg"[^>]*><span>[\s\S]*?<\/span><\/label>/g,'');
+ return h.replace(/(<textarea[^>]*data-adf="([^":]+):sino"[^>]*>[\s\S]*?<\/textarea>)/g,function(m,t,id){var a=adById(id);return t+(a?adUrgHtml(a):'')})};
+var _adEnviar315=adEnviar;adEnviar=function(a){if(a&&a.urg!==true&&a.urg!==false){toast('Elige si es Urgente o Puede esperar');var u=document.querySelector('.ad-urg');if(u)u.scrollIntoView({behavior:'smooth',block:'center'});return}return _adEnviar315.apply(this,arguments)};
+
+/* Validez del presupuesto (igual que el PDF: 30 días) */
+function venceDe(d){if(!d||d.doc!=='Presupuesto')return'';var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d.fecha||todayISO()));if(!m)return'';var t=new Date(+m[1],m[2]-1,+m[3]+30);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+var _pxDatos315=pxDatos;pxDatos=function(){var s=_pxDatos315.apply(this,arguments);try{var o=JSON.parse(s),v=venceDe(S.d);if(v)o.vence=v;return JSON.stringify(o)}catch(e){return s}};
+
+/* Presupuesto rechazado: el cliente cambió de opinión */
+var _cardFases315=cardFases;cardFases=function(d){var h=_cardFases315.apply(this,arguments),r=((d.portal||{}).resp||{});
+ if(d.doc==='Presupuesto'&&(r.decision==='rechazado'||d.estado==='Rechazado'))h=h.replace('<div class="card fases">','<div class="card reapr"><b>¿Cambió de opinión?</b><p class="h">Si el cliente después te dice que sí lo quiere hacer, márcalo como aprobado y sigue con la orden.</p><button type="button" class="bok" data-a="reapr">Marcar como aprobado</button></div><div class="card fases">');
+ return h};
+var _act315=act;act=function(a,e){var p=String(a).split(':'),d=S.d;
+ if(p[0]==='ad'&&p[1]==='urg'){var x=adById(p[2]);if(x){x.urg=p[3]==='1';save();adMontar();vibrar(10)}return}
+ if(p[0]==='ad'&&p[1]==='nuevo'){var r=_act315.apply(this,arguments),l=adL(S.d),u=l[l.length-1];if(u&&u.est==='borrador'&&!u.tit){u.urg=null;save();adMontar()}return r}
+ if(a==='reapr'){if(!confirm('¿Marcar este presupuesto como aprobado?'))return;admBorrarResp(d);d.portal=d.portal||{};d.estado='Aprobado';d.portal.resp={decision:'aprobado',fecha:ahoraISO(),manual:true,nota:'Lo aprobó después (marcado por el taller)'};
+  regAdd(d,'reapr','Marcó como aprobado el presupuesto que el cliente había rechazado');flush();vibrar(20);toast('✓ Presupuesto aprobado');go('orden');top_();return}
+ return _act315.apply(this,arguments)};
+
 idb(start);setTimeout(start,4000);
 })();
 </script><script>if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){});}</script><script src="mejoras.js"></script><script src="drive.js"></script></body></html>

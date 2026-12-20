@@ -233,7 +233,7 @@ function deriveFrom(d){var P=parse(d.paste),k,c=null,n,r;
  if(!c&&P.nombre){n=norm(P.nombre);c=S.cli.filter(function(x){return norm(x.name)===n})[0]}
  if(!c&&P.rut){r=rutN(P.rut);c=S.cli.filter(function(x){return x.rut&&rutN(x.rut)===r})[0]}
  var o={P:P,c:c};
- o.cli={name:c?c.name:(P.nombre||''),rut:c?(c.rut||P.rut||''):(P.rut||''),cel:d.cel||(c?c.cel:'')||'',dir:d.dir||(c?c.dir:'')||'',obs:c?c.obs||'':''};
+ o.cli={name:c?c.name:(P.nombre||''),rut:d.rut||(c?(c.rut||P.rut||''):(P.rut||'')),cel:d.cel||(c?c.cel:'')||'',dir:d.dir||(c?c.dir:'')||'',obs:c?c.obs||'':''};
  o.mm=((P.marca||'')+' '+(P.modelo||'')).trim();
  o.rows=[];o.T={F:0,G:0,E:0};(d.items||[]).forEach(function(it,i){var calcR=calc(it);calcR.i=i;calcR.mo=(it.t==='Mano de obra')||!!(calcR.inv&&calcR.inv.tipo==='Servicio');calcR.ins=(it.t==='Insumo'&&/^insumos de taller/i.test(String(it.n||'').trim()));if(calcR.E!==null){o.rows.push(calcR);o.T.F+=calcR.F;o.T.G+=calcR.G;o.T.E+=calcR.E}else if(!calcR.bad&&String(it.n||'').trim()){var qq=num(it.q);calcR.q=qq&&qq>0?qq:1;calcR.E=0;calcR.F=0;calcR.G=0;calcR.pc=true;o.rows.push(calcR);o.nPc=(o.nPc||0)+1}});
  o.rows=o.rows.filter(function(x){return !x.ins}).concat(o.rows.filter(function(x){return x.ins}));
@@ -1051,7 +1051,7 @@ function pxDatos(){var d=pxD(),D=derive(),P=D.P,cf=S.cfg,r=d.rec||{},mots=pxMot(
  var tel=String(cf.celTaller||cf.mov||'').match(/\+?\d[\d\s]{7,}/);
  return JSON.stringify({v:1,tok:d.portal&&d.portal.tok||'',uid:d.uid,doc:d.doc,estado:d.estado,num:d.num,fecha:fdate(d),actualizado:new Date().toISOString(),
   taller:{nombre:cf.nombre||'INNOCAR',giro:cf.giro||'',rut:cf.rut||'',dir:cf.dir||'',dirT:cf.dirT||'',mov:cf.mov||'',wa:tel?waPhone(tel[0])||cleanPhone(tel[0]):''},
-  cliente:{nombre:D.cli.name||'',cel:D.cli.cel||d.tel||''},
+  cliente:{nombre:D.cli.name||'',cel:D.cli.cel||d.tel||'',rut:D.cli.rut||'',dir:D.cli.dir||''},
   auto:{marca:P.marca||'',modelo:P.modelo||'',anio:String(P.anio||''),patente:P.patente||'',color:P.color||'',km:d.km||r.kmi||'',vin:P.chasis||''},
   recepcion:{fecha:pxFh(r.fh),km:r.kmi||'',comb:r.nivel||'',testigos:(r.tes||[]).slice(),estado:r.est||'',pertenencias:r.per||'',fotos:r.noimp?[]:fo(d.recFotos)},
   motivos:mots.map(function(m){return{t:m,v:items.filter(function(x){return x.g===m}).reduce(function(s,x){return s+x.E},0)}}),
@@ -3666,7 +3666,9 @@ function pInf(d){var L=rvItems(d),c={ok:[],am:[],ro:[]};L.forEach(function(x){if
 function pAuto(d){var D=DV(d),P=D.P;
  return '<div class="sec">Cliente '+help('Si el cliente ya existe, se llena solo al escribir la patente.')+'</div><div class="card">'
  +'<label class="lbl">Nombre</label><input data-cli="nombre" value="'+esc(D.cli.name||'')+'" placeholder="Nombre y apellido">'
- +'<label class="lbl">WhatsApp</label><input data-cli="tel" value="'+esc(D.cli.cel||'')+'" inputmode="tel" placeholder="+56 9 …"></div>'
+ +'<label class="lbl">WhatsApp</label><input data-cli="tel" value="'+esc(D.cli.cel||'')+'" inputmode="tel" placeholder="+56 9 …">'
+ +'<div class="g2"><div><label class="lbl">RUT</label><input data-cli="rut" value="'+esc(D.cli.rut||'')+'" placeholder="12.345.678-9" autocapitalize="characters"></div><div><label class="lbl">Dirección <small style="font-weight:500;color:var(--gr)">(opcional)</small></label><input data-cli="dir" value="'+esc(D.cli.dir||'')+'" placeholder="Calle, número, comuna"></div></div>'
+ +(D.cli.rut&&!d.rut&&!(D.c&&D.c.rut)?'<p style="font-size:12.5px;color:var(--gr);margin:6px 2px 0">RUT leído de Patentes Chile. Se guarda en el cliente.</p>':'')+'</div>'
  +'<div class="sec">Vehículo</div><div class="card">'
  +(P.patente?'':'<label class="lbl">Patente</label><input data-au="patente" value="" maxlength="8" autocapitalize="characters" placeholder="ABCD12">')
  +'<div class="g2"><div><label class="lbl">Marca</label><input data-au="marca" value="'+esc(P.marca||'')+'"></div><div><label class="lbl">Modelo</label><input data-au="modelo" value="'+esc(P.modelo||'')+'"></div></div>'
@@ -3791,7 +3793,7 @@ function buscarPat(p){var key=pchKey();if(!key||!p)return;fetch('https://patente
 function crear(k,p){flush();cotManual=null;S.d=newDraft(nextNumStr(S.d.num));var d=S.d;
  if(k==='Pre'){d.doc=RVD;d.estado='En proceso';d.items=[]}else if(k==='OT'){d.doc='Orden de Trabajo';d.estado='En proceso'}
  normD(d);if(p)llenarAuto(d,p);d.pvPaso=d.ov.marca?1:0;flush();vib(20);R.adicNew=null;R.rvEdit=false;R.desde=R.v==='orden'?'inicio':R.v;pgo('orden');toast('Creada: '+tipoN(d)+' #'+d.num);if(p&&!d.ov.marca)buscarPat(p)}
-function guardarCli(d){var D=deriveFrom(d);if(!D.c&&String(D.cli.name||'').trim()){var c={id:nextId(S.cli),name:String(D.cli.name).trim(),rut:D.cli.rut||'',cel:D.cli.cel||'',dir:'',obs:''};S.cli.push(c);d.cli=c.id}else if(D.c&&d.cel&&!D.c.cel){D.c.cel=d.cel}try{guardarVeh(true)}catch(e){}flush()}
+function guardarCli(d){var D=deriveFrom(d);if(!D.c&&String(D.cli.name||'').trim()){var c={id:nextId(S.cli),name:String(D.cli.name).trim(),rut:D.cli.rut||'',cel:D.cli.cel||'',dir:D.cli.dir||'',obs:''};S.cli.push(c);d.cli=c.id}else if(D.c){if(d.cel&&!D.c.cel)D.c.cel=d.cel;if(D.cli.rut&&!D.c.rut)D.c.rut=D.cli.rut;if(d.dir&&!D.c.dir)D.c.dir=d.dir}try{guardarVeh(true)}catch(e){}flush()}
 function enlazar(d,src){abrirSilencio(function(){cargarDesde(src.uid)});d.pvDesde=src.num;var s=S.saved.filter(function(x){return x.uid===src.uid})[0];if(s){s.pvOt=d.uid;s.updatedAt=new Date().toISOString()}if(aprob(src)){d.pvAprob=true;if(faseT(d)==='diag')ftCambiar(d,'rep')}flush()}
 function abrirSilencio(fn){try{fn()}catch(e){console.warn(e)}}
 function recibir(d){d.doc='Orden de Trabajo';d.estado='En proceso';d.pvDesde=d.num;d.pvAprob=true;d.fase='rep';d.faseT=ahoraISO();d.pvPaso=1;try{regAdd(d,'est','Llegó el auto: pasó a Orden de Trabajo')}catch(e){}flush();vib(20);render();window.scrollTo(0,0);toast('Orden de trabajo #'+d.num+' creada desde el presupuesto')}
@@ -4006,6 +4008,7 @@ SR.addEventListener('input',function(e){var t=e.target,d=S.d,ds=t.dataset;if(!d)
  if(ds.au){d.ov=d.ov||{};d.ov[ds.au]=ds.au==='patente'?plN(t.value):t.value;save();return}
  if(ds.cli==='nombre'){d.ov=d.ov||{};d.ov.nombre=t.value;if(d.cli!=null){var c=byId(S.cli,d.cli);if(c&&norm(c.name)!==norm(t.value))d.cli=null}save();return}
  if(ds.cli==='tel'){d.cel=t.value;save();return}
+ if(ds.cli==='rut'||ds.cli==='dir'){var cc=d.cli!=null?byId(S.cli,d.cli):null;d[ds.cli]=t.value.trim();if(cc)cc[ds.cli]=t.value.trim();save();return}
  if(ds.rec){d.rec[ds.rec]=t.value;save();return}
  if(ds.dg!=null){pxDg(pxMot(d)[+ds.dg]).txt=t.value;save();return}
  if(ds.obs){var ls=t.value.split('\n').slice(0,4);d.obs=[0,1,2,3].map(function(i){return ls[i]||''});save();return}

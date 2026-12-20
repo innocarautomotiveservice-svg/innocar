@@ -125,7 +125,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'
 const money=n=>'$'+Math.round(n||0).toLocaleString('es-CL');
 const patF=p=>p?p.slice(0,4)+'·'+p.slice(4):'';
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-let tT;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),1900)};
+let tT;const toast=t=>{const e=$('#toast'),sh=$('#sheet').classList.contains('on');e.style.top=sh?'calc(env(safe-area-inset-top) + 16px)':'';e.style.bottom=sh?'auto':'';e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),1900)};
 const EST={pe:['Por aprobar','c-pe'],di:['Diagnóstico','c-di'],re:['Reparando','c-re'],ap:['Aprobado','c-ok'],ok:['Listo','c-ok'],no:['No aprobado','c-no'],en:['Entregado','c-gr'],bo:['Borrador','c-gr']};
 const FASES=[['🔍','Diagnóstico','di'],['📦','Repuestos','re'],['🔧','Reparación','re'],['✅','Control','ok']];
 const PASOS=['Auto','Recepción','Trabajo','Entrega'],PASOS_P=['Cliente y auto','Cotización','Enviar'];
@@ -236,7 +236,11 @@ function tipoDe(n){const t=nz(n);if(/insumo/.test(t))return'ins';if(/tercerizad|
 const grupo=t=>RELS.findIndex(g=>g.some(w=>t.includes(w)));
 function mejorMO(o,n){const t=nz(n),g=grupo(t),mos=o.items.filter(i=>i.t==='mo');let m=g>=0?mos.find(x=>grupo(nz(x.n))===g):null;
  if(!m){const ws=t.split(/[^a-z0-9]+/).filter(w=>w.length>=5).map(w=>w.slice(0,5));m=mos.find(x=>ws.some(w=>nz(x.n).includes(w)))}return m?m.id:null}
-function histDe(n){const t=nz(n);const h=HISTP.find(x=>t.includes(x[0]));return h}
+const HV=[['LMNB55','Toyota','Yaris 1.5','2016','pastill',52000,'mayo 2026'],['ZZYY10','Toyota','Yaris 1.5','2017','filtro de aire',9900,'agosto 2026'],['KXPL42','Ford','Explorer 3.5','2017','filtro de aceite',13300,'octubre 2026'],['KXPL42','Ford','Explorer 3.5','2017','aceite',70000,'octubre 2026'],['HJTR19','Mazda','3 2.0','2020','pastill',79900,'julio 2026'],['QWER12','Ford','Explorer 3.5','2018','pastill',68000,'septiembre 2026']];
+function histAuto(o,n){const t=nz(n),a=auto(o.pat),l=HV.filter(h=>t.includes(h[4]));if(!l.length||!a.marca)return null;
+ const mismo=l.find(h=>h[0]===o.pat);if(mismo)return `💡 En este mismo auto cobraste ${money(mismo[5])} (${mismo[6]})`;
+ const comp=l.find(h=>nz(h[1])===nz(a.marca)&&nz(h[2])===nz(a.modelo)&&Math.abs((+h[3]||0)-(+a.anio||0))<=2);
+ return comp?`💡 En otro ${comp[1]} ${comp[2]} ${comp[3]} cobraste ${money(comp[5])} (${comp[6]})`:null}
 function cotProv(o){const pc=o.items.filter(i=>!i.p&&i.t!=='mo');if(R.open.cp===undefined&&pc.length)R.open.cp=true;
  return fold('cp','🏪','Cotizar con proveedores',pc.length?pc.length+' por cotizar':'',`${pc.length?`<div style="font-size:13.5px;margin-bottom:10px">${pc.map(i=>'• '+esc(i.n)).join('<br>')}</div>`:'<p style="font-size:13.5px;color:var(--gr);margin-bottom:10px">Agrega repuestos sin precio y aparecen aquí para cotizarlos.</p>'}
  <div class="acts"><button class="btn l" data-demo="Envía esta lista a tus proveedores por WhatsApp">💬 Pedir precios</button><button class="btn" data-a="leerfoto">📸 Foto de la cotización</button></div>
@@ -331,6 +335,7 @@ function hNuevo(){hoja(`<h2>¿Qué auto llega? <button class="x" data-a="cerrar"
 function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?(it.k==='Tercerizado'?'ter':it.t):'mo';HI={manT:!!it,manD:!!it};
  hoja(`<h2>${it?'Editar':'Agregar'} <button class="x" data-a="cerrar">✕</button></h2>
  <input id="hn" placeholder="Escribe: mantención frenos, pastillas…" value="${esc(it?it.n:'')}" autocomplete="off">
+ <div id="hfrec" class="${it?'oculto':''}" style="margin-top:10px"><div style="font-size:12px;font-weight:800;color:#6b7a93;letter-spacing:.5px;margin-bottom:6px">⚡ FRECUENTES</div><div class="chips" id="hfc"><button data-frec="mant">🛢️ Mantención motor</button><button data-frec="fren">🛑 Frenos</button></div><div id="hfv"></div></div>
  <div class="seg" id="ht" style="margin:10px 0 4px">${[['mo','Mano de obra'],['rep','Repuesto'],['ins','Insumo'],['ter','Tercerizado']].map(([k,t])=>`<button data-t="${k}" class="${T===k?'on':''}">${t}</button>`).join('')}</div>
  <p id="hdet" style="font-size:12.5px;color:var(--gr);margin:2px 2px 0;min-height:18px"></p>
  <div id="hrep" class="${T==='rep'?'':'oculto'}"><label class="lbl">Calidad</label><div class="seg" id="hk">${['Alternativo','Original'].map(k=>`<button data-k="${k}" class="${(it&&it.k||'Alternativo')===k?'on':''}">${k}</button>`).join('')}</div>
@@ -345,8 +350,10 @@ function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?(i
   if(t==='rep'&&!HI.manD){const m=mejorMO(o,n);hd.value=m?String(m):''}
   const nm=hd.value?hd.options[hd.selectedIndex].text:'';
   $('#hdet').innerHTML=!n.trim()?'':t==='rep'?(nm?`↳ Va debajo de <b>${esc(nm)}</b>`:'Queda suelto: elige el trabajo abajo'):t==='mo'?'Mano de obra: sus repuestos van debajo':t==='ins'?'Insumo: va al final':'Servicio tercerizado';
-  const h=histDe(n);$('#hhist').innerHTML=h&&t!=='mo'?`💡 Antes cobraste ${money(h[1])} – ${money(h[2])}`:''};
+  const h=t!=='mo'&&n.trim()?histAuto(o,n):null;$('#hhist').textContent=h||'';$('#hfrec').classList.toggle('oculto',!!n.trim()||!!it)};
  hn.oninput=upd;hd.addEventListener('change',upd);upd();setTimeout(()=>{if(!it)hn.focus()},350)}
+const FREC={mant:[['Mantención de motor',35000],['Mantención de motor con cambio de bujías',50000],['Mantención de motor con cambio de filtro de combustible',55000],['Mantención de motor con cambio de bujías y filtro de combustible',70000]],
+ fren:[['Mantención sistema de freno delantero',30000],['Mantención sistema de freno trasero',30000],['Mantención sistema de freno trasero eléctrico',75000],['Mantención sistema de freno delantero y trasero',60000],['Mantención sistema de freno delantero y trasero eléctrico',105000]]};
 let HI={};function selT(t){$('#sheet').dataset.t=t;document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#hrep').classList.toggle('oculto',t!=='rep')}
 
 /* ---------- clics ---------- */
@@ -374,6 +381,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  if(d.enlazar){enlazar(o,S.ordenes.find(x=>x.id===d.enlazar));vib(20);toast('✓ Presupuesto enlazado');render();return}
  if(d.item){hItem(o.items.find(i=>i.id==d.item));return}
  if(d.tog!=null){b.classList.toggle('on');vib(6);return}
+ if(d.frec){document.querySelectorAll('#hfc button').forEach(x=>x.classList.toggle('on',x===b&&!x.classList.contains('on')));const on=b.classList.contains('on');
+  $('#hfv').innerHTML=on?`<div class="lst view" style="margin-top:8px">${FREC[d.frec].map(([n,pr])=>`<button data-fv="${esc(n)}" data-pr="${pr}" style="padding:11px 12px;margin-bottom:6px"><span style="font-size:14px">${esc(n)}</span><em style="color:var(--tx);font-weight:700">${S.simple?'':money(pr)}</em></button>`).join('')}</div>`:'';vib(6);return}
+ if(d.fv){if(o.items.some(i=>nz(i.n)===nz(d.fv))){toast('Ya está en la lista');return}const nuevo={id:Date.now(),n:d.fv,t:'mo',p:+d.pr};o.items.push(nuevo);
+  let c=0;o.items.forEach(i=>{if(i.t==='rep'&&!i.de&&mejorMO(o,i.n)===nuevo.id){i.de=nuevo.id;c++}});save();cerrar();vib(15);render();toast('✓ '+d.fv);return}
  if(d.t){HI.manT=true;selT(d.t);$('#hn').dispatchEvent(new Event('input'));return}
  if(d.k){document.querySelectorAll('#hk button').forEach(x=>x.classList.toggle('on',x===b));return}
  if(d.crear){const p=$('#np').value;if(p.length<5)return;if(!S.autos[p])S.autos[p]={marca:'',modelo:'',anio:'',cli:''};
@@ -384,7 +395,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  else if(a==='cerrar')cerrar();
  else if(a==='renovar'){o.vence=masDias(o.dias||30);vib([10,40,10]);save();render();toast('↻ Renovado hasta el '+fechaL(o.vence)+' · reenvíale el link')}
  else if(a==='leerfoto'){const l=o.items.filter(i=>!i.p&&i.t!=='mo');if(!l.length){toast('No hay repuestos por cotizar');return}
-  l.forEach(i=>{const h=histDe(i.n);const costo=h?(h[1]+h[2])/2*0.6:15000;i.p=Math.round(costo/(1-0.2)*1.19/100)*100});vib([10,40,10]);save();render();toast('📸 Leí '+l.length+' precio'+(l.length>1?'s':'')+' · margen de Don José (20%) aplicado')}
+  l.forEach(i=>{const h=HISTP.find(x=>nz(i.n).includes(x[0]));const costo=h?(h[1]+h[2])/2*0.6:15000;i.p=Math.round(costo/(1-0.2)*1.19/100)*100});vib([10,40,10]);save();render();toast('📸 Leí '+l.length+' precio'+(l.length>1?'s':'')+' · margen de Don José (20%) aplicado')}
  else if(a==='envlink'){if(o.estado==='bo')o.estado='pe';o.vence=masDias(o.dias||30);vib(15);save();toast('En la app real: abre WhatsApp del cliente con el link');render()}
  else if(a==='envpdf'){if(o.estado==='bo')o.estado='pe';o.vence=masDias(o.dias||30);vib(15);save();toast('En la app real: abre WhatsApp con el PDF listo');render()}
  else if(a==='envlinkot'){o.estado='pe';vib(15);save();toast('En la app real: le llega el diagnóstico y la cotización');render()}

@@ -106,7 +106,7 @@ nav.bar .fab{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:v
 <script>
 (function(){
 'use strict';
-const K='innocar_proto_v3';
+const K='innocar_proto_v4';
 const BASE={simple:false,n:162,
  autos:{KXPL42:{marca:'Ford',modelo:'Explorer 3.5',anio:'2017',cli:'c1'},HJTR19:{marca:'Mazda',modelo:'3 2.0',anio:'2020',cli:'c2'},GGWS77:{marca:'Suzuki',modelo:'Swift 1.2',anio:'2019',cli:'c3'},LMNB55:{marca:'Toyota',modelo:'Yaris 1.5',anio:'2016',cli:'c3'},FRDP33:{marca:'Chevrolet',modelo:'Sail 1.5',anio:'2018',cli:'c2'}},
  clientes:{c1:{nombre:'Juan Pérez',tel:'+56 9 1234 5678'},c2:{nombre:'Paula Soto',tel:'+56 9 8765 4321'},c3:{nombre:'Pedro Rojas',tel:'+56 9 5555 1212'}},
@@ -115,6 +115,7 @@ const BASE={simple:false,n:162,
   {id:'o2',num:158,tipo:'OT',pat:'HJTR19',estado:'re',fase:2,km:'61200',comb:3,motivos:['Check engine'],items:[{id:1,t:'mo',n:'Diagnóstico con escáner',p:25000},{id:2,t:'mo',n:'Cambio de bobina',p:20000},{id:3,t:'rep',n:'Bobina de encendido',p:48000,de:2,k:'Alternativo'},{id:4,t:'ins',n:'Insumos de taller',p:15000}],pend:['Cambio de amortiguadores traseros'],qc:[],pago:'Pendiente',paso:2,fotos:{rec:4,rep:1}},
   {id:'o3',num:157,tipo:'OT',pat:'GGWS77',estado:'ok',fase:3,km:'88400',comb:1,motivos:['Mantención general'],items:[{id:1,t:'mo',n:'Mantención motor',p:35000},{id:2,t:'rep',n:'Aceite 5W30 4 L',p:40000,de:1,k:'Alternativo'},{id:3,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[0,1,2,3],pago:'Pendiente',paso:3,fotos:{rec:2,rep:2}},
   {id:'o5',num:160,tipo:'Presupuesto',pat:'LMNB55',estado:'ap',fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'mo',n:'Mantención frenos delanteros',p:30000},{id:2,t:'rep',n:'Pastillas delanteras',p:52000,de:1,k:'Alternativo'},{id:3,t:'mo',n:'Cambio de amortiguadores delanteros',p:60000},{id:4,t:'rep',n:'Amortiguadores delanteros (par)',p:120000,de:3,k:'Alternativo'},{id:5,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:0,rep:0}},
+  {id:'o6',num:140,tipo:'Presupuesto',pat:'GGWS77',estado:'pe',vence:new Date(Date.now()-15*864e5).toISOString().slice(0,10),fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'mo',n:'Cambio de kit de distribución',p:120000},{id:2,t:'rep',n:'Kit de distribución',p:210000,de:1,k:'Alternativo'},{id:3,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:0,rep:0}},
   {id:'o4',num:150,tipo:'Presupuesto',pat:'FRDP33',estado:'no',fase:0,km:'120300',comb:2,motivos:['Frenos'],items:[{id:1,t:'mo',n:'Cambio de discos delanteros',p:40000},{id:2,t:'rep',n:'Discos delanteros (par)',p:95000,de:1,k:'Alternativo'}],pend:['Cambio de discos delanteros'],qc:[],pago:'Pendiente',paso:3,fotos:{rec:0,rep:0},fin:true}
  ]};
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.ordenes)S=JSON.parse(JSON.stringify(BASE));
@@ -134,7 +135,10 @@ const QC=['Prueba de ruta','Escaneo final sin fallas','Torque de ruedas','Nivele
 const auto=p=>S.autos[p]||{};const cli=p=>S.clientes[auto(p).cli]||{};
 const total=o=>o.items.reduce((s,i)=>s+(+i.p||0),0);
 const enTaller=()=>S.ordenes.filter(o=>!esP(o)&&!o.fin&&o.estado!=='en');
-const presAbiertos=()=>S.ordenes.filter(o=>esP(o)&&!o.fin&&o.estado!=='no');
+const hoy=()=>new Date().toISOString().slice(0,10),masDias=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+const fechaL=f=>new Date(f+'T12:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'});
+const vencido=o=>esP(o)&&!o.fin&&['bo','pe'].includes(o.estado)&&o.vence&&o.vence<hoy();
+const presAbiertos=()=>S.ordenes.filter(o=>esP(o)&&!o.fin&&o.estado!=='no'&&!vencido(o));
 let R={v:'inicio',o:null,q:'',f:'todas',open:{}};
 
 /* ---------- navegación ---------- */
@@ -143,7 +147,7 @@ window.addEventListener('popstate',e=>{if($('#sheet').classList.contains('on')){
 history.replaceState({v:'inicio'},'');
 
 function help(t){return `<button class="help" data-help="${esc(t)}" aria-label="Ayuda">?</button>`}
-function carRow(o){const a=auto(o.pat),c=cli(o.pat),e=(esP(o)&&o.estado==='bo'&&o.items.some(i=>!i.p))?['Faltan precios','c-pe']:(EST[o.estado]||EST.bo);
+function carRow(o){const a=auto(o.pat),c=cli(o.pat),e=vencido(o)?['Vencido','c-gr']:(esP(o)&&o.estado==='bo'&&o.items.some(i=>!i.p))?['Faltan precios','c-pe']:(EST[o.estado]||EST.bo);
  return `<button class="car" data-ord="${o.id}"><span class="pat">${patF(o.pat)}</span><span class="i"><b>${esc(a.marca||'Auto')} ${esc(a.modelo||'')}</b><small>${esc(c.nombre||'Sin cliente')} · ${o.tipo==='OT'?'OT':'Presup.'} #${o.num}</small></span><span class="chip ${e[1]}">${e[0]}</span></button>`}
 
 /* ---------- pantallas ---------- */
@@ -154,14 +158,15 @@ V.inicio=()=>{const t=enTaller();const d=new Date().toLocaleDateString('es-CL',{
  <div class="wrap"><div id="res"></div>
  <div class="sec">Autos en el taller · ${t.length}</div>${t.length?t.map(carRow).join(''):'<div class="vacio">No hay autos en el taller.<br>Toca <b>+</b> y elige <b>Recibir auto</b>.</div>'}
  ${presAbiertos().length?`<div class="sec">Presupuestos enviados · ${presAbiertos().length}</div>`+presAbiertos().map(carRow).join(''):''}
+ ${(()=>{const v=S.ordenes.filter(vencido).length;return v?`<button class="fold" style="margin-top:8px" data-vervenc>🗂️ ${v} presupuesto${v>1?'s':''} vencido${v>1?'s':''}<span class="n">Ver</span></button>`:''})()}
  <div class="sec">Atajos</div><div class="atajos">
  <button style="background:#1e4fa8" data-demo="Abre la cámara para fotografiar la factura"><i>📸</i>Factura</button>
  <button style="background:#7c3aed" data-demo="Abre el cotizador con tus precios"><i>🧮</i>Cotizador</button>
  ${S.simple?'<button style="background:#0f766e" data-demo="Abre Mantenciones por kilometraje"><i>🛢️</i>Mantención</button>':'<button style="background:#0f766e" data-demo="Abre Ingresos y gastos del mes"><i>💰</i>Caja</button>'}</div></div>`};
-V.ordenes=()=>{const F={todas:o=>true,pe:o=>o.estado==='pe',taller:o=>['di','re','ok'].includes(o.estado),fin:o=>o.fin||o.estado==='en'||o.estado==='no'};
+V.ordenes=()=>{const F={todas:o=>true,ven:o=>vencido(o),pe:o=>o.estado==='pe'&&!vencido(o),taller:o=>['di','re','ok'].includes(o.estado),fin:o=>o.fin||o.estado==='en'||o.estado==='no'};
  const l=S.ordenes.filter(F[R.f]).sort((a,b)=>b.num-a.num);
  return `<header class="top"><h1>Órdenes</h1><small>Presupuestos y órdenes de trabajo</small></header>
- <div class="wrap"><div class="seg" style="margin:14px 0 12px">${[['todas','Todas'],['pe','Por aprobar'],['taller','En taller'],['fin','Cerradas']].map(([k,t])=>`<button data-f="${k}" class="${R.f===k?'on':''}">${t}</button>`).join('')}</div>
+ <div class="wrap"><div class="seg" style="margin:14px 0 12px">${[['todas','Todas'],['pe','Por aprobar'],['taller','En taller'],['ven','Vencidos'],['fin','Cerradas']].map(([k,t])=>`<button data-f="${k}" class="${R.f===k?'on':''}">${t}</button>`).join('')}</div>
  ${l.length?l.map(carRow).join(''):'<div class="vacio">No hay órdenes aquí.</div>'}</div>`};
 V.clientes=()=>{const q=R.q.toLowerCase();const l=Object.entries(S.clientes).filter(([id,c])=>!q||c.nombre.toLowerCase().includes(q));
  return `<header class="top"><h1>Clientes</h1><small>${Object.keys(S.clientes).length} clientes · ${Object.keys(S.autos).length} autos</small></header>
@@ -188,7 +193,7 @@ V.mas=()=>`<header class="top"><h1>Más</h1><small>Todo lo demás de la app, en 
 
 /* ---------- orden ---------- */
 function ord(){return S.ordenes.find(o=>o.id===R.o)}
-V.orden=()=>{const o=ord();if(!o)return V.inicio();const a=auto(o.pat),c=cli(o.pat),e=EST[o.estado]||EST.bo;
+V.orden=()=>{const o=ord();if(!o)return V.inicio();const a=auto(o.pat),c=cli(o.pat),e=vencido(o)?['Vencido','c-gr']:(EST[o.estado]||EST.bo);
  return `<div class="ohead"><button class="back" data-a="atras" aria-label="Volver">‹</button><div class="t"><b>${o.tipo==='OT'?'OT':'Presupuesto'} #${o.num} <span class="chip ${e[1]}" style="font-size:10.5px;vertical-align:2px">${e[0]}</span></b><small>${esc(a.marca||'')} ${esc(a.modelo||'')} · ${esc(c.nombre||'sin cliente')}</small></div><span class="pat" data-a="copiar" title="Copiar patente">${patF(o.pat)}</span></div>
  <div class="steps">${pasos(o).map((p,i)=>`<button data-paso="${i}" class="${i<o.paso?'ok':''} ${i===o.paso?'on':''}">${p}</button>`).join('')}</div>
  <div class="wrap">${(esP(o)?[pAuto,pCot,pEnv]:[pAuto,pRec,pTrab,pEnt])[Math.min(o.paso,pasos(o).length-1)](o)}<div class="pad-cta"></div></div>`};
@@ -241,10 +246,10 @@ function pCot(o){return `<div class="sec">Lo que cotiza ${help('Cada mano de obr
  ${cotProv(o)}
  <div class="sec">Opcional</div>
  ${fold('nt','💬','Nota para el cliente','',`<textarea rows="3" placeholder="Ej.: los repuestos llegan en 2 días…"></textarea>`)}
- ${fold('va','📅','Válido hasta','30 días',`<div class="seg">${['15 días','30 días','60 días'].map((t,i)=>`<button data-tog class="${i==1?'on':''}">${t}</button>`).join('')}</div>`)}
+ ${fold('va','📅','Válido por',(o.dias||30)+' días',`<div class="seg">${[15,30,60].map(n=>`<button data-dias="${n}" class="${(o.dias||30)===n?'on':''}">${n} días</button>`).join('')}</div><p style="font-size:12.5px;color:var(--gr);margin-top:8px">Cuando vence, pasa a Vencidos y el cliente ya no puede aprobarlo. Lo renuevas con un toque.</p>`)}
  ${ctaHtml('Enviar ›',money(total(o)),2)}`}
-function pEnv(o){const st=o.estado,est={bo:['Aún no lo envías','c-gr'],pe:['Esperando respuesta del cliente','c-pe'],ap:['El cliente lo aprobó','c-ok'],no:['El cliente no lo aprobó','c-no']}[st]||['','c-gr'];
- return `<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--gr);margin-bottom:6px">Total del presupuesto</div><div style="font-size:30px;font-weight:800">${money(total(o))}</div><span class="chip ${est[1]}" style="display:inline-block;margin-top:10px;font-size:13px">${est[0]}</span></div>
+function pEnv(o){if(vencido(o))return pVenc(o);const st=o.estado,est={bo:['Aún no lo envías','c-gr'],pe:['Esperando respuesta del cliente','c-pe'],ap:['El cliente lo aprobó','c-ok'],no:['El cliente no lo aprobó','c-no']}[st]||['','c-gr'];
+ return `<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--gr);margin-bottom:6px">Total del presupuesto</div><div style="font-size:30px;font-weight:800">${money(total(o))}</div><span class="chip ${est[1]}" style="display:inline-block;margin-top:10px;font-size:13px">${est[0]}</span>${o.vence&&st==='pe'?`<div style="font-size:12.5px;color:var(--gr);margin-top:8px">Vale hasta el ${fechaL(o.vence)}</div>`:''}</div>
  <div class="sec">Enviar al cliente</div><div class="card">
  <button class="btn wa" data-a="envlink">💬 ${st==='bo'?'Enviar link para aprobar':'Reenviar link'}</button>
  <p style="font-size:13px;color:var(--gr);margin:8px 2px 12px">Lo ve en su celular y lo aprueba deslizando. Te avisa cuando responde.</p>
@@ -252,6 +257,12 @@ function pEnv(o){const st=o.estado,est={bo:['Aún no lo envías','c-gr'],pe:['Es
  ${st==='pe'?`<div class="card" style="border-style:dashed;background:#fafcff"><small style="color:var(--gr)">Solo en el prototipo: simula la respuesta del cliente</small><div class="acts" style="margin-top:8px"><button class="btn l" data-a="simap">✓ Aprueba</button><button class="btn l" data-a="simno">✕ Rechaza</button></div></div>`:''}
  ${st==='no'?`<div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p><button class="btn l" data-a="prespend">${o.pend.length?'✓ Quedó pendiente':'📌 Dejar como pendiente'}</button></div>`:''}
  ${st==='ap'?ctaHtml('🚗 Llegó el auto: hacer recepción','','rec',true):''}`}
+function pVenc(o){return `<div class="card" style="text-align:center;background:#f8fafc"><div style="font-size:34px">⏰</div><b style="font-size:17px">Presupuesto vencido</b><p style="font-size:14px;color:var(--gr);margin:6px 0 0">Venció el ${fechaL(o.vence)} sin respuesta. El cliente ya no puede aprobarlo: en su link le aparece que está vencido y que te pida uno actualizado.</p><div style="font-size:28px;font-weight:800;margin-top:12px">${money(total(o))}</div></div>
+ <div class="sec">¿Qué hago?</div><div class="card">
+ <button class="btn ve" data-a="renovar">↻ Renovar ${o.dias||30} días</button><p style="font-size:12.5px;color:var(--gr);margin:6px 2px 12px">Mismos ítems y precios. Después reenvías el link.</p>
+ <button class="btn l" data-paso="1">✏️ Revisar precios antes de renovar</button>
+ <button class="btn l" style="margin-top:8px" data-a="prespend">📌 Dejar como pendiente del auto</button></div>
+ <p style="font-size:12.5px;color:var(--gr);text-align:center;margin-top:6px">No se borra: queda en Órdenes › Vencidos.</p>`}
 function pTrab(o){const mos=o.items.filter(i=>i.t==='mo');const sinP=!o.desde;
  const adic=o.adic||[];
  const diag=`${o.motivos.map(m=>`<label class="lbl">${esc(m)}</label><textarea rows="2" placeholder="Lo que encontraste…"></textarea>`).join('')||'<small>Primero agrega motivos en Recepción.</small>'}<button class="btn l" style="margin-top:10px" data-foto="rec">📷 Foto del diagnóstico</button>`;
@@ -346,6 +357,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  if(d.ord){vib(10);go('orden',d.ord);return}
  if(d.hist){const l=S.ordenes.filter(x=>x.pat===d.hist).sort((a,b)=>b.num-a.num);if(l[0])go('orden',l[0].id);return}
  if(d.f){R.f=d.f;render();return}
+ if(d.vervenc!=null){R.f='ven';go('ordenes');return}
+ if(d.dias){o.dias=+d.dias;if(o.vence)o.vence=masDias(o.dias);save();render();return}
  if(d.paso!=null){o.paso=+d.paso;save();render();window.scrollTo(0,0);return}
  if(d.next!=null){vib(12);if(d.next==='rec'){recibir(o);return}if(+d.next>3){o.estado='en';o.fin=true;save();toast('✓ Auto entregado');setTimeout(()=>go('inicio'),600);return}o.paso=+d.next;save();render();window.scrollTo({top:0,behavior:'smooth'});return}
  if(d.fold){R.open[d.fold]=!R.open[d.fold];render();return}
@@ -369,10 +382,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  const a=d.a;if(!a)return;
  if(a==='nuevo'){vib(10);hNuevo()}
  else if(a==='cerrar')cerrar();
+ else if(a==='renovar'){o.vence=masDias(o.dias||30);vib([10,40,10]);save();render();toast('↻ Renovado hasta el '+fechaL(o.vence)+' · reenvíale el link')}
  else if(a==='leerfoto'){const l=o.items.filter(i=>!i.p&&i.t!=='mo');if(!l.length){toast('No hay repuestos por cotizar');return}
   l.forEach(i=>{const h=histDe(i.n);const costo=h?(h[1]+h[2])/2*0.6:15000;i.p=Math.round(costo/(1-0.2)*1.19/100)*100});vib([10,40,10]);save();render();toast('📸 Leí '+l.length+' precio'+(l.length>1?'s':'')+' · margen de Don José (20%) aplicado')}
- else if(a==='envlink'){if(o.estado==='bo')o.estado='pe';vib(15);save();toast('En la app real: abre WhatsApp del cliente con el link');render()}
- else if(a==='envpdf'){if(o.estado==='bo')o.estado='pe';vib(15);save();toast('En la app real: abre WhatsApp con el PDF listo');render()}
+ else if(a==='envlink'){if(o.estado==='bo')o.estado='pe';o.vence=masDias(o.dias||30);vib(15);save();toast('En la app real: abre WhatsApp del cliente con el link');render()}
+ else if(a==='envpdf'){if(o.estado==='bo')o.estado='pe';o.vence=masDias(o.dias||30);vib(15);save();toast('En la app real: abre WhatsApp con el PDF listo');render()}
  else if(a==='envlinkot'){o.estado='pe';vib(15);save();toast('En la app real: le llega el diagnóstico y la cotización');render()}
  else if(a==='simap'){if(esP(o))o.estado='ap';else{o.estado='re';o.aprobado=true;o.fase=1}vib([10,40,10]);save();toast('✓ El cliente aprobó');render()}
  else if(a==='simno'){o.estado='no';vib(15);save();render()}

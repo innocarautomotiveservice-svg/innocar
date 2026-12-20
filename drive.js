@@ -80,7 +80,7 @@
   function revisarPortal() {
     if (!cfg.url) return;
     var a; try { a = API.actual(); } catch (e) { return; }
-    if (!a.tok || a.revision) return;
+    if (!a.tok) return;
     if (a.firma !== pFirma) { pFirma = a.firma; pCambio = Date.now(); return; }
     if (leer(KP, {})[a.uid] === a.firma) return;
     if (Date.now() - pCambio < 3000 || escribiendo()) return;
@@ -100,7 +100,7 @@
     if (!cfg.url) return false;
     var a; try { a = API.actual(); } catch (e) { return false; }
     if (tipoDe(a)) revisar(true);
-    if (a.tok && !a.revision) { pFirma = a.firma; encolarPortal(a); }
+    if (a.tok) { pFirma = a.firma; encolarPortal(a); }
     A.driveSubirPendientes();
     return true;
   };
@@ -186,7 +186,7 @@
       if (A.driveEncolar(JSON.stringify({ tipo: 'pdf', uid: a.uid, carpetas: carpetas(a, t), nombre: nombre(a, t), html: API.prepararPdf() }))) A.toast('Subiendo ' + nombre(a, t));
     } else if (id === 'pxl-wa') {
       var u1 = prepararLink(); if (!u1) return;
-      var w = API.portalWa(), doc = w.doc === 'Presupuesto' ? 'presupuesto' : 'orden de trabajo';
+      var w = API.portalWa(), doc = w.doc === 'Presupuesto' ? 'presupuesto' : /pre-compra/i.test(w.doc || '') ? 'informe de la revisión pre-compra' : 'orden de trabajo';
       var msg = 'Hola' + (w.nombre ? ' ' + w.nombre : '') + ' 👋\nAquí puedes ver el detalle de tu ' + doc + ' #' + w.num + (w.marca ? ' de tu ' + w.marca : '') + ', con todas las fotos' + (w.doc === 'Presupuesto' ? '. Al final de la página puedes aprobarlo' : '') + ':\n' + u1 + '\n\nINNOCAR · Servicios y Mantenimiento Automotriz';
       A.openExternal((w.tel ? 'https://wa.me/' + w.tel + '?text=' : 'https://api.whatsapp.com/send?text=') + encodeURIComponent(msg));
       if (API.marcarEnviado) API.marcarEnviado();

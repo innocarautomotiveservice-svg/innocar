@@ -109,7 +109,7 @@ svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 (function(){
 'use strict';
 const K='innocar_proto_v5';
-const BASE={simple:false,n:162,
+const BASE={simple:false,n:164,
  autos:{KXPL42:{marca:'Ford',modelo:'Explorer 3.5',anio:'2017',cli:'c1'},HJTR19:{marca:'Mazda',modelo:'3 2.0',anio:'2020',cli:'c2'},GGWS77:{marca:'Suzuki',modelo:'Swift 1.2',anio:'2019',cli:'c3'},LMNB55:{marca:'Toyota',modelo:'Yaris 1.5',anio:'2016',cli:'c3'},FRDP33:{marca:'Chevrolet',modelo:'Sail 1.5',anio:'2018',cli:'c2'},RTYU81:{marca:'Hyundai',modelo:'Accent 1.4',anio:'2015',cli:'c4'},PLKJ22:{marca:'Kia',modelo:'Rio 5 1.4',anio:'2014',cli:'c5'}},
  clientes:{c1:{nombre:'Juan Pérez',tel:'+56 9 1234 5678'},c2:{nombre:'Paula Soto',tel:'+56 9 8765 4321'},c3:{nombre:'Pedro Rojas',tel:'+56 9 5555 1212'},c4:{nombre:'Camila Fuentes',tel:'+56 9 4444 3030'},c5:{nombre:'Diego Muñoz',tel:'+56 9 2222 7070'}},
  ordenes:[
@@ -276,9 +276,10 @@ function pEnv(o){if(vencido(o))return pVenc(o);const st=o.estado,est={bo:['Aún 
  <p style="font-size:13px;color:var(--gr);margin:8px 2px 12px">Lo ve en su celular y lo aprueba deslizando. Te avisa cuando responde.</p>
  <div class="acts"><button class="btn l" data-a="envpdf">PDF por WhatsApp</button><button class="btn l" data-demo="Guarda el PDF en la carpeta Marca / Modelo">Guardar PDF</button></div></div>
  ${st==='pe'?`<div class="card" style="border-style:dashed;background:#fafcff"><small style="color:var(--gr)">Solo en el prototipo: simula la respuesta del cliente</small><div class="acts" style="margin-top:8px"><button class="btn l" data-a="simap">✓ Aprueba</button><button class="btn l" data-a="simno">✕ Rechaza</button></div></div>`:''}
- ${st==='no'?`<div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p><button class="btn l" data-a="prespend">${o.pend.length?'✓ Quedó pendiente':'Dejar como pendiente'}</button></div>`:''}
+ ${st==='no'?`<div class="card"><b>¿Cambió de opinión?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Si después te dice que sí lo quiere hacer, márcalo aprobado. Queda anotado que lo aprobaste tú.</p><button class="btn ve" data-a="reaprobar">Marcar como aprobado</button></div><div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p><button class="btn l" data-a="prespend">${o.pend.length?'✓ Quedó pendiente':'Dejar como pendiente'}</button></div>`:''}
+ ${st==='ap'&&o.reap?`<div class="card" style="font-size:13.5px;color:var(--gr)">Aprobado por ti el ${fechaL(o.reap)} (antes estaba rechazado).</div>`:''}
  ${st==='ap'?ctaHtml('Llegó el auto: hacer recepción','','rec',true):''}`}
-function pVenc(o){return `<div class="card" style="text-align:center;background:#f8fafc"><div style="font-size:34px">⏰</div><b style="font-size:17px">Presupuesto vencido</b><p style="font-size:14px;color:var(--gr);margin:6px 0 0">Venció el ${fechaL(o.vence)} sin respuesta. El cliente ya no puede aprobarlo: en su link le aparece que está vencido y que te pida uno actualizado.</p><div style="font-size:28px;font-weight:800;margin-top:12px">${money(total(o))}</div></div>
+function pVenc(o){return `<div class="card" style="text-align:center;background:#f8fafc"><b style="font-size:17px">Presupuesto vencido</b><p style="font-size:14px;color:var(--gr);margin:6px 0 0">Venció el ${fechaL(o.vence)} sin respuesta. El cliente ya no puede aprobarlo: en su link le aparece que está vencido y que te pida uno actualizado.</p><div style="font-size:28px;font-weight:800;margin-top:12px">${money(total(o))}</div></div>
  <div class="sec">¿Qué hago?</div><div class="card">
  <button class="btn ve" data-a="renovar">↻ Renovar ${o.dias||30} días</button><p style="font-size:12.5px;color:var(--gr);margin:6px 2px 12px">Mismos ítems y precios. Después reenvías el link.</p>
  <button class="btn l" data-paso="1">Revisar precios antes de renovar</button>
@@ -422,6 +423,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  else if(a==='envpdf'){if(o.estado==='bo')o.estado='pe';o.vence=masDias(o.dias||30);vib(15);save();toast('En la app real: abre WhatsApp con el PDF listo');render()}
  else if(a==='envlinkot'){o.estado='pe';vib(15);save();toast('En la app real: le llega el diagnóstico y la cotización');render()}
  else if(a==='simap'){if(esP(o))o.estado='ap';else{o.estado='re';o.aprobado=true;o.fase=1}vib([10,40,10]);save();toast('✓ El cliente aprobó');render()}
+ else if(a==='reaprobar'){o.estado='ap';o.fin=false;o.pend=[];o.reap=hoy();vib([10,40,10]);save();toast('✓ Marcado como aprobado');render()}
  else if(a==='simno'){o.estado='no';vib(15);save();render()}
  else if(a==='prespend'){o.items.filter(i=>i.t==='mo').forEach(m=>{if(!o.pend.includes(m.n))o.pend.push(m.n)});o.fin=true;vib(15);save();toast('Quedó pendiente para la próxima visita');render()}
  else if(a==='atras')history.back();

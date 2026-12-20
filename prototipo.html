@@ -47,7 +47,7 @@ nav.bar .fab{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:v
 .cta .in{max-width:480px;margin:0 auto;padding:0 14px}
 .cta button{pointer-events:auto;width:100%;background:var(--az);color:#fff;border-radius:16px;padding:15px 18px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 22px rgba(11,47,107,.3)}
 .cta button.ve{background:var(--ve);box-shadow:0 8px 22px rgba(22,163,74,.35)}
-.pad-cta{height:70px}body.en-orden nav.bar{transform:translateY(110%)}nav.bar{transition:transform .3s cubic-bezier(.32,.72,0,1)}body.en-orden .cta{bottom:calc(14px + var(--sb))}body.en-orden .app{padding-bottom:calc(20px + var(--sb))}
+.pad-cta{height:70px}body.en-orden nav.bar{transform:translateY(calc(100% + 70px))}nav.bar{transition:transform .3s cubic-bezier(.32,.72,0,1)}body.en-orden .cta{bottom:calc(14px + var(--sb))}body.en-orden .app{padding-bottom:calc(20px + var(--sb))}
 .it{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #eef2f8;width:100%;text-align:left}
 .it:last-child{border-bottom:0}.it .n{flex:1;min-width:0}.it small{display:block;color:var(--gr);font-size:12px}.it .p{font-weight:700;white-space:nowrap}
 .it.mo .n{font-weight:800}.it.rep{padding-left:16px}.it.rep .n:before{content:"↳ ";color:#a3b1c6}
@@ -106,7 +106,7 @@ nav.bar .fab{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:v
 <script>
 (function(){
 'use strict';
-const K='innocar_proto_v2';
+const K='innocar_proto_v3';
 const BASE={simple:false,n:162,
  autos:{KXPL42:{marca:'Ford',modelo:'Explorer 3.5',anio:'2017',cli:'c1'},HJTR19:{marca:'Mazda',modelo:'3 2.0',anio:'2020',cli:'c2'},GGWS77:{marca:'Suzuki',modelo:'Swift 1.2',anio:'2019',cli:'c3'},LMNB55:{marca:'Toyota',modelo:'Yaris 1.5',anio:'2016',cli:'c3'},FRDP33:{marca:'Chevrolet',modelo:'Sail 1.5',anio:'2018',cli:'c2'}},
  clientes:{c1:{nombre:'Juan Pérez',tel:'+56 9 1234 5678'},c2:{nombre:'Paula Soto',tel:'+56 9 8765 4321'},c3:{nombre:'Pedro Rojas',tel:'+56 9 5555 1212'}},
@@ -143,7 +143,7 @@ window.addEventListener('popstate',e=>{if($('#sheet').classList.contains('on')){
 history.replaceState({v:'inicio'},'');
 
 function help(t){return `<button class="help" data-help="${esc(t)}" aria-label="Ayuda">?</button>`}
-function carRow(o){const a=auto(o.pat),c=cli(o.pat),e=EST[o.estado]||EST.bo;
+function carRow(o){const a=auto(o.pat),c=cli(o.pat),e=(esP(o)&&o.estado==='bo'&&o.items.some(i=>!i.p))?['Faltan precios','c-pe']:(EST[o.estado]||EST.bo);
  return `<button class="car" data-ord="${o.id}"><span class="pat">${patF(o.pat)}</span><span class="i"><b>${esc(a.marca||'Auto')} ${esc(a.modelo||'')}</b><small>${esc(c.nombre||'Sin cliente')} · ${o.tipo==='OT'?'OT':'Presup.'} #${o.num}</small></span><span class="chip ${e[1]}">${e[0]}</span></button>`}
 
 /* ---------- pantallas ---------- */
@@ -219,11 +219,26 @@ function pRec(o){const p=pendDe(o.pat,o.id),pp=S.ordenes.filter(x=>esP(x)&&x.pat
  ${fold('qr','🔲','Sticker QR del auto','',`<p style="font-size:14px;color:var(--gr)">Pega el sticker en el parabrisas y escanéalo para vincularlo.</p>`)}
  ${ctaHtml('Siguiente: Trabajo ›','',2)}`}
 function lista(o){const mos=o.items.filter(i=>i.t==='mo'),ins=o.items.filter(i=>i.t==='ins'),sueltos=o.items.filter(i=>i.t==='rep'&&!mos.some(m=>m.id===i.de));
- const row=(i,c)=>`<button class="it ${c}" data-item="${i.id}"><span class="n">${esc(i.n)}${i.k&&!S.simple?`<small>${i.k}</small>`:''}</span><span class="p">${money(i.p)}</span></button>`;
- const body=mos.map(m=>row(m,'mo')+o.items.filter(i=>i.t==='rep'&&i.de===m.id).map(i=>row(i,'rep')).join('')).join('')+sueltos.map(i=>row(i,'')).join('')+ins.map(i=>row(i,'')).join('');
- return `<div class="card">${o.items.length?body+`<div class="tot"><span>Total</span><span>${money(total(o))}</span></div>`:'<div class="vacio">Aún no hay nada.<br>Agrega la mano de obra primero.</div>'}</div>`}
+ const row=(i,c)=>`<button class="it ${c}" data-item="${i.id}"><span class="n">${esc(i.n)}${i.k&&!S.simple?`<small>${i.k}</small>`:''}</span><span class="p">${i.p?money(i.p):'<span class="chip c-pe">Por cotizar</span>'}</span></button>`;
+ const pc=o.items.filter(i=>!i.p).length;
+ const body=mos.map(m=>row(m,'mo')+o.items.filter(i=>i.t==='rep'&&i.de===m.id).map(i=>row(i,'rep')).join('')).join('')+(sueltos.length?'<div style="font-size:12px;color:#9a6200;font-weight:700;margin:10px 2px 0">Sin trabajo asignado · tócalo para asignarlo</div>'+sueltos.map(i=>row(i,'')).join(''):'')+ins.map(i=>row(i,'')).join('');
+ return `<div class="card">${o.items.length?body+`<div class="tot"><span>Total</span><span>${money(total(o))}</span></div>${pc?`<div style="font-size:12.5px;color:#9a6200;text-align:right;margin-top:4px">+ ${pc} ítem${pc>1?'s':''} por cotizar</div>`:''}`:'<div class="vacio">Aún no hay nada.<br>Escribe lo primero que necesita.</div>'}</div>`}
+const RELS=[['fren','pastill','disco','balata','caliper'],['manten','aceite','filtro','golilla','tapon'],['amortig'],['embrag','prensa'],['distrib','correa','tensor','polea'],['bujia','bobina','encendido'],['bateri','borne','alternador'],['refriger','radiador','bomba de agua','termostato','manguera'],['suspens','bieleta','rotula','terminal','buje','espiral'],['tapa de valv','empaquet']];
+const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const HISTP=[['pastill',52000,65000],['filtro de aire',9000,13000],['filtro de aceite',9000,14000],['filtro de polen',8000,12000],['aceite',60000,86000],['amortig',120000,180000],['bujia',39000,53000],['disco',95000,130000],['kit de distrib',180000,260000],['bateri',90000,140000]];
+function tipoDe(n){const t=nz(n);if(/insumo/.test(t))return'ins';if(/tercerizad|maestranza|rectificadora|torneria/.test(t))return'ter';
+ if(/^(cambio|reemplazo|mantencion|revision|diagnostic|instalacion|reparacion|mano de obra|desmontaje|limpieza|alineacion|balanceo|scanner|escaner|carga|regulacion|ajuste|purga)/.test(t))return'mo';return'rep'}
+const grupo=t=>RELS.findIndex(g=>g.some(w=>t.includes(w)));
+function mejorMO(o,n){const t=nz(n),g=grupo(t),mos=o.items.filter(i=>i.t==='mo');let m=g>=0?mos.find(x=>grupo(nz(x.n))===g):null;
+ if(!m){const ws=t.split(/[^a-z0-9]+/).filter(w=>w.length>=5).map(w=>w.slice(0,5));m=mos.find(x=>ws.some(w=>nz(x.n).includes(w)))}return m?m.id:null}
+function histDe(n){const t=nz(n);const h=HISTP.find(x=>t.includes(x[0]));return h}
+function cotProv(o){const pc=o.items.filter(i=>!i.p&&i.t!=='mo');if(R.open.cp===undefined&&pc.length)R.open.cp=true;
+ return fold('cp','🏪','Cotizar con proveedores',pc.length?pc.length+' por cotizar':'',`${pc.length?`<div style="font-size:13.5px;margin-bottom:10px">${pc.map(i=>'• '+esc(i.n)).join('<br>')}</div>`:'<p style="font-size:13.5px;color:var(--gr);margin-bottom:10px">Agrega repuestos sin precio y aparecen aquí para cotizarlos.</p>'}
+ <div class="acts"><button class="btn l" data-demo="Envía esta lista a tus proveedores por WhatsApp">💬 Pedir precios</button><button class="btn" data-a="leerfoto">📸 Foto de la cotización</button></div>
+ <p style="font-size:12.5px;color:var(--gr);margin-top:8px">Saca foto o un pantallazo de lo que te mandó el proveedor: lee los precios, les suma tu margen y los pone en su lugar.</p>`)}
 function pCot(o){return `<div class="sec">Lo que cotiza ${help('Cada mano de obra lleva sus repuestos debajo. Los insumos van al final. Toca un ítem para cambiarlo o borrarlo.')}</div>${lista(o)}
  <button class="add" data-a="additem">+ Agregar trabajo o repuesto</button>
+ ${cotProv(o)}
  <div class="sec">Opcional</div>
  ${fold('nt','💬','Nota para el cliente','',`<textarea rows="3" placeholder="Ej.: los repuestos llegan en 2 días…"></textarea>`)}
  ${fold('va','📅','Válido hasta','30 días',`<div class="seg">${['15 días','30 días','60 días'].map((t,i)=>`<button data-tog class="${i==1?'on':''}">${t}</button>`).join('')}</div>`)}
@@ -251,7 +266,7 @@ function pTrab(o){const mos=o.items.filter(i=>i.t==='mo');const sinP=!o.desde;
  ${fold('ad','🧩','Trabajo adicional',adic.length?adic.length+'':'',`<p style="font-size:14px;color:var(--gr);margin-bottom:10px">¿Encontraste algo más? Arma el adicional con fotos y el cliente lo aprueba desde su link.</p>${adic.map(t=>`<div class="pend"><span class="tag" style="background:#dbeafe;color:#1e4fa8">ENVIADO</span><b>${esc(t)}</b></div>`).join('')}<button class="btn" data-a="adic">+ Nuevo adicional</button>`)}
  ${fold('pe','📌','Quedó pendiente para otra visita',o.pend.length?o.pend.length+'':'',`${o.pend.map((t,i)=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-gr" data-pendx="${i}">✕</button></div>`).join('')}<div class="chips" style="margin-top:8px">${mos.filter(m=>!o.pend.includes(m.n)).map(m=>`<button data-pendadd="${esc(m.n)}">+ ${esc(m.n)}</button>`).join('')}</div>`)}
  ${fold('in','📝','Informe técnico','',`<textarea rows="4" placeholder="Observaciones para el cliente…"></textarea>`)}
- ${S.simple?'':fold('cp','🏪','Cotizar con proveedores','',`<button class="btn l" data-demo="Envía la lista de repuestos a tus proveedores por WhatsApp">Enviar lista a proveedores</button>`)}
+ ${S.simple?'':cotProv(o)}
  ${ctaHtml('Entrega ›',money(total(o)),3)}`}
 function pEnt(o){const env=o.enviado;
  return `<div class="sec">Fase en el taller</div><div class="card"><div class="fase">${FASES.map((f,i)=>`<button data-fase="${i}" class="${o.fase===i?'on':''}"><i>${f[0]}</i>${f[1]}</button>`).join('')}</div></div>
@@ -302,18 +317,26 @@ function hNuevo(){hoja(`<h2>¿Qué auto llega? <button class="x" data-a="cerrar"
   if(!ok){r.innerHTML=p.length?'<p style="font-size:13px;color:var(--gr);text-align:center;margin-top:8px">La patente tiene 6 caracteres.</p>':'';return}
   if(a){const c=S.clientes[a.cli]||{},pe=pendDe(p,null);r.innerHTML=`<div class="ok-rec">✓ ${esc(a.marca)} ${esc(a.modelo)} ${esc(a.anio)} · ${esc(c.nombre||'')}${pe.length?`<br><small style="color:#92400e;font-weight:700">📌 Tiene ${pe.length} pendiente${pe.length>1?'s':''}</small>`:''}${S.ordenes.some(x=>esP(x)&&x.pat===p&&!x.ot&&x.estado==='ap')?'<br><small style="color:#1e40af;font-weight:700">📝 Tiene un presupuesto aprobado: elige Recibir auto</small>':''}</div>`;vib(15)}
   else r.innerHTML='<div class="new-rec">Auto nuevo. Después completas marca, modelo y cliente en el paso <b>Auto</b>.</div>'}}
-function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?it.t:(mos.length?'rep':'mo');
+function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?(it.k==='Tercerizado'?'ter':it.t):'mo';HI={manT:!!it,manD:!!it};
  hoja(`<h2>${it?'Editar':'Agregar'} <button class="x" data-a="cerrar">✕</button></h2>
- <div class="seg" id="ht" style="margin-bottom:12px">${[['mo','Mano de obra'],['rep','Repuesto'],['ins','Insumo'],['ter','Tercerizado']].map(([k,t])=>`<button data-t="${k}" class="${T===k?'on':''}">${t}</button>`).join('')}</div>
- <input id="hn" placeholder="Ej.: filtro de aire, pastillas…" value="${esc(it?it.n:'')}" autocomplete="off">
+ <input id="hn" placeholder="Escribe: mantención frenos, pastillas…" value="${esc(it?it.n:'')}" autocomplete="off">
+ <div class="seg" id="ht" style="margin:10px 0 4px">${[['mo','Mano de obra'],['rep','Repuesto'],['ins','Insumo'],['ter','Tercerizado']].map(([k,t])=>`<button data-t="${k}" class="${T===k?'on':''}">${t}</button>`).join('')}</div>
+ <p id="hdet" style="font-size:12.5px;color:var(--gr);margin:2px 2px 0;min-height:18px"></p>
  <div id="hrep" class="${T==='rep'?'':'oculto'}"><label class="lbl">Calidad</label><div class="seg" id="hk">${['Alternativo','Original'].map(k=>`<button data-k="${k}" class="${(it&&it.k||'Alternativo')===k?'on':''}">${k}</button>`).join('')}</div>
- ${mos.length?`<label class="lbl">¿Para qué trabajo?</label><select id="hd">${mos.map(m=>`<option value="${m.id}" ${(it?it.de:mos[mos.length-1].id)==m.id?'selected':''}>${esc(m.n)}</option>`).join('')}<option value="">Suelto</option></select>`:''}</div>
+ <label class="lbl">¿Para qué trabajo?</label><select id="hd"><option value="">Sin trabajo (suelto)</option>${mos.map(m=>`<option value="${m.id}" ${it&&it.de==m.id?'selected':''}>${esc(m.n)}</option>`).join('')}</select></div>
  <div class="g2" style="grid-template-columns:1fr 2fr;margin-top:12px"><div><label class="lbl">Cant.</label><input id="hq" inputmode="decimal" value="1"></div>
- <div><label class="lbl" id="hpl">${S.simple?'Precio':'Costo neto'}</label><input id="hp" inputmode="numeric" placeholder="$" value="${it?it.p:''}"></div></div>
- <p id="hmg" style="font-size:12.5px;color:var(--gr);margin:8px 2px 0">${S.simple?'':'El margen se suma solo.'}</p>
- <button class="btn ve" style="margin-top:14px" data-a="guardaitem" data-id="${it?it.id:''}">${it?'Guardar':'Agregar'}</button>
+ <div><label class="lbl">${it||S.simple?'Precio final':'Costo neto'}</label><input id="hp" inputmode="numeric" placeholder="Vacío = por cotizar" value="${it&&it.p?it.p:''}"></div></div>
+ <p id="hhist" style="font-size:12.5px;color:#5b21b6;margin:8px 2px 0;min-height:18px"></p>
+ <button class="btn ve" style="margin-top:10px" data-a="guardaitem" data-id="${it?it.id:''}">${it?'Guardar':'Agregar'}</button>
  ${it?'<button class="btn l" style="margin-top:8px;color:#b91c1c" data-a="borraitem" data-id="'+it.id+'">Borrar</button>':''}`);
- $('#sheet').dataset.t=T;setTimeout(()=>{if(!it)$('#hn').focus()},350)}
+ $('#sheet').dataset.t=T;const hn=$('#hn'),hd=$('#hd');hd.onchange=()=>{HI.manD=true};
+ const upd=()=>{const n=hn.value;let t=$('#sheet').dataset.t;if(!HI.manT&&n.trim()){t=tipoDe(n);selT(t)}
+  if(t==='rep'&&!HI.manD){const m=mejorMO(o,n);hd.value=m?String(m):''}
+  const nm=hd.value?hd.options[hd.selectedIndex].text:'';
+  $('#hdet').innerHTML=!n.trim()?'':t==='rep'?(nm?`↳ Va debajo de <b>${esc(nm)}</b>`:'Queda suelto: elige el trabajo abajo'):t==='mo'?'Mano de obra: sus repuestos van debajo':t==='ins'?'Insumo: va al final':'Servicio tercerizado';
+  const h=histDe(n);$('#hhist').innerHTML=h&&t!=='mo'?`💡 Antes cobraste ${money(h[1])} – ${money(h[2])}`:''};
+ hn.oninput=upd;hd.addEventListener('change',upd);upd();setTimeout(()=>{if(!it)hn.focus()},350)}
+let HI={};function selT(t){$('#sheet').dataset.t=t;document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#hrep').classList.toggle('oculto',t!=='rep')}
 
 /* ---------- clics ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],[data-help]');if(!b)return;const d=b.dataset,o=ord();
@@ -338,7 +361,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  if(d.enlazar){enlazar(o,S.ordenes.find(x=>x.id===d.enlazar));vib(20);toast('✓ Presupuesto enlazado');render();return}
  if(d.item){hItem(o.items.find(i=>i.id==d.item));return}
  if(d.tog!=null){b.classList.toggle('on');vib(6);return}
- if(d.t){document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x===b));$('#hrep').classList.toggle('oculto',d.t!=='rep');$('#sheet').dataset.t=d.t;return}
+ if(d.t){HI.manT=true;selT(d.t);$('#hn').dispatchEvent(new Event('input'));return}
  if(d.k){document.querySelectorAll('#hk button').forEach(x=>x.classList.toggle('on',x===b));return}
  if(d.crear){const p=$('#np').value;if(p.length<5)return;if(!S.autos[p])S.autos[p]={marca:'',modelo:'',anio:'',cli:''};
   const n={id:'o'+Date.now(),num:S.n++,tipo:d.crear==='OT'?'OT':'Presupuesto',pat:p,estado:d.crear==='OT'?'di':'bo',fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:S.autos[p].marca?1:0,fotos:{rec:0,rep:0}};
@@ -346,6 +369,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  const a=d.a;if(!a)return;
  if(a==='nuevo'){vib(10);hNuevo()}
  else if(a==='cerrar')cerrar();
+ else if(a==='leerfoto'){const l=o.items.filter(i=>!i.p&&i.t!=='mo');if(!l.length){toast('No hay repuestos por cotizar');return}
+  l.forEach(i=>{const h=histDe(i.n);const costo=h?(h[1]+h[2])/2*0.6:15000;i.p=Math.round(costo/(1-0.2)*1.19/100)*100});vib([10,40,10]);save();render();toast('📸 Leí '+l.length+' precio'+(l.length>1?'s':'')+' · margen de Don José (20%) aplicado')}
  else if(a==='envlink'){if(o.estado==='bo')o.estado='pe';vib(15);save();toast('En la app real: abre WhatsApp del cliente con el link');render()}
  else if(a==='envpdf'){if(o.estado==='bo')o.estado='pe';vib(15);save();toast('En la app real: abre WhatsApp con el PDF listo');render()}
  else if(a==='envlinkot'){o.estado='pe';vib(15);save();toast('En la app real: le llega el diagnóstico y la cotización');render()}
@@ -356,10 +381,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  else if(a==='copiar'){try{navigator.clipboard.writeText(o.pat)}catch(x){}vib(15);b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})}
  else if(a==='additem'){hItem(null)}
  else if(a==='guardaitem'){const n=$('#hn').value.trim();if(!n){$('#hn').focus();return}const t=$('#sheet').dataset.t,p=+String($('#hp').value).replace(/\D/g,'')||0,q=+String($('#hq').value).replace(',','.')||1;
-  const pf=S.simple?p:Math.round(p*q*(t==='rep'?($('#hk .on')||{}).dataset?.k==='Original'?1/0.9:1/0.7:t==='ter'?1/0.9:1)*(t==='mo'||t==='ins'?1:1.19));
-  const de=$('#hd')?+$('#hd').value||null:null,k=t==='rep'?($('#hk .on')||{}).dataset.k:null;
-  if(d.id){const it=o.items.find(i=>i.id==d.id);Object.assign(it,{n,t:t==='ter'?'rep':t,p:pf||it.p,de:t==='rep'?de:null,k})}
-  else{o.items.push({id:Date.now(),n,t:t==='ter'?'rep':t,p:pf,de:t==='rep'?de:null,k:t==='ter'?'Tercerizado':k})}
+  const kq=($('#hk .on')||{dataset:{}}).dataset.k;
+  const pf=(d.id||S.simple||!p)?p:Math.round(p*q*(t==='rep'?(kq==='Original'?1/0.9:1/0.7):t==='ter'?1/0.9:1)*(t==='mo'||t==='ins'?1:1.19)/100)*100;
+  const de=t==='rep'?(+$('#hd').value||null):null,k=t==='rep'?kq:t==='ter'?'Tercerizado':null,tt=t==='ter'?'rep':t;
+  if(!d.id&&o.items.some(i=>nz(i.n)===nz(n))){toast('Ya está en la lista');return}let nuevo;if(d.id){nuevo=o.items.find(i=>i.id==d.id);Object.assign(nuevo,{n,t:tt,p:pf,de,k})}else{nuevo={id:Date.now(),n,t:tt,p:pf,de,k};o.items.push(nuevo)}
+  if(tt==='mo'){let c=0;o.items.forEach(i=>{if(i.t==='rep'&&!i.de&&mejorMO(o,i.n)===nuevo.id){i.de=nuevo.id;c++}});if(c)setTimeout(()=>toast('↳ '+c+' repuesto'+(c>1?'s':'')+' quedó debajo de '+n),350)}
   save();cerrar();vib(15);render()}
  else if(a==='borraitem'){o.items=o.items.filter(i=>i.id!=d.id);save();cerrar();vib([10,40,10]);render()}
  else if(a==='motadd'){const v=$('#motx').value.trim();if(v&&!o.motivos.includes(v)){o.motivos.push(v);save();render()}}

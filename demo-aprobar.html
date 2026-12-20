@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>INNOCAR · Prueba de animación al aprobar</title>
+<style>
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(fuentes/barlow-cond-800.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b2f6b;color:#0f1f3d;min-height:100vh;padding:14px 14px 40px}
+.wrap{max-width:440px;margin:0 auto}
+.proto{background:#fef3c7;color:#92400e;font-size:12px;text-align:center;padding:6px 10px;font-weight:600;border-radius:10px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;background:rgba(255,255,255,.12);padding:5px;border-radius:14px;margin-bottom:12px}
+.tabs button{flex:1;border:0;border-radius:10px;padding:11px 6px;font:inherit;font-weight:800;font-size:14px;background:transparent;color:#cfe0ff;cursor:pointer}
+.tabs button.on{background:#fff;color:#0b2f6b}
+.card{background:#f3f5f9;border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);margin-bottom:14px}
+small.k{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#b45309}
+h2{font-size:21px;margin:2px 0 10px}
+.urg{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:800}.urg i{width:8px;height:8px;border-radius:50%;background:#d97706}
+.cuenta{border-radius:14px;overflow:hidden;border:1px solid #dfe5ef;margin-top:14px}
+.r{display:flex;justify-content:space-between;padding:12px 14px;font-size:15px;background:#eef1f6}.r.mas b{color:#c2410c}.r.tot{background:#0b3a8c;color:#fff}.r.tot b{font-size:19px}
+.slide{position:relative;height:60px;border-radius:99px;background:linear-gradient(90deg,#15803d,#22c55e);margin-top:16px;overflow:hidden;touch-action:none;user-select:none}
+.slide .txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:50px;color:#fff;font-weight:800;font-size:15px;pointer-events:none}
+.knob{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;color:#15803d;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:grab}
+.res{min-height:0}
+.hecho{display:flex;gap:12px;align-items:center;margin-top:14px}.hecho i{width:46px;height:46px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;font-style:normal;font-size:22px;flex:0 0 auto}.hecho b{display:block}.hecho small{color:#64748b}
+.btn{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:15px;background:#fff;color:#0b2f6b;cursor:pointer}
+.env{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;height:60px;border-radius:99px;background:#e2e8f0;color:#334155;font-weight:800}
+.env span{width:18px;height:18px;border-radius:50%;border:3px solid #94a3b8;border-top-color:#0b3a8c;animation:gira .7s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+/* Clásico: check suave */
+.tadc-w{display:flex;justify-content:center;margin:16px 0 2px}
+.tadc{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:99px;background:#f0fdf4;border:1px solid #bbf7d0}
+.tadc .tc{width:32px;height:32px;border-radius:50%;background:#16a34a;display:grid;place-items:center}
+.tadc svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tadc .tt2{display:flex;flex-direction:column;line-height:1.15}.tadc b{font-size:15px;color:#14532d}.tadc small{font-size:12px;color:#4d7c5f}
+.tadc.anim{animation:tcIn .55s cubic-bezier(.32,.72,0,1) both}.tadc.anim .tc{animation:tcPop .5s cubic-bezier(.32,.72,0,1) both .08s}
+.tadc.anim svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:tcDraw .4s ease-out forwards .32s}.tadc.anim .tt2{animation:tcTxt .45s cubic-bezier(.32,.72,0,1) both .28s}
+@keyframes tcIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}@keyframes tcPop{from{transform:scale(.4)}to{transform:scale(1)}}
+@keyframes tcDraw{to{stroke-dashoffset:0}}@keyframes tcTxt{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+/* Taller: timbre */
+.tad-w{text-align:center;margin:16px 0 2px}
+.tad{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:7px 16px 6px;border:3px solid currentColor;border-radius:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;transform:rotate(-6deg);font-family:'Barlow Condensed',Inter,sans-serif;font-size:22px;line-height:1.05;color:#4ade80;background:rgba(74,222,128,.1)}
+.tad small{font-size:11px;letter-spacing:1px;font-weight:700;opacity:.85;text-transform:none;font-family:Inter,sans-serif}
+.tad.anim{animation:timbreTT .75s cubic-bezier(.2,.9,.3,1) both .1s}
+@keyframes timbreTT{0%{transform:rotate(-14deg) scale(2.8);opacity:0;filter:blur(2px)}55%{transform:rotate(-6deg) scale(.9);opacity:1;filter:none}72%{transform:rotate(-6deg) scale(1.06)}100%{transform:rotate(-6deg) scale(1);opacity:1}}
+.golpe{animation:golpe .35s ease-out .5s}@keyframes golpe{0%,100%{transform:none}30%{transform:translateY(3px)}60%{transform:translateY(-1px)}}
+body:not(.tt) .tad-w{display:none}body.tt .tadc-w{display:none}
+/* Tema Taller */
+body.tt{background:repeating-linear-gradient(45deg,rgba(255,255,255,.022) 0 6px,transparent 6px 12px),repeating-linear-gradient(-45deg,rgba(0,0,0,.2) 0 6px,transparent 6px 12px),#0e1936;background-attachment:fixed}
+body.tt .card{background:#16244d;color:#eef3fc;border:1px solid #27407a}
+body.tt small.k{color:#ffc629}body.tt h2{font-family:'Barlow Condensed',Inter,sans-serif;font-size:26px;letter-spacing:.3px;color:#fff}
+body.tt .cuenta{border-color:#27407a}body.tt .r{background:#0f1b3d}body.tt .r.mas{background:#2a2410}body.tt .r.mas b{color:#ffc629}body.tt .r.tot{background:#003781}
+body.tt .slide{background:#0f1b3d;border:2px solid #ffc629}body.tt .slide .txt{color:#ffc629;font-family:'Barlow Condensed',Inter,sans-serif;font-size:18px;letter-spacing:1px;text-transform:uppercase}body.tt .knob{background:#ffc629;color:#1b1400;top:3px;left:3px}
+body.tt .hecho b{font-family:'Barlow Condensed',Inter,sans-serif;font-size:19px}body.tt .hecho small{color:#93a8d2}
+body.tt .env{background:#0f1b3d;color:#ffc629}
+body.tt .tabs button.on{background:#ffc629;color:#1b1400}
+.nota{color:#cfe0ff;font-size:13px;text-align:center;margin-top:6px}
+</style></head><body>
+<div class="wrap">
+ <div class="proto">Página de prueba con datos inventados · no envía nada</div>
+ <div class="tabs"><button data-t="" class="on">Clásico</button><button data-t="tt">Tema Taller</button></div>
+ <div class="tabs" id="que"><button data-q="ad" class="on">Adicional</button><button data-q="pr">Presupuesto</button></div>
+ <div class="card" id="card">
+  <small class="k" id="kick">TRABAJO ADICIONAL</small><h2 id="tit">Cambio de refrigerante</h2>
+  <span class="urg" id="urg"><i></i>Puede esperar · bajo tu responsabilidad</span>
+  <div class="cuenta" id="cuenta"></div>
+  <div id="zona"></div>
+ </div>
+ <button class="btn" id="otra">Volver a probar</button>
+ <p class="nota">Desliza el botón verde hasta el final para aprobar.</p>
+</div>
+<script>
+(function(){
+const $=s=>document.querySelector(s);let Q='ad';
+const fecha=()=>new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'});
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function pinta(){
+ const ad=Q==='ad';$('#kick').textContent=ad?'TRABAJO ADICIONAL':'PRESUPUESTO #160';$('#tit').textContent=ad?'Cambio de refrigerante':'Revisión y mantención del sistema de frenos delantero';$('#urg').style.display=ad?'':'none';
+ $('#cuenta').innerHTML=ad?'<div class="r"><span>Lo que llevas hasta ahora</span><b>$120.000</b></div><div class="r mas"><span>Valor adicional</span><b>+$85.000</b></div><div class="r tot"><span>Total si lo apruebas</span><b>$205.000</b></div>':'<div class="r tot"><span>Total a pagar · IVA incluido</span><b>$277.000</b></div>';
+ $('#zona').innerHTML='<div class="slide" id="sl"><div class="txt">Desliza para aprobar · '+(ad?'+$85.000':'$277.000')+'</div><div class="knob" id="kn">›</div></div>';
+ arrastre();
+}
+function aprobado(){
+ const ad=Q==='ad';$('#zona').innerHTML='<div class="env"><span></span>Enviando…</div>';
+ setTimeout(()=>{const f=fecha(),t=ad?'Aprobado':'Presupuesto aprobado';
+  $('#zona').innerHTML='<div class="tad-w"><span class="tad anim">✅ '+t+'<small>'+f+'</small></span></div><div class="tadc-w"><div class="tadc anim"><span class="tc"><svg viewBox="0 0 24 24"><path d="M7 12.5l3.2 3.2L17 9"/></svg></span><span class="tt2"><b>'+t+'</b><small>'+f+'</small></span></div></div><div class="hecho"><i>✓</i><div><b>'+(ad?'Aprobaste el adicional':'Aprobaste este presupuesto')+'</b><small>'+(ad?'Lo hacemos en esta misma visita.':'Te escribimos para agendar la hora.')+'</small></div></div>';
+  const c=$('#card');c.classList.remove('golpe');void c.offsetWidth;if(document.body.classList.contains('tt')){c.classList.add('golpe');setTimeout(()=>vib(40),600)}else setTimeout(()=>vib([10,40,10]),350);
+ },2000);
+}
+function arrastre(){const sl=$('#sl'),k=$('#kn');let x0=null,dx=0;const max=()=>sl.clientWidth-k.offsetWidth-10;
+ const mv=e=>{if(x0===null)return;dx=Math.max(0,Math.min(max(),(e.touches?e.touches[0].clientX:e.clientX)-x0));k.style.transform='translateX('+dx+'px)'};
+ const up=()=>{if(x0===null)return;x0=null;if(dx>=max()-4){k.style.transform='translateX('+max()+'px)';k.textContent='✓';vib(25);aprobado()}else{k.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';k.style.transform='';setTimeout(()=>k.style.transition='',300)}dx=0};
+ const dn=e=>{x0=(e.touches?e.touches[0].clientX:e.clientX)-dx;k.style.transition=''};
+ k.addEventListener('mousedown',dn);k.addEventListener('touchstart',dn,{passive:true});
+ addEventListener('mousemove',mv);addEventListener('touchmove',mv,{passive:true});addEventListener('mouseup',up);addEventListener('touchend',up)}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('tt',b.dataset.t==='tt');vib(8);pinta()});
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-q]').forEach(x=>x.classList.toggle('on',x===b));Q=b.dataset.q;vib(8);pinta()});
+$('#otra').onclick=()=>{vib(8);pinta();scrollTo({top:0,behavior:'smooth'})};
+pinta();
+})();
+</script></body></html>

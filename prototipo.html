@@ -47,7 +47,7 @@ nav.bar .fab{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:v
 .cta .in{max-width:480px;margin:0 auto;padding:0 14px}
 .cta button{pointer-events:auto;width:100%;background:var(--az);color:#fff;border-radius:16px;padding:15px 18px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 22px rgba(11,47,107,.3)}
 .cta button.ve{background:var(--ve);box-shadow:0 8px 22px rgba(22,163,74,.35)}
-.pad-cta{height:70px}
+.pad-cta{height:70px}body.en-orden nav.bar{transform:translateY(110%)}nav.bar{transition:transform .3s cubic-bezier(.32,.72,0,1)}body.en-orden .cta{bottom:calc(14px + var(--sb))}body.en-orden .app{padding-bottom:calc(20px + var(--sb))}
 .it{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #eef2f8;width:100%;text-align:left}
 .it:last-child{border-bottom:0}.it .n{flex:1;min-width:0}.it small{display:block;color:var(--gr);font-size:12px}.it .p{font-weight:700;white-space:nowrap}
 .it.mo .n{font-weight:800}.it.rep{padding-left:16px}.it.rep .n:before{content:"↳ ";color:#a3b1c6}
@@ -106,14 +106,15 @@ nav.bar .fab{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:v
 <script>
 (function(){
 'use strict';
-const K='innocar_proto_v1';
+const K='innocar_proto_v2';
 const BASE={simple:false,n:162,
- autos:{KXPL42:{marca:'Ford',modelo:'Explorer 3.5',anio:'2017',cli:'c1'},HJTR19:{marca:'Mazda',modelo:'3 2.0',anio:'2020',cli:'c2'},GGWS77:{marca:'Suzuki',modelo:'Swift 1.2',anio:'2019',cli:'c3'},FRDP33:{marca:'Chevrolet',modelo:'Sail 1.5',anio:'2018',cli:'c2'}},
+ autos:{KXPL42:{marca:'Ford',modelo:'Explorer 3.5',anio:'2017',cli:'c1'},HJTR19:{marca:'Mazda',modelo:'3 2.0',anio:'2020',cli:'c2'},GGWS77:{marca:'Suzuki',modelo:'Swift 1.2',anio:'2019',cli:'c3'},LMNB55:{marca:'Toyota',modelo:'Yaris 1.5',anio:'2016',cli:'c3'},FRDP33:{marca:'Chevrolet',modelo:'Sail 1.5',anio:'2018',cli:'c2'}},
  clientes:{c1:{nombre:'Juan Pérez',tel:'+56 9 1234 5678'},c2:{nombre:'Paula Soto',tel:'+56 9 8765 4321'},c3:{nombre:'Pedro Rojas',tel:'+56 9 5555 1212'}},
  ordenes:[
   {id:'o1',num:161,tipo:'OT',pat:'KXPL42',estado:'pe',fase:0,km:'105800',comb:2,motivos:['Mantención general','Ruido en frenos'],items:[{id:1,t:'mo',n:'Mantención motor',p:45000},{id:2,t:'rep',n:'Aceite 5W20 6 L',p:70000,de:1,k:'Alternativo'},{id:3,t:'rep',n:'Filtro de aceite',p:13300,de:1,k:'Original'},{id:4,t:'mo',n:'Mantención frenos delanteros',p:30000},{id:5,t:'rep',n:'Pastillas delanteras',p:65000,de:4,k:'Alternativo'},{id:6,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:3,rep:0}},
   {id:'o2',num:158,tipo:'OT',pat:'HJTR19',estado:'re',fase:2,km:'61200',comb:3,motivos:['Check engine'],items:[{id:1,t:'mo',n:'Diagnóstico con escáner',p:25000},{id:2,t:'mo',n:'Cambio de bobina',p:20000},{id:3,t:'rep',n:'Bobina de encendido',p:48000,de:2,k:'Alternativo'},{id:4,t:'ins',n:'Insumos de taller',p:15000}],pend:['Cambio de amortiguadores traseros'],qc:[],pago:'Pendiente',paso:2,fotos:{rec:4,rep:1}},
   {id:'o3',num:157,tipo:'OT',pat:'GGWS77',estado:'ok',fase:3,km:'88400',comb:1,motivos:['Mantención general'],items:[{id:1,t:'mo',n:'Mantención motor',p:35000},{id:2,t:'rep',n:'Aceite 5W30 4 L',p:40000,de:1,k:'Alternativo'},{id:3,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[0,1,2,3],pago:'Pendiente',paso:3,fotos:{rec:2,rep:2}},
+  {id:'o5',num:160,tipo:'Presupuesto',pat:'LMNB55',estado:'ap',fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'mo',n:'Mantención frenos delanteros',p:30000},{id:2,t:'rep',n:'Pastillas delanteras',p:52000,de:1,k:'Alternativo'},{id:3,t:'mo',n:'Cambio de amortiguadores delanteros',p:60000},{id:4,t:'rep',n:'Amortiguadores delanteros (par)',p:120000,de:3,k:'Alternativo'},{id:5,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:0,rep:0}},
   {id:'o4',num:150,tipo:'Presupuesto',pat:'FRDP33',estado:'no',fase:0,km:'120300',comb:2,motivos:['Frenos'],items:[{id:1,t:'mo',n:'Cambio de discos delanteros',p:40000},{id:2,t:'rep',n:'Discos delanteros (par)',p:95000,de:1,k:'Alternativo'}],pend:['Cambio de discos delanteros'],qc:[],pago:'Pendiente',paso:3,fotos:{rec:0,rep:0},fin:true}
  ]};
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.ordenes)S=JSON.parse(JSON.stringify(BASE));
@@ -124,14 +125,16 @@ const money=n=>'$'+Math.round(n||0).toLocaleString('es-CL');
 const patF=p=>p?p.slice(0,4)+'·'+p.slice(4):'';
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 let tT;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),1900)};
-const EST={pe:['Por aprobar','c-pe'],di:['Diagnóstico','c-di'],re:['Reparando','c-re'],ok:['Listo','c-ok'],no:['No aprobado','c-no'],en:['Entregado','c-gr'],bo:['Borrador','c-gr']};
+const EST={pe:['Por aprobar','c-pe'],di:['Diagnóstico','c-di'],re:['Reparando','c-re'],ap:['Aprobado','c-ok'],ok:['Listo','c-ok'],no:['No aprobado','c-no'],en:['Entregado','c-gr'],bo:['Borrador','c-gr']};
 const FASES=[['🔍','Diagnóstico','di'],['📦','Repuestos','re'],['🔧','Reparación','re'],['✅','Control','ok']];
-const PASOS=['Auto','Recepción','Trabajo','Entrega'];
+const PASOS=['Auto','Recepción','Trabajo','Entrega'],PASOS_P=['Cliente y auto','Cotización','Enviar'];
+const esP=o=>o.tipo!=='OT',pasos=o=>esP(o)?PASOS_P:PASOS;
 const MOT=['Mantención general','Cambio de aceite','Frenos','Ruidos','Check engine','Suspensión','Aire acondicionado','Batería / eléctrico','Fuga de fluidos','Embrague / caja'];
 const QC=['Prueba de ruta','Escaneo final sin fallas','Torque de ruedas','Niveles de fluidos','Sin fugas','Auto limpio'];
 const auto=p=>S.autos[p]||{};const cli=p=>S.clientes[auto(p).cli]||{};
 const total=o=>o.items.reduce((s,i)=>s+(+i.p||0),0);
-const enTaller=()=>S.ordenes.filter(o=>!o.fin&&o.estado!=='en'&&o.estado!=='no');
+const enTaller=()=>S.ordenes.filter(o=>!esP(o)&&!o.fin&&o.estado!=='en');
+const presAbiertos=()=>S.ordenes.filter(o=>esP(o)&&!o.fin&&o.estado!=='no');
 let R={v:'inicio',o:null,q:'',f:'todas',open:{}};
 
 /* ---------- navegación ---------- */
@@ -149,7 +152,8 @@ V.inicio=()=>{const t=enTaller();const d=new Date().toLocaleDateString('es-CL',{
  return `<header class="top"><h1>INNOCAR</h1><small>${d.charAt(0).toUpperCase()+d.slice(1)}</small></header>
  <div class="srch"><input id="q" type="search" placeholder="Buscar patente, cliente o RUT" value="${esc(R.q)}" autocomplete="off"></div>
  <div class="wrap"><div id="res"></div>
- <div class="sec">Autos en el taller · ${t.length}</div>${t.length?t.map(carRow).join(''):'<div class="vacio">No hay autos en el taller.<br>Toca <b>+</b> para recibir uno.</div>'}
+ <div class="sec">Autos en el taller · ${t.length}</div>${t.length?t.map(carRow).join(''):'<div class="vacio">No hay autos en el taller.<br>Toca <b>+</b> y elige <b>Recibir auto</b>.</div>'}
+ ${presAbiertos().length?`<div class="sec">Presupuestos enviados · ${presAbiertos().length}</div>`+presAbiertos().map(carRow).join(''):''}
  <div class="sec">Atajos</div><div class="atajos">
  <button style="background:#1e4fa8" data-demo="Abre la cámara para fotografiar la factura"><i>📸</i>Factura</button>
  <button style="background:#7c3aed" data-demo="Abre el cotizador con tus precios"><i>🧮</i>Cotizador</button>
@@ -186,8 +190,8 @@ V.mas=()=>`<header class="top"><h1>Más</h1><small>Todo lo demás de la app, en 
 function ord(){return S.ordenes.find(o=>o.id===R.o)}
 V.orden=()=>{const o=ord();if(!o)return V.inicio();const a=auto(o.pat),c=cli(o.pat),e=EST[o.estado]||EST.bo;
  return `<div class="ohead"><button class="back" data-a="atras" aria-label="Volver">‹</button><div class="t"><b>${o.tipo==='OT'?'OT':'Presupuesto'} #${o.num} <span class="chip ${e[1]}" style="font-size:10.5px;vertical-align:2px">${e[0]}</span></b><small>${esc(a.marca||'')} ${esc(a.modelo||'')} · ${esc(c.nombre||'sin cliente')}</small></div><span class="pat" data-a="copiar" title="Copiar patente">${patF(o.pat)}</span></div>
- <div class="steps">${PASOS.map((p,i)=>`<button data-paso="${i}" class="${i<o.paso?'ok':''} ${i===o.paso?'on':''}">${p}</button>`).join('')}</div>
- <div class="wrap">${[pAuto,pRec,pTrab,pEnt][o.paso](o)}<div class="pad-cta"></div></div>`};
+ <div class="steps">${pasos(o).map((p,i)=>`<button data-paso="${i}" class="${i<o.paso?'ok':''} ${i===o.paso?'on':''}">${p}</button>`).join('')}</div>
+ <div class="wrap">${(esP(o)?[pAuto,pCot,pEnv]:[pAuto,pRec,pTrab,pEnt])[Math.min(o.paso,pasos(o).length-1)](o)}<div class="pad-cta"></div></div>`};
 function fold(k,ico,t,n,body){const op=R.open[k];return `<button class="fold ${n?'has':''}" data-fold="${k}">${ico} ${t}<span class="n">${n||''}</span></button>${op?`<div class="card view" style="margin-top:-4px">${body}</div>`:''}`}
 function pAuto(o){const a=auto(o.pat),c=cli(o.pat);
  return `<div class="sec">Cliente ${help('Si el cliente ya existe, se llena solo al escribir la patente.')}</div><div class="card">
@@ -198,9 +202,12 @@ function pAuto(o){const a=auto(o.pat),c=cli(o.pat);
  <div class="g2"><div><label class="lbl">Año</label><input data-au="anio" inputmode="numeric" value="${esc(a.anio||'')}"></div><div><label class="lbl">Km</label><input data-o="km" inputmode="numeric" value="${esc(o.km||'')}"></div></div></div>
  ${fold('pch','🔎','Pegar datos de Patentes Chile','',`<p style="font-size:14px;color:var(--gr);margin-bottom:10px">Copia los datos en Patentes Chile y pégalos aquí: se reconocen solos.</p><div class="acts"><button class="btn l" data-demo="Abre Patentes Chile">Abrir sitio</button><button class="btn" data-demo="Pega y reconoce los datos">📋 Pegar</button></div>`)}
  ${fold('mas','📄','Más datos (motor, chasis, color)','',`<div class="g2"><div><label class="lbl">Color</label><input placeholder="Azul"></div><div><label class="lbl">N° motor</label><input></div></div><label class="lbl">N° chasis</label><input>`)}
- ${ctaHtml('Siguiente: Recepción ›','',1)}`}
-function pRec(o){const p=pendDe(o.pat,o.id);
- return `${p.length?`<div class="card" style="background:#fffbeb;border-color:#f6dd9b"><b style="display:block;margin-bottom:4px">📌 Quedó pendiente de otra visita</b><small style="color:#92400e">Ofréceselo al cliente.</small>${p.map(t=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-re" data-addpend="${esc(t)}">+ Agregar</button></div>`).join('')}</div>`:''}
+ ${ctaHtml(esP(o)?'Siguiente: Cotización ›':'Siguiente: Recepción ›','',1)}`}
+function pRec(o){const p=pendDe(o.pat,o.id),pp=S.ordenes.filter(x=>esP(x)&&x.pat===o.pat&&!x.ot&&x.estado!=='no');
+ const enl=o.desde?`<div class="card" style="background:#ecfdf3;border-color:#bbf7d0"><b style="color:#166534">✓ Enlazado al Presupuesto #${o.desde}</b><br><small style="color:#166534">Sus trabajos y repuestos ya están en Trabajo.</small></div>`
+  :pp.length?`<div class="card" style="border-color:#93c5fd;background:#f0f7ff"><b style="display:block;margin-bottom:6px">📝 Este auto tiene presupuesto</b>${pp.map(x=>`<div class="pend" style="border-color:#dbeafe"><span class="chip ${(EST[x.estado]||EST.bo)[1]}">${(EST[x.estado]||EST.bo)[0]}</span><b>#${x.num} · ${money(total(x))}</b><button class="chip c-re" data-enlazar="${x.id}">Enlazar</button></div>`).join('')}</div>`
+  :`<div class="card" style="font-size:14px;color:var(--gr)">Sin presupuesto previo: después de la recepción haces el <b>diagnóstico y la cotización</b> en Trabajo.</div>`;
+ return `${enl}${p.length?`<div class="card" style="background:#fffbeb;border-color:#f6dd9b"><b style="display:block;margin-bottom:4px">📌 Quedó pendiente de otra visita</b><small style="color:#92400e">Ofréceselo al cliente.</small>${p.map(t=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-re" data-addpend="${esc(t)}">+ Agregar</button></div>`).join('')}</div>`:''}
  <div class="sec">¿A qué viene?</div><div class="card"><div class="chips">${[...new Set(MOT.concat(o.motivos))].map(m=>`<button data-mot="${esc(m)}" class="${o.motivos.includes(m)?'on':''}">${esc(m)}</button>`).join('')}</div>
  <div class="g2" style="grid-template-columns:1fr auto;margin-top:10px"><input id="motx" placeholder="Otro motivo…"><button class="btn" style="width:auto;padding:0 16px" data-a="motadd">+</button></div></div>
  <div class="sec">Cómo llega</div><div class="card"><label class="lbl">Kilometraje</label><input data-o="km" inputmode="numeric" value="${esc(o.km||'')}">
@@ -211,15 +218,35 @@ function pRec(o){const p=pendDe(o.pat,o.id);
  ${fold('es','🧾','Rayas, golpes y pertenencias','',`<label class="lbl">Detalles al llegar</label><textarea rows="2" placeholder="Raya puerta trasera…"></textarea><label class="lbl">Pertenencias</label><textarea rows="2" placeholder="Silla de niño, gata…"></textarea>`)}
  ${fold('qr','🔲','Sticker QR del auto','',`<p style="font-size:14px;color:var(--gr)">Pega el sticker en el parabrisas y escanéalo para vincularlo.</p>`)}
  ${ctaHtml('Siguiente: Trabajo ›','',2)}`}
-function pTrab(o){const mos=o.items.filter(i=>i.t==='mo'),ins=o.items.filter(i=>i.t==='ins'),sueltos=o.items.filter(i=>i.t==='rep'&&!mos.some(m=>m.id===i.de));
+function lista(o){const mos=o.items.filter(i=>i.t==='mo'),ins=o.items.filter(i=>i.t==='ins'),sueltos=o.items.filter(i=>i.t==='rep'&&!mos.some(m=>m.id===i.de));
  const row=(i,c)=>`<button class="it ${c}" data-item="${i.id}"><span class="n">${esc(i.n)}${i.k&&!S.simple?`<small>${i.k}</small>`:''}</span><span class="p">${money(i.p)}</span></button>`;
  const body=mos.map(m=>row(m,'mo')+o.items.filter(i=>i.t==='rep'&&i.de===m.id).map(i=>row(i,'rep')).join('')).join('')+sueltos.map(i=>row(i,'')).join('')+ins.map(i=>row(i,'')).join('');
- const adic=o.adic||[];
- return `<div class="sec">Lo que se va a hacer ${help('Cada mano de obra lleva sus repuestos debajo. Los insumos van al final. Toca un ítem para cambiarlo o borrarlo.')}</div>
- <div class="card">${o.items.length?body+`<div class="tot"><span>Total</span><span>${money(total(o))}</span></div>`:'<div class="vacio">Aún no hay trabajos.<br>Agrega la mano de obra primero.</div>'}</div>
+ return `<div class="card">${o.items.length?body+`<div class="tot"><span>Total</span><span>${money(total(o))}</span></div>`:'<div class="vacio">Aún no hay nada.<br>Agrega la mano de obra primero.</div>'}</div>`}
+function pCot(o){return `<div class="sec">Lo que cotiza ${help('Cada mano de obra lleva sus repuestos debajo. Los insumos van al final. Toca un ítem para cambiarlo o borrarlo.')}</div>${lista(o)}
  <button class="add" data-a="additem">+ Agregar trabajo o repuesto</button>
  <div class="sec">Opcional</div>
- ${fold('dg','🔍','Diagnóstico por motivo',o.diag?'listo':'',`${o.motivos.map(m=>`<label class="lbl">${esc(m)}</label><textarea rows="2" placeholder="Lo que encontraste…"></textarea>`).join('')||'<small>Primero agrega motivos en Recepción.</small>'}`)}
+ ${fold('nt','💬','Nota para el cliente','',`<textarea rows="3" placeholder="Ej.: los repuestos llegan en 2 días…"></textarea>`)}
+ ${fold('va','📅','Válido hasta','30 días',`<div class="seg">${['15 días','30 días','60 días'].map((t,i)=>`<button data-tog class="${i==1?'on':''}">${t}</button>`).join('')}</div>`)}
+ ${ctaHtml('Enviar ›',money(total(o)),2)}`}
+function pEnv(o){const st=o.estado,est={bo:['Aún no lo envías','c-gr'],pe:['Esperando respuesta del cliente','c-pe'],ap:['El cliente lo aprobó','c-ok'],no:['El cliente no lo aprobó','c-no']}[st]||['','c-gr'];
+ return `<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--gr);margin-bottom:6px">Total del presupuesto</div><div style="font-size:30px;font-weight:800">${money(total(o))}</div><span class="chip ${est[1]}" style="display:inline-block;margin-top:10px;font-size:13px">${est[0]}</span></div>
+ <div class="sec">Enviar al cliente</div><div class="card">
+ <button class="btn wa" data-a="envlink">💬 ${st==='bo'?'Enviar link para aprobar':'Reenviar link'}</button>
+ <p style="font-size:13px;color:var(--gr);margin:8px 2px 12px">Lo ve en su celular y lo aprueba deslizando. Te avisa cuando responde.</p>
+ <div class="acts"><button class="btn l" data-a="envpdf">📄 PDF por WhatsApp</button><button class="btn l" data-demo="Guarda el PDF en la carpeta Marca / Modelo">💾 Guardar PDF</button></div></div>
+ ${st==='pe'?`<div class="card" style="border-style:dashed;background:#fafcff"><small style="color:var(--gr)">Solo en el prototipo: simula la respuesta del cliente</small><div class="acts" style="margin-top:8px"><button class="btn l" data-a="simap">✓ Aprueba</button><button class="btn l" data-a="simno">✕ Rechaza</button></div></div>`:''}
+ ${st==='no'?`<div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p><button class="btn l" data-a="prespend">${o.pend.length?'✓ Quedó pendiente':'📌 Dejar como pendiente'}</button></div>`:''}
+ ${st==='ap'?ctaHtml('🚗 Llegó el auto: hacer recepción','','rec',true):''}`}
+function pTrab(o){const mos=o.items.filter(i=>i.t==='mo');const sinP=!o.desde;
+ const adic=o.adic||[];
+ const diag=`${o.motivos.map(m=>`<label class="lbl">${esc(m)}</label><textarea rows="2" placeholder="Lo que encontraste…"></textarea>`).join('')||'<small>Primero agrega motivos en Recepción.</small>'}<button class="btn l" style="margin-top:10px" data-foto="rec">📷 Foto del diagnóstico</button>`;
+ return `${sinP?`<div class="sec">1 · Diagnóstico ${help('El auto llegó sin presupuesto: anota lo que encontraste en cada motivo. El cliente lo ve con fotos en su link.')}</div><div class="card">${diag}</div>`:`<div class="card" style="background:#ecfdf3;border-color:#bbf7d0;color:#166534;font-weight:600;font-size:14px">✓ Viene del Presupuesto #${o.desde} aprobado</div>`}
+ <div class="sec">${sinP?'2 · Cotización':'Lo que se va a hacer'} ${help('Cada mano de obra lleva sus repuestos debajo. Los insumos van al final. Toca un ítem para cambiarlo o borrarlo.')}</div>
+ ${lista(o)}
+ <button class="add" data-a="additem">+ Agregar trabajo o repuesto</button>
+ ${sinP&&o.items.some(i=>i.t==='mo')?`<div class="card" style="margin-top:10px">${o.estado==='pe'?'<span class="chip c-pe">Enviado · esperando respuesta</span><div class="acts" style="margin-top:10px"><button class="btn l" data-a="simap">✓ Simular aprueba</button><button class="btn l" data-a="link">Reenviar</button></div>':o.aprobado?'<span class="chip c-ok">✓ El cliente aprobó la cotización</span>':`<b>3 · Enviar para que apruebe</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Le llega el diagnóstico con fotos y la cotización. Aprueba deslizando.</p><button class="btn wa" data-a="envlinkot">💬 Enviar al cliente</button>`}</div>`:''}
+ <div class="sec">Opcional</div>
+ ${sinP?'':fold('dg','🔍','Diagnóstico por motivo','',diag)}
  ${fold('fp','📷','Fotos de la reparación',o.fotos.rep?o.fotos.rep+' fotos':'',`<button class="btn" data-foto="rep">📷 Tomar foto</button>`)}
  ${fold('ad','🧩','Trabajo adicional',adic.length?adic.length+'':'',`<p style="font-size:14px;color:var(--gr);margin-bottom:10px">¿Encontraste algo más? Arma el adicional con fotos y el cliente lo aprueba desde su link.</p>${adic.map(t=>`<div class="pend"><span class="tag" style="background:#dbeafe;color:#1e4fa8">ENVIADO</span><b>${esc(t)}</b></div>`).join('')}<button class="btn" data-a="adic">+ Nuevo adicional</button>`)}
  ${fold('pe','📌','Quedó pendiente para otra visita',o.pend.length?o.pend.length+'':'',`${o.pend.map((t,i)=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-gr" data-pendx="${i}">✕</button></div>`).join('')}<div class="chips" style="margin-top:8px">${mos.filter(m=>!o.pend.includes(m.n)).map(m=>`<button data-pendadd="${esc(m.n)}">+ ${esc(m.n)}</button>`).join('')}</div>`)}
@@ -239,11 +266,16 @@ function pEnt(o){const env=o.enviado;
  ${fold('hi','📸','Subir a historias','',`<button class="btn l" data-demo="Arma la historia con fotos y trabajos">Crear historia</button>`)}
  ${ctaHtml(o.estado==='en'?'✓ Entregado':'Marcar como entregado','',4,true)}`}
 function ctaHtml(t,der,next,ve){return `<div data-cta='${JSON.stringify({t,der,next,ve:!!ve})}'></div>`}
+function enlazar(ot,pr){const ins=ot.items.every(i=>i.t==='ins');ot.items=(ins?[]:ot.items).concat(JSON.parse(JSON.stringify(pr.items)));
+ pr.items.filter(i=>i.t==='mo').forEach(m=>{if(!ot.motivos.includes(m.n))ot.motivos.push(m.n)});ot.desde=pr.num;pr.ot=ot.id;pr.fin=true;
+ if(pr.estado==='ap'){ot.estado='re';ot.fase=1;ot.aprobado=true}else ot.estado='pe';save()}
+function recibir(pr){const n={id:'o'+Date.now(),num:S.n++,tipo:'OT',pat:pr.pat,estado:'di',fase:0,km:'',comb:2,motivos:[],items:[],pend:[],qc:[],pago:'Pendiente',paso:1,fotos:{rec:0,rep:0}};
+ S.ordenes.push(n);enlazar(n,pr);vib(20);go('orden',n.id);toast('Orden de trabajo #'+n.num+' creada desde el presupuesto')}
 function pendDe(pat,sin){const l=[];S.ordenes.forEach(o=>{if(o.pat===pat&&o.id!==sin)(o.pend||[]).forEach(t=>{if(!l.includes(t))l.push(t)})});const cur=ord();return l.filter(t=>!(cur&&cur.motivos.includes(t)))}
 
 /* ---------- render ---------- */
 function render(){app.innerHTML=(S.simple?'<div class="modo">👶 Modo simple activado</div>':'')+'<div class="proto">Prototipo con datos inventados · nada se guarda en la app real</div><div class="view">'+(V[R.v]||V.inicio)()+'</div>';
- document.querySelectorAll('#bar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===R.v));
+ document.body.classList.toggle('en-orden',R.v==='orden');document.querySelectorAll('#bar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===R.v));
  const c=app.querySelector('[data-cta]');const cta=$('#cta');
  if(c){const d=JSON.parse(c.dataset.cta);cta.innerHTML=`<div class="in"><button class="${d.ve?'ve':''}" data-next="${d.next}"><span>${esc(d.t)}</span>${d.der?`<span>${esc(d.der)}</span>`:''}</button></div>`;if(d.der){const b=cta.querySelector('button');b.innerHTML=`<span>Total ${esc(d.der)}</span><span>${esc(d.t)}</span>`}}else cta.innerHTML='';
  const q=$('#q');if(q){q.oninput=()=>{R.q=q.value;busca()};busca()}
@@ -259,16 +291,16 @@ function cerrar(){$('#sheet').classList.remove('on');$('#dim').classList.remove(
 $('#dim').onclick=cerrar;
 function hNuevo(){hoja(`<h2>¿Qué auto llega? <button class="x" data-a="cerrar">✕</button></h2>
  <input id="np" class="big-pat" maxlength="6" placeholder="AB·CD12" autocomplete="off" autocapitalize="characters" spellcheck="false">
- <div id="nrec"><p style="font-size:13px;color:var(--gr);text-align:center;margin-top:8px">Prueba con <b>KXPL42</b> (ya es cliente) o una patente nueva.</p></div>
+ <div id="nrec"><p style="font-size:13px;color:var(--gr);text-align:center;margin-top:8px">Prueba con <b>LMNB55</b> (tiene presupuesto aprobado), <b>KXPL42</b> o una patente nueva.</p></div>
  <div style="font-weight:800;margin:16px 2px 8px">¿Qué vas a hacer?</div>
- <button class="opt" data-crear="Presupuesto" disabled><i>📝</i><span><b>Presupuesto</b><small>Cotizar y enviar al cliente para que apruebe</small></span></button>
- <button class="opt" data-crear="OT" disabled><i>🔧</i><span><b>Orden de trabajo</b><small>El auto queda en el taller</small></span></button>
+ <button class="opt" data-crear="Presupuesto" disabled><i>📝</i><span><b>Solo cotizar</b><small>Presupuesto por PDF o link. Sin recepción</small></span></button>
+ <button class="opt" data-crear="OT" disabled><i>🚗</i><span><b>Recibir auto</b><small>Orden de trabajo: recepción, diagnóstico y trabajo. Si tiene presupuesto, lo enlazas</small></span></button>
  <button class="opt" data-crear="Pre" disabled><i>🔍</i><span><b>Revisión pre-compra</b><small>Informe con fotos de un usado</small></span></button>`);
  const i=$('#np');setTimeout(()=>i.focus(),350);
  i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);const p=i.value,ok=p.length===6,a=S.autos[p],r=$('#nrec');
   document.querySelectorAll('[data-crear]').forEach(b=>b.disabled=p.length<5);
   if(!ok){r.innerHTML=p.length?'<p style="font-size:13px;color:var(--gr);text-align:center;margin-top:8px">La patente tiene 6 caracteres.</p>':'';return}
-  if(a){const c=S.clientes[a.cli]||{},pe=pendDe(p,null);r.innerHTML=`<div class="ok-rec">✓ ${esc(a.marca)} ${esc(a.modelo)} ${esc(a.anio)} · ${esc(c.nombre||'')}${pe.length?`<br><small style="color:#92400e;font-weight:700">📌 Tiene ${pe.length} pendiente${pe.length>1?'s':''}</small>`:''}</div>`;vib(15)}
+  if(a){const c=S.clientes[a.cli]||{},pe=pendDe(p,null);r.innerHTML=`<div class="ok-rec">✓ ${esc(a.marca)} ${esc(a.modelo)} ${esc(a.anio)} · ${esc(c.nombre||'')}${pe.length?`<br><small style="color:#92400e;font-weight:700">📌 Tiene ${pe.length} pendiente${pe.length>1?'s':''}</small>`:''}${S.ordenes.some(x=>esP(x)&&x.pat===p&&!x.ot&&x.estado==='ap')?'<br><small style="color:#1e40af;font-weight:700">📝 Tiene un presupuesto aprobado: elige Recibir auto</small>':''}</div>`;vib(15)}
   else r.innerHTML='<div class="new-rec">Auto nuevo. Después completas marca, modelo y cliente en el paso <b>Auto</b>.</div>'}}
 function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?it.t:(mos.length?'rep':'mo');
  hoja(`<h2>${it?'Editar':'Agregar'} <button class="x" data-a="cerrar">✕</button></h2>
@@ -292,7 +324,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  if(d.hist){const l=S.ordenes.filter(x=>x.pat===d.hist).sort((a,b)=>b.num-a.num);if(l[0])go('orden',l[0].id);return}
  if(d.f){R.f=d.f;render();return}
  if(d.paso!=null){o.paso=+d.paso;save();render();window.scrollTo(0,0);return}
- if(d.next!=null){vib(12);if(+d.next>3){o.estado='en';o.fin=true;save();toast('✓ Auto entregado');setTimeout(()=>go('inicio'),600);return}o.paso=+d.next;save();render();window.scrollTo({top:0,behavior:'smooth'});return}
+ if(d.next!=null){vib(12);if(d.next==='rec'){recibir(o);return}if(+d.next>3){o.estado='en';o.fin=true;save();toast('✓ Auto entregado');setTimeout(()=>go('inicio'),600);return}o.paso=+d.next;save();render();window.scrollTo({top:0,behavior:'smooth'});return}
  if(d.fold){R.open[d.fold]=!R.open[d.fold];render();return}
  if(d.mot){const i=o.motivos.indexOf(d.mot);i<0?o.motivos.push(d.mot):o.motivos.splice(i,1);vib(8);save();render();return}
  if(d.addpend){if(!o.motivos.includes(d.addpend))o.motivos.push(d.addpend);o.items.push({id:Date.now(),t:'mo',n:d.addpend,p:0});vib(15);save();toast('Agregado como motivo y mano de obra');render();return}
@@ -303,16 +335,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  if(d.pendadd){o.pend.push(d.pendadd);vib(12);save();render();return}
  if(d.pendx!=null){o.pend.splice(+d.pendx,1);save();render();return}
  if(d.foto){o.fotos[d.foto]++;vib(15);save();toast('📷 Foto agregada (de prueba)');render();return}
+ if(d.enlazar){enlazar(o,S.ordenes.find(x=>x.id===d.enlazar));vib(20);toast('✓ Presupuesto enlazado');render();return}
  if(d.item){hItem(o.items.find(i=>i.id==d.item));return}
  if(d.tog!=null){b.classList.toggle('on');vib(6);return}
  if(d.t){document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x===b));$('#hrep').classList.toggle('oculto',d.t!=='rep');$('#sheet').dataset.t=d.t;return}
  if(d.k){document.querySelectorAll('#hk button').forEach(x=>x.classList.toggle('on',x===b));return}
  if(d.crear){const p=$('#np').value;if(p.length<5)return;if(!S.autos[p])S.autos[p]={marca:'',modelo:'',anio:'',cli:''};
-  const n={id:'o'+Date.now(),num:S.n++,tipo:d.crear==='OT'?'OT':'Presupuesto',pat:p,estado:d.crear==='OT'?'di':'pe',fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:S.autos[p].marca?1:0,fotos:{rec:0,rep:0}};
+  const n={id:'o'+Date.now(),num:S.n++,tipo:d.crear==='OT'?'OT':'Presupuesto',pat:p,estado:d.crear==='OT'?'di':'bo',fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:S.autos[p].marca?1:0,fotos:{rec:0,rep:0}};
   S.ordenes.push(n);save();cerrar();vib(20);go('orden',n.id);toast(d.crear==='Pre'?'Revisión pre-compra creada':'Creada: '+(n.tipo==='OT'?'OT':'Presupuesto')+' #'+n.num);return}
  const a=d.a;if(!a)return;
  if(a==='nuevo'){vib(10);hNuevo()}
  else if(a==='cerrar')cerrar();
+ else if(a==='envlink'){if(o.estado==='bo')o.estado='pe';vib(15);save();toast('En la app real: abre WhatsApp del cliente con el link');render()}
+ else if(a==='envpdf'){if(o.estado==='bo')o.estado='pe';vib(15);save();toast('En la app real: abre WhatsApp con el PDF listo');render()}
+ else if(a==='envlinkot'){o.estado='pe';vib(15);save();toast('En la app real: le llega el diagnóstico y la cotización');render()}
+ else if(a==='simap'){if(esP(o))o.estado='ap';else{o.estado='re';o.aprobado=true;o.fase=1}vib([10,40,10]);save();toast('✓ El cliente aprobó');render()}
+ else if(a==='simno'){o.estado='no';vib(15);save();render()}
+ else if(a==='prespend'){o.items.filter(i=>i.t==='mo').forEach(m=>{if(!o.pend.includes(m.n))o.pend.push(m.n)});o.fin=true;vib(15);save();toast('📌 Quedó pendiente para la próxima visita');render()}
  else if(a==='atras')history.back();
  else if(a==='copiar'){try{navigator.clipboard.writeText(o.pat)}catch(x){}vib(15);b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})}
  else if(a==='additem'){hItem(null)}

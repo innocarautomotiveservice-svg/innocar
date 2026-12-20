@@ -26,7 +26,7 @@ header.top h1{font-size:22px;letter-spacing:.5px}header.top small{opacity:.75;fo
 .wrap{padding:6px 14px 18px}
 .sec{font-size:12px;font-weight:800;color:#6b7a93;letter-spacing:1px;margin:18px 4px 8px;display:flex;align-items:center;gap:6px;text-transform:uppercase}
 .card{background:#fff;border:1px solid var(--bo);border-radius:var(--r);padding:14px;margin-bottom:10px}
-.srch{position:relative;margin:14px 14px 0}.srch input{padding-left:40px;border-radius:14px}.srch:before{content:"🔍";position:absolute;left:13px;top:12px;font-size:16px}
+.srch{position:relative;margin:14px 14px 0}.srch input{padding-left:40px;border-radius:14px}.srch:before{content:"";width:18px;height:18px;top:50%;margin-top:-9px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7a93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat center/contain;position:absolute;left:14px}
 .car{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--bo);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;width:100%;text-align:left;transition:transform .12s}
 .car:active{transform:scale(.98)}.car .i{flex:1;min-width:0}.car b{display:block;font-size:15px}.car small{color:var(--gr);font-size:12.5px}
 .chip{font-size:11.5px;font-weight:700;border-radius:20px;padding:4px 10px;white-space:nowrap}
@@ -94,12 +94,13 @@ nav.bar .fab{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:v
 .view{animation:entra .28s cubic-bezier(.32,.72,0,1)}@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.view{animation:none}.sheet{transition:none}}
 .oculto{display:none!important}
+svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}.fold svg.ico{display:inline-block;width:18px;height:18px;margin:0 6px -3px 0;color:#1d4fa3}.fold.has svg.ico{color:inherit}.fase svg.ico{width:20px;height:20px}button.fold{gap:0}[data-vervenc] svg.ico{display:inline-block;width:18px;height:18px;margin:0 6px -3px 0}
 </style></head><body>
 <div class="app" id="app"></div>
 <nav class="bar" id="bar"><div class="in">
- <button data-go="inicio"><i>🏠</i>Inicio</button><button data-go="ordenes"><i>📋</i>Órdenes</button>
+ <button data-go="inicio"><i><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></i>Inicio</button><button data-go="ordenes"><i><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></i>Órdenes</button>
  <button class="fab" data-a="nuevo" aria-label="Crear">+</button>
- <button data-go="clientes"><i>👤</i>Clientes</button><button data-go="mas"><i>☰</i>Más</button></div></nav>
+ <button data-go="clientes"><i><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i>Clientes</button><button data-go="mas"><i><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i>Más</button></div></nav>
 <div class="cta" id="cta"></div>
 <div class="dim" id="dim"></div><div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
@@ -111,10 +112,10 @@ const BASE={simple:false,n:162,
  autos:{KXPL42:{marca:'Ford',modelo:'Explorer 3.5',anio:'2017',cli:'c1'},HJTR19:{marca:'Mazda',modelo:'3 2.0',anio:'2020',cli:'c2'},GGWS77:{marca:'Suzuki',modelo:'Swift 1.2',anio:'2019',cli:'c3'},LMNB55:{marca:'Toyota',modelo:'Yaris 1.5',anio:'2016',cli:'c3'},FRDP33:{marca:'Chevrolet',modelo:'Sail 1.5',anio:'2018',cli:'c2'}},
  clientes:{c1:{nombre:'Juan Pérez',tel:'+56 9 1234 5678'},c2:{nombre:'Paula Soto',tel:'+56 9 8765 4321'},c3:{nombre:'Pedro Rojas',tel:'+56 9 5555 1212'}},
  ordenes:[
-  {id:'o1',num:161,tipo:'OT',pat:'KXPL42',estado:'pe',fase:0,km:'105800',comb:2,motivos:['Mantención general','Ruido en frenos'],items:[{id:1,t:'mo',n:'Mantención motor',p:45000},{id:2,t:'rep',n:'Aceite 5W20 6 L',p:70000,de:1,k:'Alternativo'},{id:3,t:'rep',n:'Filtro de aceite',p:13300,de:1,k:'Original'},{id:4,t:'mo',n:'Mantención frenos delanteros',p:30000},{id:5,t:'rep',n:'Pastillas delanteras',p:65000,de:4,k:'Alternativo'},{id:6,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:3,rep:0}},
+  {id:'o1',num:161,tipo:'OT',pat:'KXPL42',estado:'pe',fase:0,km:'105800',comb:2,motivos:['Mantención general','Ruido en frenos'],items:[{id:1,t:'mo',n:'Mantención motor',p:45000},{id:2,t:'rep',n:'Aceite 5W20 6 L',p:70000,de:1,k:'Alternativo'},{id:3,t:'rep',n:'Filtro de aceite',p:13300,de:1,k:'Original'},{id:4,t:'mo',n:'Revisión y mantención del sistema de frenos delantero',p:30000},{id:5,t:'rep',n:'Pastillas delanteras',p:65000,de:4,k:'Alternativo'},{id:6,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:3,rep:0}},
   {id:'o2',num:158,tipo:'OT',pat:'HJTR19',estado:'re',fase:2,km:'61200',comb:3,motivos:['Check engine'],items:[{id:1,t:'mo',n:'Diagnóstico con escáner',p:25000},{id:2,t:'mo',n:'Cambio de bobina',p:20000},{id:3,t:'rep',n:'Bobina de encendido',p:48000,de:2,k:'Alternativo'},{id:4,t:'ins',n:'Insumos de taller',p:15000}],pend:['Cambio de amortiguadores traseros'],qc:[],pago:'Pendiente',paso:2,fotos:{rec:4,rep:1}},
   {id:'o3',num:157,tipo:'OT',pat:'GGWS77',estado:'ok',fase:3,km:'88400',comb:1,motivos:['Mantención general'],items:[{id:1,t:'mo',n:'Mantención motor',p:35000},{id:2,t:'rep',n:'Aceite 5W30 4 L',p:40000,de:1,k:'Alternativo'},{id:3,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[0,1,2,3],pago:'Pendiente',paso:3,fotos:{rec:2,rep:2}},
-  {id:'o5',num:160,tipo:'Presupuesto',pat:'LMNB55',estado:'ap',fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'mo',n:'Mantención frenos delanteros',p:30000},{id:2,t:'rep',n:'Pastillas delanteras',p:52000,de:1,k:'Alternativo'},{id:3,t:'mo',n:'Cambio de amortiguadores delanteros',p:60000},{id:4,t:'rep',n:'Amortiguadores delanteros (par)',p:120000,de:3,k:'Alternativo'},{id:5,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:0,rep:0}},
+  {id:'o5',num:160,tipo:'Presupuesto',pat:'LMNB55',estado:'ap',fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'mo',n:'Revisión y mantención del sistema de frenos delantero',p:30000},{id:2,t:'rep',n:'Pastillas delanteras',p:52000,de:1,k:'Alternativo'},{id:3,t:'mo',n:'Cambio de amortiguadores delanteros',p:60000},{id:4,t:'rep',n:'Amortiguadores delanteros (par)',p:120000,de:3,k:'Alternativo'},{id:5,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:0,rep:0}},
   {id:'o6',num:140,tipo:'Presupuesto',pat:'GGWS77',estado:'pe',vence:new Date(Date.now()-15*864e5).toISOString().slice(0,10),fase:0,km:'',comb:2,motivos:[],items:[{id:1,t:'mo',n:'Cambio de kit de distribución',p:120000},{id:2,t:'rep',n:'Kit de distribución',p:210000,de:1,k:'Alternativo'},{id:3,t:'ins',n:'Insumos de taller',p:15000}],pend:[],qc:[],pago:'Pendiente',paso:2,fotos:{rec:0,rep:0}},
   {id:'o4',num:150,tipo:'Presupuesto',pat:'FRDP33',estado:'no',fase:0,km:'120300',comb:2,motivos:['Frenos'],items:[{id:1,t:'mo',n:'Cambio de discos delanteros',p:40000},{id:2,t:'rep',n:'Discos delanteros (par)',p:95000,de:1,k:'Alternativo'}],pend:['Cambio de discos delanteros'],qc:[],pago:'Pendiente',paso:3,fotos:{rec:0,rep:0},fin:true}
  ]};
@@ -127,7 +128,7 @@ const patF=p=>p?p.slice(0,4)+'·'+p.slice(4):'';
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 let tT;const toast=t=>{const e=$('#toast'),sh=$('#sheet').classList.contains('on');e.style.top=sh?'calc(env(safe-area-inset-top) + 16px)':'';e.style.bottom=sh?'auto':'';e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),1900)};
 const EST={pe:['Por aprobar','c-pe'],di:['Diagnóstico','c-di'],re:['Reparando','c-re'],ap:['Aprobado','c-ok'],ok:['Listo','c-ok'],no:['No aprobado','c-no'],en:['Entregado','c-gr'],bo:['Borrador','c-gr']};
-const FASES=[['🔍','Diagnóstico','di'],['📦','Repuestos','re'],['🔧','Reparación','re'],['✅','Control','ok']];
+const FASES=[['<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>','Diagnóstico','di'],['<svg class="ico" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>','Repuestos','re'],['<svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>','Reparación','re'],['<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>','Control','ok']];
 const PASOS=['Auto','Recepción','Trabajo','Entrega'],PASOS_P=['Cliente y auto','Cotización','Enviar'];
 const esP=o=>o.tipo!=='OT',pasos=o=>esP(o)?PASOS_P:PASOS;
 const MOT=['Mantención general','Cambio de aceite','Frenos','Ruidos','Check engine','Suspensión','Aire acondicionado','Batería / eléctrico','Fuga de fluidos','Embrague / caja'];
@@ -158,11 +159,11 @@ V.inicio=()=>{const t=enTaller();const d=new Date().toLocaleDateString('es-CL',{
  <div class="wrap"><div id="res"></div>
  <div class="sec">Autos en el taller · ${t.length}</div>${t.length?t.map(carRow).join(''):'<div class="vacio">No hay autos en el taller.<br>Toca <b>+</b> y elige <b>Recibir auto</b>.</div>'}
  ${presAbiertos().length?`<div class="sec">Presupuestos enviados · ${presAbiertos().length}</div>`+presAbiertos().map(carRow).join(''):''}
- ${(()=>{const v=S.ordenes.filter(vencido).length;return v?`<button class="fold" style="margin-top:8px" data-vervenc>🗂️ ${v} presupuesto${v>1?'s':''} vencido${v>1?'s':''}<span class="n">Ver</span></button>`:''})()}
+ ${(()=>{const v=S.ordenes.filter(vencido).length;return v?`<button class="fold" style="margin-top:8px" data-vervenc><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg> ${v} presupuesto${v>1?'s':''} vencido${v>1?'s':''}<span class="n">Ver</span></button>`:''})()}
  <div class="sec">Atajos</div><div class="atajos">
- <button style="background:#1e4fa8" data-demo="Abre la cámara para fotografiar la factura"><i>📸</i>Factura</button>
- <button style="background:#7c3aed" data-demo="Abre el cotizador con tus precios"><i>🧮</i>Cotizador</button>
- ${S.simple?'<button style="background:#0f766e" data-demo="Abre Mantenciones por kilometraje"><i>🛢️</i>Mantención</button>':'<button style="background:#0f766e" data-demo="Abre Ingresos y gastos del mes"><i>💰</i>Caja</button>'}</div></div>`};
+ <button style="background:#1e4fa8" data-demo="Abre la cámara para fotografiar la factura"><i><svg class="ico" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>Factura</button>
+ <button style="background:#7c3aed" data-demo="Abre el cotizador con tus precios"><i><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg></i>Cotizador</button>
+ ${S.simple?'<button style="background:#0f766e" data-demo="Abre Mantenciones por kilometraje"><i><svg class="ico" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></i>Mantención</button>':'<button style="background:#0f766e" data-demo="Abre Ingresos y gastos del mes"><i><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5h.01M17.5 14.5h.01"/></svg></i>Caja</button>'}</div></div>`};
 V.ordenes=()=>{const F={todas:o=>true,ven:o=>vencido(o),pe:o=>o.estado==='pe'&&!vencido(o),taller:o=>['di','re','ok'].includes(o.estado),fin:o=>o.fin||o.estado==='en'||o.estado==='no'};
  const l=S.ordenes.filter(F[R.f]).sort((a,b)=>b.num-a.num);
  return `<header class="top"><h1>Órdenes</h1><small>Presupuestos y órdenes de trabajo</small></header>
@@ -176,19 +177,19 @@ V.clientes=()=>{const q=R.q.toLowerCase();const l=Object.entries(S.clientes).fil
  <button class="add" data-demo="Abre el formulario de cliente nuevo">+ Cliente nuevo</button></div>`};
 V.mas=()=>`<header class="top"><h1>Más</h1><small>Todo lo demás de la app, en un solo lugar</small></header>
  <div class="wrap"><div class="sec">Para el día a día</div><div class="lst">
- <button data-demo="Mantenciones por kilometraje"><i>🛢️</i><span>Mantenciones</span><em>›</em></button>
- <button data-demo="Info técnica de Autodata"><i>📚</i><span>Info técnica</span><em>›</em></button>
- <button data-demo="Cotizador"><i>🧮</i><span>Cotizador</span><em>›</em></button></div>
+ <button data-demo="Mantenciones por kilometraje"><i><svg class="ico" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></i><span>Mantenciones</span><em>›</em></button>
+ <button data-demo="Info técnica de Autodata"><i><svg class="ico" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/></svg></i><span>Info técnica</span><em>›</em></button>
+ <button data-demo="Cotizador"><i><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg></i><span>Cotizador</span><em>›</em></button></div>
  ${S.simple?'':`<div class="sec">Negocio</div><div class="lst">
- <button data-demo="Ingresos y gastos"><i>💰</i><span>Ingresos y gastos</span><em>›</em></button>
- <button data-demo="Facturas de compra"><i>🧾</i><span>Facturas</span><em>›</em></button>
- <button data-demo="Inventario de repuestos"><i>📦</i><span>Inventario</span><em>›</em></button>
- <button data-demo="Proveedores"><i>🚚</i><span>Proveedores</span><em>›</em></button></div>`}
+ <button data-demo="Ingresos y gastos"><i><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5h.01M17.5 14.5h.01"/></svg></i><span>Ingresos y gastos</span><em>›</em></button>
+ <button data-demo="Facturas de compra"><i><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></i><span>Facturas</span><em>›</em></button>
+ <button data-demo="Inventario de repuestos"><i><svg class="ico" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></i><span>Inventario</span><em>›</em></button>
+ <button data-demo="Proveedores"><i><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i><span>Proveedores</span><em>›</em></button></div>`}
  <div class="sec">App</div><div class="lst">
- <button data-a="simple"><i>👶</i><span>Modo simple<small style="display:block;color:var(--gr);font-weight:500;font-size:12.5px">Para pasarle el celular a otra persona: oculta costos, caja y ajustes</small></span><span class="sw ${S.simple?'on':''}"></span></button>
- ${S.simple?'':`<button data-demo="Ajustes, Google Drive y respaldo"><i>⚙️</i><span>Ajustes y Drive</span><em>›</em></button>
- <button data-demo="Modo administrador"><i>🛡️</i><span>Modo administrador</span><em>›</em></button>`}
- <button data-demo="Ayuda"><i>❓</i><span>Ayuda</span><em>›</em></button>
+ <button data-a="simple"><i><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5a4 4 0 0 0 7 0"/></svg></i><span>Modo simple<small style="display:block;color:var(--gr);font-weight:500;font-size:12.5px">Para pasarle el celular a otra persona: oculta costos, caja y ajustes</small></span><span class="sw ${S.simple?'on':''}"></span></button>
+ ${S.simple?'':`<button data-demo="Ajustes, Google Drive y respaldo"><i><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></i><span>Ajustes y Drive</span><em>›</em></button>
+ <button data-demo="Modo administrador"><i><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></i><span>Modo administrador</span><em>›</em></button>`}
+ <button data-demo="Ayuda"><i><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg></i><span>Ayuda</span><em>›</em></button>
  <button data-a="reset"><i>↺</i><span>Reiniciar el prototipo</span><em>›</em></button></div></div>`;
 
 /* ---------- orden ---------- */
@@ -205,23 +206,23 @@ function pAuto(o){const a=auto(o.pat),c=cli(o.pat);
  <div class="sec">Vehículo</div><div class="card">
  <div class="g2"><div><label class="lbl">Marca</label><input data-au="marca" value="${esc(a.marca||'')}"></div><div><label class="lbl">Modelo</label><input data-au="modelo" value="${esc(a.modelo||'')}"></div></div>
  <div class="g2"><div><label class="lbl">Año</label><input data-au="anio" inputmode="numeric" value="${esc(a.anio||'')}"></div><div><label class="lbl">Km</label><input data-o="km" inputmode="numeric" value="${esc(o.km||'')}"></div></div></div>
- ${fold('pch','🔎','Pegar datos de Patentes Chile','',`<p style="font-size:14px;color:var(--gr);margin-bottom:10px">Copia los datos en Patentes Chile y pégalos aquí: se reconocen solos.</p><div class="acts"><button class="btn l" data-demo="Abre Patentes Chile">Abrir sitio</button><button class="btn" data-demo="Pega y reconoce los datos">📋 Pegar</button></div>`)}
- ${fold('mas','📄','Más datos (motor, chasis, color)','',`<div class="g2"><div><label class="lbl">Color</label><input placeholder="Azul"></div><div><label class="lbl">N° motor</label><input></div></div><label class="lbl">N° chasis</label><input>`)}
+ ${fold('pch','<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>','Pegar datos de Patentes Chile','',`<p style="font-size:14px;color:var(--gr);margin-bottom:10px">Copia los datos en Patentes Chile y pégalos aquí: se reconocen solos.</p><div class="acts"><button class="btn l" data-demo="Abre Patentes Chile">Abrir sitio</button><button class="btn" data-demo="Pega y reconoce los datos">Pegar</button></div>`)}
+ ${fold('mas','<svg class="ico" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>','Más datos (motor, chasis, color)','',`<div class="g2"><div><label class="lbl">Color</label><input placeholder="Azul"></div><div><label class="lbl">N° motor</label><input></div></div><label class="lbl">N° chasis</label><input>`)}
  ${ctaHtml(esP(o)?'Siguiente: Cotización ›':'Siguiente: Recepción ›','',1)}`}
 function pRec(o){const p=pendDe(o.pat,o.id),pp=S.ordenes.filter(x=>esP(x)&&x.pat===o.pat&&!x.ot&&x.estado!=='no');
  const enl=o.desde?`<div class="card" style="background:#ecfdf3;border-color:#bbf7d0"><b style="color:#166534">✓ Enlazado al Presupuesto #${o.desde}</b><br><small style="color:#166534">Sus trabajos y repuestos ya están en Trabajo.</small></div>`
-  :pp.length?`<div class="card" style="border-color:#93c5fd;background:#f0f7ff"><b style="display:block;margin-bottom:6px">📝 Este auto tiene presupuesto</b>${pp.map(x=>`<div class="pend" style="border-color:#dbeafe"><span class="chip ${(EST[x.estado]||EST.bo)[1]}">${(EST[x.estado]||EST.bo)[0]}</span><b>#${x.num} · ${money(total(x))}</b><button class="chip c-re" data-enlazar="${x.id}">Enlazar</button></div>`).join('')}</div>`
+  :pp.length?`<div class="card" style="border-color:#93c5fd;background:#f0f7ff"><b style="display:block;margin-bottom:6px">Este auto tiene presupuesto</b>${pp.map(x=>`<div class="pend" style="border-color:#dbeafe"><span class="chip ${(EST[x.estado]||EST.bo)[1]}">${(EST[x.estado]||EST.bo)[0]}</span><b>#${x.num} · ${money(total(x))}</b><button class="chip c-re" data-enlazar="${x.id}">Enlazar</button></div>`).join('')}</div>`
   :`<div class="card" style="font-size:14px;color:var(--gr)">Sin presupuesto previo: después de la recepción haces el <b>diagnóstico y la cotización</b> en Trabajo.</div>`;
- return `${enl}${p.length?`<div class="card" style="background:#fffbeb;border-color:#f6dd9b"><b style="display:block;margin-bottom:4px">📌 Quedó pendiente de otra visita</b><small style="color:#92400e">Ofréceselo al cliente.</small>${p.map(t=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-re" data-addpend="${esc(t)}">+ Agregar</button></div>`).join('')}</div>`:''}
+ return `${enl}${p.length?`<div class="card" style="background:#fffbeb;border-color:#f6dd9b"><b style="display:block;margin-bottom:4px">Quedó pendiente de otra visita</b><small style="color:#92400e">Ofréceselo al cliente.</small>${p.map(t=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-re" data-addpend="${esc(t)}">+ Agregar</button></div>`).join('')}</div>`:''}
  <div class="sec">¿A qué viene?</div><div class="card"><div class="chips">${[...new Set(MOT.concat(o.motivos))].map(m=>`<button data-mot="${esc(m)}" class="${o.motivos.includes(m)?'on':''}">${esc(m)}</button>`).join('')}</div>
  <div class="g2" style="grid-template-columns:1fr auto;margin-top:10px"><input id="motx" placeholder="Otro motivo…"><button class="btn" style="width:auto;padding:0 16px" data-a="motadd">+</button></div></div>
  <div class="sec">Cómo llega</div><div class="card"><label class="lbl">Kilometraje</label><input data-o="km" inputmode="numeric" value="${esc(o.km||'')}">
  <label class="lbl">Combustible</label><div class="seg">${['Reserva','1/4','1/2','3/4','Lleno'].map((t,i)=>`<button data-comb="${i}" class="${o.comb===i?'on':''}">${t}</button>`).join('')}</div></div>
  <div class="sec">Opcional</div>
- ${fold('fr','📷','Fotos de cómo llegó',o.fotos.rec?o.fotos.rec+' fotos':'',`<button class="btn" data-foto="rec">📷 Tomar foto</button>`)}
- ${fold('te','⚠️','Testigos encendidos','',`<div class="chips">${['Ninguno','Check engine','Aceite','Batería','Frenos','ABS','Airbag','Temperatura'].map(t=>`<button data-tog>${t}</button>`).join('')}</div>`)}
- ${fold('es','🧾','Rayas, golpes y pertenencias','',`<label class="lbl">Detalles al llegar</label><textarea rows="2" placeholder="Raya puerta trasera…"></textarea><label class="lbl">Pertenencias</label><textarea rows="2" placeholder="Silla de niño, gata…"></textarea>`)}
- ${fold('qr','🔲','Sticker QR del auto','',`<p style="font-size:14px;color:var(--gr)">Pega el sticker en el parabrisas y escanéalo para vincularlo.</p>`)}
+ ${fold('fr','<svg class="ico" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>','Fotos de cómo llegó',o.fotos.rec?o.fotos.rec+' fotos':'',`<button class="btn" data-foto="rec">Tomar foto</button>`)}
+ ${fold('te','<svg class="ico" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>','Testigos encendidos','',`<div class="chips">${['Ninguno','Check engine','Aceite','Batería','Frenos','ABS','Airbag','Temperatura'].map(t=>`<button data-tog>${t}</button>`).join('')}</div>`)}
+ ${fold('es','<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>','Rayas, golpes y pertenencias','',`<label class="lbl">Detalles al llegar</label><textarea rows="2" placeholder="Raya puerta trasera…"></textarea><label class="lbl">Pertenencias</label><textarea rows="2" placeholder="Silla de niño, gata…"></textarea>`)}
+ ${fold('qr','<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2M20 14v6h-6"/></svg>','Sticker QR del auto','',`<p style="font-size:14px;color:var(--gr)">Pega el sticker en el parabrisas y escanéalo para vincularlo.</p>`)}
  ${ctaHtml('Siguiente: Trabajo ›','',2)}`}
 function lista(o){const mos=o.items.filter(i=>i.t==='mo'),ins=o.items.filter(i=>i.t==='ins'),sueltos=o.items.filter(i=>i.t==='rep'&&!mos.some(m=>m.id===i.de));
  const row=(i,c)=>`<button class="it ${c}" data-item="${i.id}"><span class="n">${esc(i.n)}${i.k&&!S.simple?`<small>${i.k}</small>`:''}</span><span class="p">${i.p?money(i.p):'<span class="chip c-pe">Por cotizar</span>'}</span></button>`;
@@ -238,62 +239,62 @@ function mejorMO(o,n){const t=nz(n),g=grupo(t),mos=o.items.filter(i=>i.t==='mo')
  if(!m){const ws=t.split(/[^a-z0-9]+/).filter(w=>w.length>=5).map(w=>w.slice(0,5));m=mos.find(x=>ws.some(w=>nz(x.n).includes(w)))}return m?m.id:null}
 const HV=[['LMNB55','Toyota','Yaris 1.5','2016','pastill',52000,'mayo 2026'],['ZZYY10','Toyota','Yaris 1.5','2017','filtro de aire',9900,'agosto 2026'],['KXPL42','Ford','Explorer 3.5','2017','filtro de aceite',13300,'octubre 2026'],['KXPL42','Ford','Explorer 3.5','2017','aceite',70000,'octubre 2026'],['HJTR19','Mazda','3 2.0','2020','pastill',79900,'julio 2026'],['QWER12','Ford','Explorer 3.5','2018','pastill',68000,'septiembre 2026']];
 function histAuto(o,n){const t=nz(n),a=auto(o.pat),l=HV.filter(h=>t.includes(h[4]));if(!l.length||!a.marca)return null;
- const mismo=l.find(h=>h[0]===o.pat);if(mismo)return `💡 En este mismo auto cobraste ${money(mismo[5])} (${mismo[6]})`;
+ const mismo=l.find(h=>h[0]===o.pat);if(mismo)return `En este mismo auto cobraste ${money(mismo[5])} (${mismo[6]})`;
  const comp=l.find(h=>nz(h[1])===nz(a.marca)&&nz(h[2])===nz(a.modelo)&&Math.abs((+h[3]||0)-(+a.anio||0))<=2);
- return comp?`💡 En otro ${comp[1]} ${comp[2]} ${comp[3]} cobraste ${money(comp[5])} (${comp[6]})`:null}
+ return comp?`En otro ${comp[1]} ${comp[2]} ${comp[3]} cobraste ${money(comp[5])} (${comp[6]})`:null}
 function cotProv(o){const pc=o.items.filter(i=>!i.p&&i.t!=='mo');if(R.open.cp===undefined&&pc.length)R.open.cp=true;
- return fold('cp','🏪','Cotizar con proveedores',pc.length?pc.length+' por cotizar':'',`${pc.length?`<div style="font-size:13.5px;margin-bottom:10px">${pc.map(i=>'• '+esc(i.n)).join('<br>')}</div>`:'<p style="font-size:13.5px;color:var(--gr);margin-bottom:10px">Agrega repuestos sin precio y aparecen aquí para cotizarlos.</p>'}
- <div class="acts"><button class="btn l" data-demo="Envía esta lista a tus proveedores por WhatsApp">💬 Pedir precios</button><button class="btn" data-a="leerfoto">📸 Foto de la cotización</button></div>
+ return fold('cp','<svg class="ico" viewBox="0 0 24 24"><path d="M4 9h16l-1-5H5zM5 9v11h14V9"/><path d="M10 20v-5h4v5"/></svg>','Cotizar con proveedores',pc.length?pc.length+' por cotizar':'',`${pc.length?`<div style="font-size:13.5px;margin-bottom:10px">${pc.map(i=>'• '+esc(i.n)).join('<br>')}</div>`:'<p style="font-size:13.5px;color:var(--gr);margin-bottom:10px">Agrega repuestos sin precio y aparecen aquí para cotizarlos.</p>'}
+ <div class="acts"><button class="btn l" data-demo="Envía esta lista a tus proveedores por WhatsApp">Pedir precios</button><button class="btn" data-a="leerfoto">Foto de la cotización</button></div>
  <p style="font-size:12.5px;color:var(--gr);margin-top:8px">Saca foto o un pantallazo de lo que te mandó el proveedor: lee los precios, les suma tu margen y los pone en su lugar.</p>`)}
 function pCot(o){return `<div class="sec">Lo que cotiza ${help('Cada mano de obra lleva sus repuestos debajo. Los insumos van al final. Toca un ítem para cambiarlo o borrarlo.')}</div>${lista(o)}
  <button class="add" data-a="additem">+ Agregar trabajo o repuesto</button>
  ${cotProv(o)}
  <div class="sec">Opcional</div>
- ${fold('nt','💬','Nota para el cliente','',`<textarea rows="3" placeholder="Ej.: los repuestos llegan en 2 días…"></textarea>`)}
- ${fold('va','📅','Válido por',(o.dias||30)+' días',`<div class="seg">${[15,30,60].map(n=>`<button data-dias="${n}" class="${(o.dias||30)===n?'on':''}">${n} días</button>`).join('')}</div><p style="font-size:12.5px;color:var(--gr);margin-top:8px">Cuando vence, pasa a Vencidos y el cliente ya no puede aprobarlo. Lo renuevas con un toque.</p>`)}
+ ${fold('nt','<svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>','Nota para el cliente','',`<textarea rows="3" placeholder="Ej.: los repuestos llegan en 2 días…"></textarea>`)}
+ ${fold('va','<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>','Válido por',(o.dias||30)+' días',`<div class="seg">${[15,30,60].map(n=>`<button data-dias="${n}" class="${(o.dias||30)===n?'on':''}">${n} días</button>`).join('')}</div><p style="font-size:12.5px;color:var(--gr);margin-top:8px">Cuando vence, pasa a Vencidos y el cliente ya no puede aprobarlo. Lo renuevas con un toque.</p>`)}
  ${ctaHtml('Enviar ›',money(total(o)),2)}`}
 function pEnv(o){if(vencido(o))return pVenc(o);const st=o.estado,est={bo:['Aún no lo envías','c-gr'],pe:['Esperando respuesta del cliente','c-pe'],ap:['El cliente lo aprobó','c-ok'],no:['El cliente no lo aprobó','c-no']}[st]||['','c-gr'];
  return `<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--gr);margin-bottom:6px">Total del presupuesto</div><div style="font-size:30px;font-weight:800">${money(total(o))}</div><span class="chip ${est[1]}" style="display:inline-block;margin-top:10px;font-size:13px">${est[0]}</span>${o.vence&&st==='pe'?`<div style="font-size:12.5px;color:var(--gr);margin-top:8px">Vale hasta el ${fechaL(o.vence)}</div>`:''}</div>
  <div class="sec">Enviar al cliente</div><div class="card">
- <button class="btn wa" data-a="envlink">💬 ${st==='bo'?'Enviar link para aprobar':'Reenviar link'}</button>
+ <button class="btn wa" data-a="envlink">${st==='bo'?'Enviar link para aprobar':'Reenviar link'}</button>
  <p style="font-size:13px;color:var(--gr);margin:8px 2px 12px">Lo ve en su celular y lo aprueba deslizando. Te avisa cuando responde.</p>
- <div class="acts"><button class="btn l" data-a="envpdf">📄 PDF por WhatsApp</button><button class="btn l" data-demo="Guarda el PDF en la carpeta Marca / Modelo">💾 Guardar PDF</button></div></div>
+ <div class="acts"><button class="btn l" data-a="envpdf">PDF por WhatsApp</button><button class="btn l" data-demo="Guarda el PDF en la carpeta Marca / Modelo">Guardar PDF</button></div></div>
  ${st==='pe'?`<div class="card" style="border-style:dashed;background:#fafcff"><small style="color:var(--gr)">Solo en el prototipo: simula la respuesta del cliente</small><div class="acts" style="margin-top:8px"><button class="btn l" data-a="simap">✓ Aprueba</button><button class="btn l" data-a="simno">✕ Rechaza</button></div></div>`:''}
- ${st==='no'?`<div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p><button class="btn l" data-a="prespend">${o.pend.length?'✓ Quedó pendiente':'📌 Dejar como pendiente'}</button></div>`:''}
- ${st==='ap'?ctaHtml('🚗 Llegó el auto: hacer recepción','','rec',true):''}`}
+ ${st==='no'?`<div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p><button class="btn l" data-a="prespend">${o.pend.length?'✓ Quedó pendiente':'Dejar como pendiente'}</button></div>`:''}
+ ${st==='ap'?ctaHtml('Llegó el auto: hacer recepción','','rec',true):''}`}
 function pVenc(o){return `<div class="card" style="text-align:center;background:#f8fafc"><div style="font-size:34px">⏰</div><b style="font-size:17px">Presupuesto vencido</b><p style="font-size:14px;color:var(--gr);margin:6px 0 0">Venció el ${fechaL(o.vence)} sin respuesta. El cliente ya no puede aprobarlo: en su link le aparece que está vencido y que te pida uno actualizado.</p><div style="font-size:28px;font-weight:800;margin-top:12px">${money(total(o))}</div></div>
  <div class="sec">¿Qué hago?</div><div class="card">
  <button class="btn ve" data-a="renovar">↻ Renovar ${o.dias||30} días</button><p style="font-size:12.5px;color:var(--gr);margin:6px 2px 12px">Mismos ítems y precios. Después reenvías el link.</p>
- <button class="btn l" data-paso="1">✏️ Revisar precios antes de renovar</button>
- <button class="btn l" style="margin-top:8px" data-a="prespend">📌 Dejar como pendiente del auto</button></div>
+ <button class="btn l" data-paso="1">Revisar precios antes de renovar</button>
+ <button class="btn l" style="margin-top:8px" data-a="prespend">Dejar como pendiente del auto</button></div>
  <p style="font-size:12.5px;color:var(--gr);text-align:center;margin-top:6px">No se borra: queda en Órdenes › Vencidos.</p>`}
 function pTrab(o){const mos=o.items.filter(i=>i.t==='mo');const sinP=!o.desde;
  const adic=o.adic||[];
- const diag=`${o.motivos.map(m=>`<label class="lbl">${esc(m)}</label><textarea rows="2" placeholder="Lo que encontraste…"></textarea>`).join('')||'<small>Primero agrega motivos en Recepción.</small>'}<button class="btn l" style="margin-top:10px" data-foto="rec">📷 Foto del diagnóstico</button>`;
+ const diag=`${o.motivos.map(m=>`<label class="lbl">${esc(m)}</label><textarea rows="2" placeholder="Lo que encontraste…"></textarea>`).join('')||'<small>Primero agrega motivos en Recepción.</small>'}<button class="btn l" style="margin-top:10px" data-foto="rec">Foto del diagnóstico</button>`;
  return `${sinP?`<div class="sec">1 · Diagnóstico ${help('El auto llegó sin presupuesto: anota lo que encontraste en cada motivo. El cliente lo ve con fotos en su link.')}</div><div class="card">${diag}</div>`:`<div class="card" style="background:#ecfdf3;border-color:#bbf7d0;color:#166534;font-weight:600;font-size:14px">✓ Viene del Presupuesto #${o.desde} aprobado</div>`}
  <div class="sec">${sinP?'2 · Cotización':'Lo que se va a hacer'} ${help('Cada mano de obra lleva sus repuestos debajo. Los insumos van al final. Toca un ítem para cambiarlo o borrarlo.')}</div>
  ${lista(o)}
  <button class="add" data-a="additem">+ Agregar trabajo o repuesto</button>
- ${sinP&&o.items.some(i=>i.t==='mo')?`<div class="card" style="margin-top:10px">${o.estado==='pe'?'<span class="chip c-pe">Enviado · esperando respuesta</span><div class="acts" style="margin-top:10px"><button class="btn l" data-a="simap">✓ Simular aprueba</button><button class="btn l" data-a="link">Reenviar</button></div>':o.aprobado?'<span class="chip c-ok">✓ El cliente aprobó la cotización</span>':`<b>3 · Enviar para que apruebe</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Le llega el diagnóstico con fotos y la cotización. Aprueba deslizando.</p><button class="btn wa" data-a="envlinkot">💬 Enviar al cliente</button>`}</div>`:''}
+ ${sinP&&o.items.some(i=>i.t==='mo')?`<div class="card" style="margin-top:10px">${o.estado==='pe'?'<span class="chip c-pe">Enviado · esperando respuesta</span><div class="acts" style="margin-top:10px"><button class="btn l" data-a="simap">✓ Simular aprueba</button><button class="btn l" data-a="link">Reenviar</button></div>':o.aprobado?'<span class="chip c-ok">✓ El cliente aprobó la cotización</span>':`<b>3 · Enviar para que apruebe</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Le llega el diagnóstico con fotos y la cotización. Aprueba deslizando.</p><button class="btn wa" data-a="envlinkot">Enviar al cliente</button>`}</div>`:''}
  <div class="sec">Opcional</div>
- ${sinP?'':fold('dg','🔍','Diagnóstico por motivo','',diag)}
- ${fold('fp','📷','Fotos de la reparación',o.fotos.rep?o.fotos.rep+' fotos':'',`<button class="btn" data-foto="rep">📷 Tomar foto</button>`)}
- ${fold('ad','🧩','Trabajo adicional',adic.length?adic.length+'':'',`<p style="font-size:14px;color:var(--gr);margin-bottom:10px">¿Encontraste algo más? Arma el adicional con fotos y el cliente lo aprueba desde su link.</p>${adic.map(t=>`<div class="pend"><span class="tag" style="background:#dbeafe;color:#1e4fa8">ENVIADO</span><b>${esc(t)}</b></div>`).join('')}<button class="btn" data-a="adic">+ Nuevo adicional</button>`)}
- ${fold('pe','📌','Quedó pendiente para otra visita',o.pend.length?o.pend.length+'':'',`${o.pend.map((t,i)=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-gr" data-pendx="${i}">✕</button></div>`).join('')}<div class="chips" style="margin-top:8px">${mos.filter(m=>!o.pend.includes(m.n)).map(m=>`<button data-pendadd="${esc(m.n)}">+ ${esc(m.n)}</button>`).join('')}</div>`)}
- ${fold('in','📝','Informe técnico','',`<textarea rows="4" placeholder="Observaciones para el cliente…"></textarea>`)}
+ ${sinP?'':fold('dg','<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>','Diagnóstico por motivo','',diag)}
+ ${fold('fp','<svg class="ico" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>','Fotos de la reparación',o.fotos.rep?o.fotos.rep+' fotos':'',`<button class="btn" data-foto="rep">Tomar foto</button>`)}
+ ${fold('ad','<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>','Trabajo adicional',adic.length?adic.length+'':'',`<p style="font-size:14px;color:var(--gr);margin-bottom:10px">¿Encontraste algo más? Arma el adicional con fotos y el cliente lo aprueba desde su link.</p>${adic.map(t=>`<div class="pend"><span class="tag" style="background:#dbeafe;color:#1e4fa8">ENVIADO</span><b>${esc(t)}</b></div>`).join('')}<button class="btn" data-a="adic">+ Nuevo adicional</button>`)}
+ ${fold('pe','<svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>','Quedó pendiente para otra visita',o.pend.length?o.pend.length+'':'',`${o.pend.map((t,i)=>`<div class="pend"><span class="tag">PENDIENTE</span><b>${esc(t)}</b><button class="chip c-gr" data-pendx="${i}">✕</button></div>`).join('')}<div class="chips" style="margin-top:8px">${mos.filter(m=>!o.pend.includes(m.n)).map(m=>`<button data-pendadd="${esc(m.n)}">+ ${esc(m.n)}</button>`).join('')}</div>`)}
+ ${fold('in','<svg class="ico" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>','Informe técnico','',`<textarea rows="4" placeholder="Observaciones para el cliente…"></textarea>`)}
  ${S.simple?'':cotProv(o)}
  ${ctaHtml('Entrega ›',money(total(o)),3)}`}
 function pEnt(o){const env=o.enviado;
  return `<div class="sec">Fase en el taller</div><div class="card"><div class="fase">${FASES.map((f,i)=>`<button data-fase="${i}" class="${o.fase===i?'on':''}"><i>${f[0]}</i>${f[1]}</button>`).join('')}</div></div>
  <div class="sec">Para el cliente</div><div class="card">
- <button class="btn wa" data-a="link">${env?'✓ Link enviado · reenviar':'💬 Enviar link al cliente'}</button>
+ <button class="btn wa" data-a="link">${env?'✓ Link enviado · reenviar':'Enviar link al cliente'}</button>
  <p style="font-size:13px;color:var(--gr);margin:8px 2px 12px">Ve su auto, las fotos y el total, y aprueba deslizando.</p>
- <div class="acts"><button class="btn l" data-demo="Envía el PDF por WhatsApp">📄 PDF por WhatsApp</button><button class="btn l" data-demo="Guarda el PDF en la carpeta Marca / Modelo">💾 Guardar PDF</button></div></div>
+ <div class="acts"><button class="btn l" data-demo="Envía el PDF por WhatsApp">PDF por WhatsApp</button><button class="btn l" data-demo="Guarda el PDF en la carpeta Marca / Modelo">Guardar PDF</button></div></div>
  <div class="sec">Antes de entregar</div>
- ${fold('qc','✅','Control de calidad',o.qc.length?o.qc.length+'/'+QC.length:'',`${QC.map((t,i)=>`<button class="check ${o.qc.includes(i)?'on':''}" data-qc="${i}"><i>✓</i>${t}</button>`).join('')}`)}
- ${S.simple?'':fold('pg','💵','Pago',o.pago,`<div class="seg" style="margin-bottom:10px">${['Pendiente','Abono','Pagado'].map(t=>`<button data-pago="${t}" class="${o.pago===t?'on':''}">${t}</button>`).join('')}</div><div class="seg">${['Transferencia','Efectivo','Tarjeta'].map(t=>`<button data-tog>${t}</button>`).join('')}</div>`)}
- ${fold('mt','🛢️','Próxima mantención','',`<div class="g2"><div><label class="lbl">En km</label><input inputmode="numeric" placeholder="10.000"></div><div><label class="lbl">O en meses</label><input inputmode="numeric" placeholder="6"></div></div>`)}
- ${fold('hi','📸','Subir a historias','',`<button class="btn l" data-demo="Arma la historia con fotos y trabajos">Crear historia</button>`)}
+ ${fold('qc','<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>','Control de calidad',o.qc.length?o.qc.length+'/'+QC.length:'',`${QC.map((t,i)=>`<button class="check ${o.qc.includes(i)?'on':''}" data-qc="${i}"><i>✓</i>${t}</button>`).join('')}`)}
+ ${S.simple?'':fold('pg','<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5h.01M17.5 14.5h.01"/></svg>','Pago',o.pago,`<div class="seg" style="margin-bottom:10px">${['Pendiente','Abono','Pagado'].map(t=>`<button data-pago="${t}" class="${o.pago===t?'on':''}">${t}</button>`).join('')}</div><div class="seg">${['Transferencia','Efectivo','Tarjeta'].map(t=>`<button data-tog>${t}</button>`).join('')}</div>`)}
+ ${fold('mt','<svg class="ico" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>','Próxima mantención','',`<div class="g2"><div><label class="lbl">En km</label><input inputmode="numeric" placeholder="10.000"></div><div><label class="lbl">O en meses</label><input inputmode="numeric" placeholder="6"></div></div>`)}
+ ${fold('hi','<svg class="ico" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>','Subir a historias','',`<button class="btn l" data-demo="Arma la historia con fotos y trabajos">Crear historia</button>`)}
  ${ctaHtml(o.estado==='en'?'✓ Entregado':'Marcar como entregado','',4,true)}`}
 function ctaHtml(t,der,next,ve){return `<div data-cta='${JSON.stringify({t,der,next,ve:!!ve})}'></div>`}
 function enlazar(ot,pr){const ins=ot.items.every(i=>i.t==='ins');ot.items=(ins?[]:ot.items).concat(JSON.parse(JSON.stringify(pr.items)));
@@ -304,7 +305,7 @@ function recibir(pr){const n={id:'o'+Date.now(),num:S.n++,tipo:'OT',pat:pr.pat,e
 function pendDe(pat,sin){const l=[];S.ordenes.forEach(o=>{if(o.pat===pat&&o.id!==sin)(o.pend||[]).forEach(t=>{if(!l.includes(t))l.push(t)})});const cur=ord();return l.filter(t=>!(cur&&cur.motivos.includes(t)))}
 
 /* ---------- render ---------- */
-function render(){app.innerHTML=(S.simple?'<div class="modo">👶 Modo simple activado</div>':'')+'<div class="proto">Prototipo con datos inventados · nada se guarda en la app real</div><div class="view">'+(V[R.v]||V.inicio)()+'</div>';
+function render(){app.innerHTML=(S.simple?'<div class="modo">Modo simple activado</div>':'')+'<div class="proto">Prototipo con datos inventados · nada se guarda en la app real</div><div class="view">'+(V[R.v]||V.inicio)()+'</div>';
  document.body.classList.toggle('en-orden',R.v==='orden');document.querySelectorAll('#bar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===R.v));
  const c=app.querySelector('[data-cta]');const cta=$('#cta');
  if(c){const d=JSON.parse(c.dataset.cta);cta.innerHTML=`<div class="in"><button class="${d.ve?'ve':''}" data-next="${d.next}"><span>${esc(d.t)}</span>${d.der?`<span>${esc(d.der)}</span>`:''}</button></div>`;if(d.der){const b=cta.querySelector('button');b.innerHTML=`<span>Total ${esc(d.der)}</span><span>${esc(d.t)}</span>`}}else cta.innerHTML='';
@@ -323,19 +324,19 @@ function hNuevo(){hoja(`<h2>¿Qué auto llega? <button class="x" data-a="cerrar"
  <input id="np" class="big-pat" maxlength="6" placeholder="AB·CD12" autocomplete="off" autocapitalize="characters" spellcheck="false">
  <div id="nrec"><p style="font-size:13px;color:var(--gr);text-align:center;margin-top:8px">Prueba con <b>LMNB55</b> (tiene presupuesto aprobado), <b>KXPL42</b> o una patente nueva.</p></div>
  <div style="font-weight:800;margin:16px 2px 8px">¿Qué vas a hacer?</div>
- <button class="opt" data-crear="Presupuesto" disabled><i>📝</i><span><b>Solo cotizar</b><small>Presupuesto por PDF o link. Sin recepción</small></span></button>
- <button class="opt" data-crear="OT" disabled><i>🚗</i><span><b>Recibir auto</b><small>Orden de trabajo: recepción, diagnóstico y trabajo. Si tiene presupuesto, lo enlazas</small></span></button>
- <button class="opt" data-crear="Pre" disabled><i>🔍</i><span><b>Revisión pre-compra</b><small>Informe con fotos de un usado</small></span></button>`);
+ <button class="opt" data-crear="Presupuesto" disabled><i><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg></i><span><b>Solo cotizar</b><small>Presupuesto por PDF o link. Sin recepción</small></span></button>
+ <button class="opt" data-crear="OT" disabled><i><svg class="ico" viewBox="0 0 24 24"><path d="M5 17v-5l2-5h10l2 5v5z"/><path d="M5 12h14"/><circle cx="8.5" cy="14.5" r=".8"/><circle cx="15.5" cy="14.5" r=".8"/></svg></i><span><b>Recibir auto</b><small>Orden de trabajo: recepción, diagnóstico y trabajo. Si tiene presupuesto, lo enlazas</small></span></button>
+ <button class="opt" data-crear="Pre" disabled><i><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></i><span><b>Revisión pre-compra</b><small>Informe con fotos de un usado</small></span></button>`);
  const i=$('#np');setTimeout(()=>i.focus(),350);
  i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);const p=i.value,ok=p.length===6,a=S.autos[p],r=$('#nrec');
   document.querySelectorAll('[data-crear]').forEach(b=>b.disabled=p.length<5);
   if(!ok){r.innerHTML=p.length?'<p style="font-size:13px;color:var(--gr);text-align:center;margin-top:8px">La patente tiene 6 caracteres.</p>':'';return}
-  if(a){const c=S.clientes[a.cli]||{},pe=pendDe(p,null);r.innerHTML=`<div class="ok-rec">✓ ${esc(a.marca)} ${esc(a.modelo)} ${esc(a.anio)} · ${esc(c.nombre||'')}${pe.length?`<br><small style="color:#92400e;font-weight:700">📌 Tiene ${pe.length} pendiente${pe.length>1?'s':''}</small>`:''}${S.ordenes.some(x=>esP(x)&&x.pat===p&&!x.ot&&x.estado==='ap')?'<br><small style="color:#1e40af;font-weight:700">📝 Tiene un presupuesto aprobado: elige Recibir auto</small>':''}</div>`;vib(15)}
+  if(a){const c=S.clientes[a.cli]||{},pe=pendDe(p,null);r.innerHTML=`<div class="ok-rec">✓ ${esc(a.marca)} ${esc(a.modelo)} ${esc(a.anio)} · ${esc(c.nombre||'')}${pe.length?`<br><small style="color:#92400e;font-weight:700">Tiene ${pe.length} pendiente${pe.length>1?'s':''}</small>`:''}${S.ordenes.some(x=>esP(x)&&x.pat===p&&!x.ot&&x.estado==='ap')?'<br><small style="color:#1e40af;font-weight:700">Tiene un presupuesto aprobado: elige Recibir auto</small>':''}</div>`;vib(15)}
   else r.innerHTML='<div class="new-rec">Auto nuevo. Después completas marca, modelo y cliente en el paso <b>Auto</b>.</div>'}}
 function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?(it.k==='Tercerizado'?'ter':it.t):'mo';HI={manT:!!it,manD:!!it};
  hoja(`<h2>${it?'Editar':'Agregar'} <button class="x" data-a="cerrar">✕</button></h2>
  <input id="hn" placeholder="Escribe: mantención frenos, pastillas…" value="${esc(it?it.n:'')}" autocomplete="off">
- <div id="hfrec" class="${it?'oculto':''}" style="margin-top:10px"><div style="font-size:12px;font-weight:800;color:#6b7a93;letter-spacing:.5px;margin-bottom:6px">⚡ FRECUENTES</div><div class="chips" id="hfc"><button data-frec="mant">🛢️ Mantención motor</button><button data-frec="fren">🛑 Frenos</button></div><div id="hfv"></div></div>
+ <div id="hfrec" class="${it?'oculto':''}" style="margin-top:10px"><div style="font-size:12px;font-weight:800;color:#6b7a93;letter-spacing:.5px;margin-bottom:6px">FRECUENTES</div><div class="chips" id="hfc"><button data-frec="mant">Mantención motor</button><button data-frec="fren">Frenos</button></div><div id="hfv"></div></div>
  <div class="seg" id="ht" style="margin:10px 0 4px">${[['mo','Mano de obra'],['rep','Repuesto'],['ins','Insumo'],['ter','Tercerizado']].map(([k,t])=>`<button data-t="${k}" class="${T===k?'on':''}">${t}</button>`).join('')}</div>
  <p id="hdet" style="font-size:12.5px;color:var(--gr);margin:2px 2px 0;min-height:18px"></p>
  <div id="hrep" class="${T==='rep'?'':'oculto'}"><label class="lbl">Calidad</label><div class="seg" id="hk">${['Alternativo','Original'].map(k=>`<button data-k="${k}" class="${(it&&it.k||'Alternativo')===k?'on':''}">${k}</button>`).join('')}</div>
@@ -353,7 +354,7 @@ function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?(i
   const h=t!=='mo'&&n.trim()?histAuto(o,n):null;$('#hhist').textContent=h||'';$('#hfrec').classList.toggle('oculto',!!n.trim()||!!it)};
  hn.oninput=upd;hd.addEventListener('change',upd);upd();setTimeout(()=>{if(!it)hn.focus()},350)}
 const FREC={mant:[['Mantención de motor',35000],['Mantención de motor con cambio de bujías',50000],['Mantención de motor con cambio de filtro de combustible',55000],['Mantención de motor con cambio de bujías y filtro de combustible',70000]],
- fren:[['Mantención sistema de freno delantero',30000],['Mantención sistema de freno trasero',30000],['Mantención sistema de freno trasero eléctrico',75000],['Mantención sistema de freno delantero y trasero',60000],['Mantención sistema de freno delantero y trasero eléctrico',105000]]};
+ fren:[['Revisión y mantención del sistema de frenos delantero',30000],['Revisión y mantención del sistema de frenos trasero',30000],['Revisión y mantención del sistema de frenos trasero eléctrico',75000],['Revisión y mantención del sistema de frenos delantero y trasero',60000],['Revisión y mantención del sistema de frenos delantero y trasero eléctrico',105000]]};
 let HI={};function selT(t){$('#sheet').dataset.t=t;document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#hrep').classList.toggle('oculto',t!=='rep')}
 
 /* ---------- clics ---------- */
@@ -377,7 +378,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  if(d.pago){o.pago=d.pago;save();render();return}
  if(d.pendadd){o.pend.push(d.pendadd);vib(12);save();render();return}
  if(d.pendx!=null){o.pend.splice(+d.pendx,1);save();render();return}
- if(d.foto){o.fotos[d.foto]++;vib(15);save();toast('📷 Foto agregada (de prueba)');render();return}
+ if(d.foto){o.fotos[d.foto]++;vib(15);save();toast('Foto agregada (de prueba)');render();return}
  if(d.enlazar){enlazar(o,S.ordenes.find(x=>x.id===d.enlazar));vib(20);toast('✓ Presupuesto enlazado');render();return}
  if(d.item){hItem(o.items.find(i=>i.id==d.item));return}
  if(d.tog!=null){b.classList.toggle('on');vib(6);return}
@@ -395,13 +396,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  else if(a==='cerrar')cerrar();
  else if(a==='renovar'){o.vence=masDias(o.dias||30);vib([10,40,10]);save();render();toast('↻ Renovado hasta el '+fechaL(o.vence)+' · reenvíale el link')}
  else if(a==='leerfoto'){const l=o.items.filter(i=>!i.p&&i.t!=='mo');if(!l.length){toast('No hay repuestos por cotizar');return}
-  l.forEach(i=>{const h=HISTP.find(x=>nz(i.n).includes(x[0]));const costo=h?(h[1]+h[2])/2*0.6:15000;i.p=Math.round(costo/(1-0.2)*1.19/100)*100});vib([10,40,10]);save();render();toast('📸 Leí '+l.length+' precio'+(l.length>1?'s':'')+' · margen de Don José (20%) aplicado')}
+  l.forEach(i=>{const h=HISTP.find(x=>nz(i.n).includes(x[0]));const costo=h?(h[1]+h[2])/2*0.6:15000;i.p=Math.round(costo/(1-0.2)*1.19/100)*100});vib([10,40,10]);save();render();toast('Leí '+l.length+' precio'+(l.length>1?'s':'')+' · margen de Don José (20%) aplicado')}
  else if(a==='envlink'){if(o.estado==='bo')o.estado='pe';o.vence=masDias(o.dias||30);vib(15);save();toast('En la app real: abre WhatsApp del cliente con el link');render()}
  else if(a==='envpdf'){if(o.estado==='bo')o.estado='pe';o.vence=masDias(o.dias||30);vib(15);save();toast('En la app real: abre WhatsApp con el PDF listo');render()}
  else if(a==='envlinkot'){o.estado='pe';vib(15);save();toast('En la app real: le llega el diagnóstico y la cotización');render()}
  else if(a==='simap'){if(esP(o))o.estado='ap';else{o.estado='re';o.aprobado=true;o.fase=1}vib([10,40,10]);save();toast('✓ El cliente aprobó');render()}
  else if(a==='simno'){o.estado='no';vib(15);save();render()}
- else if(a==='prespend'){o.items.filter(i=>i.t==='mo').forEach(m=>{if(!o.pend.includes(m.n))o.pend.push(m.n)});o.fin=true;vib(15);save();toast('📌 Quedó pendiente para la próxima visita');render()}
+ else if(a==='prespend'){o.items.filter(i=>i.t==='mo').forEach(m=>{if(!o.pend.includes(m.n))o.pend.push(m.n)});o.fin=true;vib(15);save();toast('Quedó pendiente para la próxima visita');render()}
  else if(a==='atras')history.back();
  else if(a==='copiar'){try{navigator.clipboard.writeText(o.pat)}catch(x){}vib(15);b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})}
  else if(a==='additem'){hItem(null)}

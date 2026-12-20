@@ -214,7 +214,7 @@ function findInv(t,iid){if(iid){var b=byId(S.inv,iid);if(b)return b}var n=norm(t
 function calc(it){var inv=findInv(it.n,it.iid),D=num(it.c),M=null,cf=S.cfg;
  var r={name:inv?inv.name:it.n,inv:inv,E:null};
  if(D!==null&&D<0){r.bad='El costo no puede ser negativo';return r}
- var mgI=(it.mg!=null&&it.mg!==''&&+it.mg>0&&+it.mg<95)?+it.mg/100:null;if(D!==null)M=(mgI!==null&&(it.t==='Original'||it.t==='Alternativo'))?D/(1-mgI):it.t==='Original'?D/(1-cf.mo):it.t==='Alternativo'?D/(1-cf.ma):it.t==='Tercerizado'?D/(1-(cf.mt==null||isNaN(cf.mt)?.1:cf.mt)):D;else if(inv&&inv.price!=null)M=inv.price;
+ var mgI=(it.mg!=null&&it.mg!==''&&+it.mg>0&&+it.mg<95)?+it.mg/100:null;if(D!==null)M=it.pf?D:(mgI!==null&&(it.t==='Original'||it.t==='Alternativo'))?D/(1-mgI):it.t==='Original'?D/(1-cf.mo):it.t==='Alternativo'?D/(1-cf.ma):it.t==='Tercerizado'?D/(1-(cf.mt==null||isNaN(cf.mt)?.1:cf.mt)):D;else if(inv&&inv.price!=null)M=inv.price;
  if(M===null||!String(it.n).trim())return r;
  var q=num(it.q);if(q===null)q=1;if(q<=0){r.bad='La cantidad debe ser mayor que 0';return r}
  r.q=q;r.E=Math.round(q*M);r.F=Math.round(r.E/(1+cf.iva));r.G=r.E-r.F;return r}
@@ -980,7 +980,7 @@ document.addEventListener('change',function(e){var t=e.target,d=S.d;
   t.value='';
  }
  if((t.id==='recfile'||t.id==='recfile2')&&t.files&&t.files.length){Array.prototype.slice.call(t.files).forEach(function(f){if(d.recFotos.length>=12){toast('Máximo 12 fotos de recepción');return}compressImage(f,function(u){if(d.recFotos.length<12){d.recFotos.push(phNew(u));flush();rRecFotos();toast('Foto de recepción ('+d.recFotos.length+')')}},720)});t.value=''}
- if(t.id==='fi'&&t.files[0]){var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.inv||!o.cli||!o.cfg||!o.d)throw 1;if(o.photos){Object.keys(o.photos).forEach(function(k){phPut(k,o.photos[k])});delete o.photos}S=o;migrar();migrarFotos();flush();toast('Respaldo cargado');go('mas')}catch(er){toast('Ese archivo no es un respaldo válido')}};r.readAsText(t.files[0])}});
+ if(t.id==='fi'&&t.files[0]){var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(o&&o.innocarHistorial&&window.impHist){window.impHist(o);return}if(!o.inv||!o.cli||!o.cfg||!o.d)throw 1;if(o.photos){Object.keys(o.photos).forEach(function(k){phPut(k,o.photos[k])});delete o.photos}S=o;migrar();migrarFotos();flush();toast('Respaldo cargado');go('mas')}catch(er){toast('Ese archivo no es un respaldo válido')}};r.readAsText(t.files[0])}});
 var oa=act;act=function(a,e){var p=a.split(':');if(p[0]==='pickc'){S.d.cli=+p[1];save();$('#cs').value='';$('#csr').innerHTML='';rCsel();rParsed();return}if(p[0]==='pick')e&&e.preventDefault&&0;oa(a,e)};
 document.addEventListener('mousedown',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-a')&&e.target.parentNode&&e.target.parentNode.className==='sug')e.preventDefault()});
 var started=false;function start(){if(started)return;started=true;migrarFotos();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}flush();go('pegar')}
@@ -3500,9 +3500,9 @@ var tipoN=function(d,c){return esOT(d)?'OT':esR(d)?'Pre-compra':c?'Presup.':'Pre
 var FTK=['diag','rep','repar','qc'];
 var FASES=[['<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>','Diagnóstico'],['<svg class="ico" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>','Repuestos'],['<svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>','Reparación'],['<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>','Control']];
 function chip(d){
- if(esR(d))return cerrado(d)?['Listo','c-ok']:['Revisando','c-di'];
+ if(esR(d))return cerrado(d)?['Informe enviado','c-ok']:['Revisando','c-di'];
  if(esOT(d)){if(cerrado(d))return['Entregado','c-gr'];if(d.pvEsperaApr&&!aprob(d)&&!d.pvDesde)return['Por aprobar','c-pe'];var f=faseT(d)||'diag';return f==='diag'?['Diagnóstico','c-di']:f==='rep'?['Repuestos','c-re']:f==='repar'?['Reparando','c-re']:['Listo','c-ok']}
- if(vencido(d))return['Vencido','c-gr'];if(aprob(d))return['Aprobado','c-ok'];if(rech(d))return['No aprobado','c-no'];
+ if(vencido(d))return['Vencido','c-gr'];if(aprob(d))return['Aprobado','c-ok'];if(rech(d))return d.pvPend?['Pendiente','c-pe']:['No aprobado','c-no'];
  if(!enviado(d)&&DV(d).nPc)return['Faltan precios','c-pe'];if(enviado(d))return['Por aprobar','c-pe'];return['En cotización','c-gr']}
 var PASOS=['Auto','Recepción','Trabajo','Entrega'],PASOS_P=['Cliente y auto','Cotización','Enviar'],PASOS_R=['Auto','Revisión','Informe'];
 var pasos=function(d){return esP(d)?PASOS_P:esR(d)?PASOS_R:PASOS};
@@ -3659,14 +3659,15 @@ function pEnv(d){if(vencido(d))return pVenc(d);var st=aprob(d)?'ap':rech(d)?'no'
  +'<p style="font-size:13px;color:var(--gr);margin:8px 2px 12px">Lo ve en su celular y lo aprueba deslizando. Te avisa cuando responde.</p>'
  +'<div class="acts"><button class="btn l" data-a="envpdf">PDF por WhatsApp</button><button class="btn l" data-a="pdfloc">Guardar PDF</button></div></div>'
  +(st==='pe'?'<div class="card"><b>¿Te respondió por otro lado?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Si te contestó por WhatsApp o en persona, márcalo aquí.</p><div class="acts"><button class="btn l" data-a="manap">✓ Aprobó</button><button class="btn l" data-a="manno">✕ No aprobó</button></div></div>':'')
- +(st==='no'?'<div class="card"><b>¿Cambió de opinión?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Si después te dice que sí lo quiere hacer, márcalo aprobado. Queda anotado que lo aprobaste tú.</p><button class="btn ve" data-a="reaprobar">Marcar como aprobado</button></div><div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p><button class="btn l" data-a="prespend">'+((d.pend||[]).length?'✓ Quedó pendiente':'Dejar como pendiente')+'</button></div>':'')
+ +(st==='no'?'<div class="card"><b>¿Cambió de opinión?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Si después te dice que sí lo quiere hacer, márcalo aprobado. Queda anotado que lo aprobaste tú.</p><button class="btn ve" data-a="reaprobar">Marcar como aprobado</button></div><div class="card"><b>¿Lo quiere hacer más adelante?</b><p style="font-size:13.5px;color:var(--gr);margin:4px 0 10px">Déjalo pendiente y te lo recuerdo cuando el auto vuelva.</p>'+pendBtn(d)+'</div>':'')
  +(st==='ap'&&r.manual&&r.fecha?'<div class="card" style="font-size:13.5px;color:var(--gr)">Aprobado por ti el '+fechaL(r.fecha)+'.</div>':'')
  +(st==='ap'?ctaHtml('Llegó el auto: hacer recepción','','rec',true):'')}
+function pendBtn(d){return d.pvPend?'<button class="btn" style="background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;cursor:default" disabled>✓ Marcado como pendiente</button><button class="btn l" style="margin-top:8px" data-a="prespendno">Cancelar (vuelve a quedar '+(vencido(d)?'vencido':'rechazado')+')</button>':'<button class="btn l" data-a="prespend">Marcar como pendiente</button>'}
 function pVenc(d){return '<div class="card" style="text-align:center;background:#f8fafc"><b style="font-size:17px">Presupuesto vencido</b><p style="font-size:14px;color:var(--gr);margin:6px 0 0">Venció el '+fechaL(venceDe(d))+' sin respuesta. El cliente ya no puede aprobarlo: en su link le aparece que está vencido y que te pida uno actualizado.</p><div style="font-size:28px;font-weight:800;margin-top:12px">'+money(total(d))+'</div></div>'
  +'<div class="sec">¿Qué hago?</div><div class="card">'
  +'<button class="btn ve" data-a="renovar">↻ Renovar '+(+d.pvDias||30)+' días</button><p style="font-size:12.5px;color:var(--gr);margin:6px 2px 12px">Mismos ítems y precios. Después reenvías el link.</p>'
  +'<button class="btn l" data-paso="1">Revisar precios antes de renovar</button>'
- +'<button class="btn l" style="margin-top:8px" data-a="prespend">Dejar como pendiente del auto</button></div>'
+ +'<div style="margin-top:8px">'+pendBtn(d)+'</div></div>'
  +'<p style="font-size:12.5px;color:var(--gr);text-align:center;margin-top:6px">No se borra: queda en Órdenes › Vencidos.</p>'}
 function adFila(a,d){var t=adTotal(a,d),tg=a.est==='aprobado'?['APROBADO','background:#dcfce7;color:#166534']:a.est==='rechazado'?['NO APROBADO','background:#fee2e2;color:#b91c1c']:['ENVIADO','background:#dbeafe;color:#1e4fa8'];
  return '<div class="pend" style="display:block"><div style="display:flex;gap:8px;align-items:center"><span class="tag" style="'+tg[1]+'">'+tg[0]+'</span><b style="flex:1">'+esc(a.tit||'Adicional '+a.n)+'</b>'+(t?'<b>'+money(t)+'</b>':'')+'</div>'+(a.urg===false?'<small style="display:block;color:#92400e;font-weight:700;margin-top:4px">Puede esperar · bajo responsabilidad del cliente</small>':a.urg?'<small style="display:block;color:#b91c1c;font-weight:700;margin-top:4px">Urgente</small>':'')+(a.sino?'<small style="display:block;color:var(--gr);margin-top:4px">Si no se repara: '+esc(a.sino)+'</small>':'')+'</div>'}
@@ -3846,8 +3847,8 @@ SR.addEventListener('click',function(e){var b=e.target.closest('button,[data-a],
  else if(a==='motadd'){var mv=$('#motx').value.trim();if(mv&&d.rec.mot.indexOf(mv)<0){if(d.rec.mot.length>=12){toast('Máximo 12 motivos');return}d.rec.mot.push(mv);flush();render()}}
  else if(a==='rvedit'){R.rvEdit=!R.rvEdit;render()}
  else if(a==='rvadd'){var rn=($('#rvn').value||'').trim();if(!rn)return;var gn=$('#rvg').value||'Otros',gg=rvPropia(d),gx=gg.filter(function(z){return z.t===gn})[0];if(!gx){gx={t:gn,i:[]};gg.push(gx)}gx.i.push([rvNk(),rn,'est']);vib(15);flush();render()}
- else if(a==='revwa'){flush();try{revWA()}catch(er){toast('No se pudo preparar el mensaje')}}
- else if(a==='pdfwa'){flush();try{pdfWa()}catch(er){}}
+ else if(a==='revwa'){flush();try{openWA();rvTerminar(d)}catch(er){toast('No se pudo abrir WhatsApp')}}
+ else if(a==='pdfwa'){flush();try{pdfWa();if(esR(d))rvTerminar(d)}catch(er){}}
  else if(a==='pdfloc'){flush();try{pdfLocal()}catch(er){}}
  else if(a==='envlink'){if(!d.pvBase)d.pvBase=todayISO();enviarLink();vib(15)}
  else if(a==='envpdf'){if(!enviado(d)){d.pvEnvPdf=ahoraISO();if(!d.pvBase)d.pvBase=todayISO()}flush();try{pdfWa()}catch(er){}vib(15);render()}
@@ -3857,7 +3858,8 @@ SR.addEventListener('click',function(e){var b=e.target.closest('button,[data-a],
  else if(a==='manap'){marcarResp(d,'aprobado');vib([10,40,10]);toast('✓ Marcado como aprobado');render()}
  else if(a==='manno'){marcarResp(d,'rechazado');vib(15);render()}
  else if(a==='reaprobar'){try{act('reapr')}catch(er){}d.pvFin=false;d.pend=[];flush();render()}
- else if(a==='prespend'){d.pend=d.pend||[];docMOs(d).forEach(function(mn){if(d.pend.indexOf(mn)<0)d.pend.push(mn)});d.pvFin=true;vib(15);flush();toast('Quedó pendiente para la próxima visita');render()}
+ else if(a==='prespend'){d.pend=d.pend||[];var ls=docMOs(d);if(!ls.length)ls=(d.items||[]).map(function(it){return String(it.n||'').trim()}).filter(Boolean);if(!ls.length)ls=['Presupuesto N° '+d.num];d.pvPendAdd=[];ls.forEach(function(mn){if(d.pend.indexOf(mn)<0){d.pend.push(mn);d.pvPendAdd.push(mn)}});d.pvPend=true;vib(15);flush();toast('Marcado como pendiente');render()}
+ else if(a==='prespendno'){var ad=d.pvPendAdd||[];d.pend=(d.pend||[]).filter(function(x){return ad.indexOf(x)<0});delete d.pvPend;delete d.pvPendAdd;vib(10);flush();toast('Ya no está pendiente');render()}
  else if(a==='renovar'){d.pvBase=todayISO();vib([10,40,10]);flush();render();toast('↻ Renovado hasta el '+fechaL(venceDe(d))+' · reenvíale el link')}
  else if(a==='leerfoto'){flush();try{cotAbrir()}catch(er){toast('No se pudo abrir el lector')}}
  else if(a==='pedirprecios'){var pc=itV(d).filter(function(i){return i.p==null&&i.t!=='mo'});if(!pc.length){toast('No hay repuestos por cotizar');return}var D=DV(d),msg='Hola 👋 necesito precio de:\n'+pc.map(function(i){return '• '+i.n+(i.it.q&&i.it.q!=='1'?' (x'+i.it.q+')':'')}).join('\n')+'\nPara: '+[D.P.marca,D.P.modelo,D.P.anio].filter(Boolean).join(' ')+(D.P.chasis?'\nVIN: '+D.P.chasis:'')+'\nGracias. INNOCAR';window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(msg))}
@@ -3876,6 +3878,7 @@ SR.addEventListener('click',function(e){var b=e.target.closest('button,[data-a],
  else if(a==='simple'){if(simple()&&!confirm('¿Salir del modo simple?'))return;S.cfg.pvSimple=!simple();vib(15);flush();render();toast(simple()?'Modo simple: se ocultan costos, caja y ajustes':'Modo completo')}
 });
 SR.addEventListener('click',function(e){var b=e.target.closest('[data-dgsel]');if(!b)return;cerrarSh();pedirFoto('dg',b.dataset.dgsel)});
+function rvTerminar(d){if(!esR(d)||d.estado==='Finalizada')return;var a=d.estado;d.estado='Finalizada';d.pvFin=true;try{regAdd(d,'est','Envió el informe: pre-compra terminada',a)}catch(e){}flush();setTimeout(function(){render();toast('Informe enviado · pre-compra terminada')},600)}
 function rvSet(d,k,v){if(k==='tes'){var cur=rvItems(d).filter(function(x){return x.k==='tes'})[0].s;d.rec.tes=cur===v?[]:(v==='ok'?['Ninguno']:[(d.rec.tes||[]).filter(function(x){return x!=='Ninguno'}).join(', ')||'Testigo encendido']);return}
  var it=k==='esc'?d.rv.esc:rvIt(k);it.s=it.s===v?'':v}
 function guardarItem(d,id){var n=$('#hn').value.trim();if(!n){$('#hn').focus();return}var t=$('#sheet').dataset.t,c=String($('#hp').value).replace(/\D/g,''),q=String($('#hq').value).replace(',','.').trim()||'1',kq=($('#hk .on')||{dataset:{}}).dataset.k,mo=(t==='rep'||t==='ter')?($('#hd').value||null):null,T=tLeg(t,kq);
@@ -3946,6 +3949,32 @@ try{var _fxcPV=fxCerrar;fxCerrar=function(){var r=_fxcPV.apply(this,arguments);i
 window.INNOCAR_PV={render:render,go:pgo,abrir:abrirOrden,estado:function(){return{v:R.v,legado:PV.legado}}};
 })();
 
+
+/* ===== Historial: carga los presupuestos PDF antiguos como órdenes (sin borrar nada) ===== */
+window.impHist=function(o){var nc=0,nv=0,nd=0,sk=0,ya={};
+ function hs(t){var h=5381,i=t.length;while(i)h=(h*33)^t.charCodeAt(--i);return(h>>>0).toString(36)}
+ S.saved.forEach(function(x){if(x.imp)ya[x.imp]=1});
+ (o.docs||[]).forEach(function(h,ix){var key='pdf:'+h.archivo+'|'+h.num+'|'+h.total;if(ya[key]){sk++;return}ya[key]=1;
+  var c=null;
+  if(!h.generico&&(h.nombre||h.rut)){
+   if(h.rut)c=S.cli.filter(function(x){return x.rut&&rutN(x.rut)===rutN(h.rut)})[0];
+   if(!c&&h.nombre){var n=norm(h.nombre);c=S.cli.filter(function(x){return norm(x.name)===n})[0]}
+   if(!c&&h.nombre&&!h.rut){var n2=norm(h.nombre);c=S.cli.filter(function(x){var m=norm(x.name);return m.length>8&&(m.indexOf(n2)===0||n2.indexOf(m)===0)})[0]}
+   if(!c){c={id:nextId(S.cli),name:String(h.nombre||'Cliente').toUpperCase(),tipo:'Persona',rut:h.rut||'',cel:h.cel||'',dir:h.dir||'',email:'',obs:''};S.cli.push(c);nc++}
+   else{if(!c.rut&&h.rut)c.rut=h.rut;if(!c.cel&&h.cel)c.cel=h.cel;if(!c.dir&&h.dir)c.dir=h.dir;if(h.nombre&&h.nombre.length>c.name.length&&norm(h.nombre).indexOf(norm(c.name))===0)c.name=h.nombre.toUpperCase()}}
+  if(h.patente){var v=findVeh(h.patente);if(!v){v={id:nextId(S.veh),patente:h.patente.toUpperCase()};S.veh.push(v);nv++}
+   ['marca','modelo','anio'].forEach(function(k){if(h[k]&&!v[k])v[k]=h[k]});if(h.vin&&!v.chasis)v.chasis=h.vin;if(h.km&&!v.km)v.km=h.km;
+   if(c&&!v.cliId){v.cliId=c.id;v.dueno=c.name;v.rut=c.rut||''}}
+  var d=newDraft(h.num?'H'+h.num:'H');d.uid='imp_'+hs(key);d.imp=key;d.doc=h.ot?'Orden de Trabajo':'Presupuesto';d.estado=h.ot?'Finalizada':'Pendiente de aprobación';
+  d.fecha=h.fecha||todayISO();d.cli=c?c.id:null;d.ov={patente:h.patente||'',nombre:c?c.name:'',rut:c?(c.rut||''):'',marca:h.marca||'',modelo:h.modelo||'',anio:h.anio||''};if(h.vin)d.ov.chasis=h.vin;
+  d.cel=h.cel||(c&&c.cel)||'';d.dir=h.dir||'';d.km=h.km||'';d.rec.kmi=h.km||'';d.rec.mot=h.titulo?[h.titulo]:[];d.obs[0]=h.obs||'';d.hist=1;
+  d.items=(h.items||[]).map(function(i,k){return{id:'h'+k,q:String(i.q||1),n:i.n,t:i.t,c:String(i.pu),pf:1}});
+  if(h.ot){d.pvFin=true;d.qc={ok:true};d.pago={est:'Pagado',fecha:d.fecha,medio:'Histórico'}}
+  d.updatedAt=d.fecha+'T12:00:00.000Z';S.saved.push(d);nd++});
+ flush();try{if(typeof render==='function')render()}catch(e){}
+ try{if(window.PVrender)PVrender()}catch(e){}
+ toast(nd?('Historial cargado: '+nd+' órdenes · '+nc+' clientes y '+nv+' autos nuevos'+(sk?' · '+sk+' ya estaban':'')):'Ese historial ya estaba cargado');
+};
 idb(start);setTimeout(start,4000);
 })();
 </script><script>if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){});}</script><script src="mejoras.js"></script><script src="drive.js"></script></body></html>

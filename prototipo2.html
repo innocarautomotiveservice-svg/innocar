@@ -96,6 +96,32 @@ nav.bar .fab{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:v
 .oculto{display:none!important}
 svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}.fold svg.ico{display:inline-block;width:18px;height:18px;margin:0 6px -3px 0;color:#1d4fa3}.fold.has svg.ico{color:inherit}.fase svg.ico{width:20px;height:20px}button.fold{gap:0}[data-vervenc] svg.ico{display:inline-block;width:18px;height:18px;margin:0 6px -3px 0}
 .rvi{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef1f6}.rvi:last-child{border-bottom:0}.rvn{flex:1;min-width:0;font-weight:600;font-size:15px}.rvn small{display:block;font-weight:500;color:var(--gr);font-size:12.5px;margin-top:2px}.rvb{display:flex;gap:4px;flex:0 0 auto}.rvb button{border:1px solid #d6deea;background:#fff;border-radius:10px;padding:7px 8px;font-size:12px;font-weight:700;color:#4a5f82}.rvb button.on.ok{background:#16a34a;border-color:#16a34a;color:#fff}.rvb button.on.am{background:#d97706;border-color:#d97706;color:#fff}.rvb button.on.ro{background:#dc2626;border-color:#dc2626;color:#fff}.rvx{border:0;background:#fde2e2;color:#9b1c1c;border-radius:10px;width:36px;height:36px;font-weight:700}.rvres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.rvres div{border-radius:12px;padding:10px 4px;font-size:13px;font-weight:600}.rvres b{display:block;font-size:24px}.rvres .ok{background:#dcfce7;color:#166534}.rvres .am{background:#fef3c7;color:#92400e}.rvres .ro{background:#fee2e2;color:#991b1b}.rvtag{font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px}.rvtag.ro{background:#fee2e2;color:#991b1b}.rvtag.am{background:#fef3c7;color:#92400e}.rvc{display:block;width:100%;text-align:left;border:1.5px solid #d6deea;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px}.rvc:last-child{margin-bottom:0}.rvc small{display:block;color:var(--gr);font-size:12.5px}.rvc.on.ok{border-color:#16a34a;background:#f0fdf4}.rvc.on.am{border-color:#d97706;background:#fffbeb}.rvc.on.ro{border-color:#dc2626;background:#fef2f2}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fuentes/barlow-cond-700.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(fuentes/barlow-cond-800.woff2) format('woff2')}
+body.tt{--fo:#0e1936;--bo:#27407a;--tx:#eef3fc;--gr:#93a8d2;--az:#1d5bb8;--az2:#7fb3ff;background:repeating-linear-gradient(45deg,rgba(255,255,255,.022) 0 6px,transparent 6px 12px),repeating-linear-gradient(-45deg,rgba(0,0,0,.2) 0 6px,transparent 6px 12px),#0e1936;background-attachment:fixed;color:#eef3fc}
+html:has(body.tt){background:#0e1936}
+body.tt header.top,body.tt .ohead{background:linear-gradient(160deg,#003781,#0a1f4d);border-bottom:2px solid #ffc629}
+body.tt header.top h1{font-family:'Barlow Condensed',Inter,system-ui,sans-serif;font-size:30px;letter-spacing:1px;font-weight:800}body.tt .ohead b{font-family:'Barlow Condensed',Inter,system-ui,sans-serif;font-size:20px;letter-spacing:.4px}
+body.tt .card,body.tt .car,body.tt .fold,body.tt .lst button,body.tt .check,body.tt .pend,body.tt .opt{background:#16244d;border-color:#27407a;color:#eef3fc;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+body.tt .card .card{background:#0f1b3d}
+body.tt .car b,body.tt .it.mo .n,body.tt .tot,body.tt .rvn{font-family:'Barlow Condensed',Inter,system-ui,sans-serif;letter-spacing:.3px;font-weight:800;font-size:17px}body.tt .tot{font-size:21px;border-top-color:#ffc629}
+body.tt .sec{color:#ffc629;letter-spacing:1.6px}
+body.tt .steps{background:#0c1733;border-bottom-color:#27407a}body.tt .steps button{color:#7f96c4}body.tt .steps button:before{background:#22325e}body.tt .steps .on{color:#ffc629}body.tt .steps .on:before{background:#ffc629}body.tt .steps .ok:before{background:#22c55e}
+body.tt input,body.tt select,body.tt textarea{background:#0f1b3d;color:#fff;border-color:#2b4479}body.tt input::placeholder,body.tt textarea::placeholder{color:#6f86b5}body.tt input:focus,body.tt select:focus,body.tt textarea:focus{border-color:#ffc629;box-shadow:0 0 0 3px rgba(255,198,41,.2)}
+body.tt nav.bar{background:rgba(10,20,45,.97);border-top-color:#27407a}body.tt nav.bar button{color:#7f96c4}body.tt nav.bar .on{color:#ffc629}
+body.tt .btn{background:#ffc629;color:#1b1400}body.tt .btn.l{background:transparent;color:#eef3fc;border-color:#2b4479}body.tt .btn.ve,body.tt .btn.wa{background:#16a34a;color:#fff}
+body.tt .cta button{background:#ffc629;color:#1b1400;box-shadow:0 8px 22px rgba(0,0,0,.45)}body.tt .cta button.ve{background:#16a34a;color:#fff}
+body.tt .add{background:transparent;border-color:#ffc629;color:#ffc629}
+body.tt .seg button,body.tt .chips button,body.tt .rvb button,body.tt .rvc{background:#0f1b3d;border-color:#2b4479;color:#eef3fc}body.tt .seg button.on{background:#ffc629;border-color:#ffc629;color:#1b1400}body.tt .chips button.on{background:#0f1b3d;border-color:#ffc629;color:#ffc629}
+body.tt .it{border-bottom-color:#22325e}body.tt .it small,body.tt .car small{color:#93a8d2}
+body.tt .fold svg.ico{color:#ffc629}body.tt .fold .n{color:#7f96c4}body.tt .fold.has .n{color:#ffc629}
+body.tt .lbl{color:#93a8d2}body.tt .help{background:#22325e;color:#eef3fc}
+body.tt .c-gr{background:#22325e;color:#c7d4ee}body.tt .c-re{background:#1d3f7a;color:#bcd6ff}body.tt .c-di{background:#3b2a6e;color:#ddd0ff}body.tt .c-pe{background:#ffc629;color:#1b1400}body.tt .c-ok{background:#14532d;color:#bbf7d0}body.tt .c-no{background:#7f1d1d;color:#fecaca}
+body.tt .sheet .in{background:#16244d;color:#eef3fc}body.tt .sheet h2{color:#fff}body.tt .sheet .grab{background:#2b4479}body.tt .x{background:#22325e;color:#eef3fc}body.tt .pat{background:#fff;color:#0f1f3d;border-color:#0f1f3d}body.tt .ohead .pat{border-color:#fff}body.tt .big-pat{color:#0f1f3d}body.tt .sheet h2{font-family:'Barlow Condensed',Inter,system-ui,sans-serif;font-size:24px}
+body.tt .toast{background:#ffc629;color:#1b1400}body.tt .proto{background:#22325e;color:#ffc629}
+body.tt .srch input{background:#16244d}body.tt .vacio{color:#93a8d2}
+body.tt .rvres .ok{background:#14532d;color:#bbf7d0}body.tt .rvres .am{background:#713f12;color:#fde68a}body.tt .rvres .ro{background:#7f1d1d;color:#fecaca}body.tt .rvi{border-bottom-color:#22325e}
+body.tt .rvc.on.ok{background:#14532d}body.tt .rvc.on.am{background:#713f12}body.tt .rvc.on.ro{background:#7f1d1d}
+body.tt .sw{background:#22325e}body.tt .sw.on{background:#ffc629}
 </style></head><body>
 <div class="app" id="app"></div>
 <nav class="bar" id="bar"><div class="in">
@@ -189,6 +215,7 @@ V.mas=()=>`<header class="top"><h1>Más</h1><small>Todo lo demás de la app, en 
  <button data-demo="Inventario de repuestos"><i><svg class="ico" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></i><span>Inventario</span><em>›</em></button>
  <button data-demo="Proveedores"><i><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i><span>Proveedores</span><em>›</em></button></div>`}
  <div class="sec">App</div><div class="lst">
+ <button data-a="tema"><i><svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></i><span>Tema Taller<small style="display:block;color:var(--gr);font-weight:500;font-size:12.5px">Oscuro, con acentos amarillos y letra de taller</small></span><span class="sw ${S.tema==='tt'?'on':''}"></span></button>
  <button data-a="simple"><i><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5a4 4 0 0 0 7 0"/></svg></i><span>Modo simple<small style="display:block;color:var(--gr);font-weight:500;font-size:12.5px">Para pasarle el celular a otra persona: oculta costos, caja y ajustes</small></span><span class="sw ${S.simple?'on':''}"></span></button>
  ${S.simple?'':`<button data-demo="Ajustes, Google Drive y respaldo"><i><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></i><span>Ajustes y Drive</span><em>›</em></button>
  <button data-demo="Modo administrador"><i><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></i><span>Modo administrador</span><em>›</em></button>`}
@@ -322,7 +349,7 @@ function recibir(pr){const n={id:'o'+Date.now(),num:S.n++,tipo:'OT',pat:pr.pat,e
 function pendDe(pat,sin){const l=[];S.ordenes.forEach(o=>{if(o.pat===pat&&o.id!==sin)(o.pend||[]).forEach(t=>{if(!l.includes(t))l.push(t)})});const cur=ord();return l.filter(t=>!(cur&&cur.motivos.includes(t)))}
 
 /* ---------- render ---------- */
-function render(){app.innerHTML=(S.simple?'<div class="modo">Modo simple activado</div>':'')+'<div class="proto">Prototipo con datos inventados · nada se guarda en la app real</div><div class="view">'+(V[R.v]||V.inicio)()+'</div>';
+function render(){document.body.classList.toggle('tt',S.tema==='tt');app.innerHTML=(S.simple?'<div class="modo">Modo simple activado</div>':'')+'<div class="proto">Prototipo con datos inventados · nada se guarda en la app real</div><div class="view">'+(V[R.v]||V.inicio)()+'</div>';
  document.body.classList.toggle('en-orden',R.v==='orden');document.querySelectorAll('#bar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===R.v));
  const c=app.querySelector('[data-cta]');const cta=$('#cta');
  if(c){const d=JSON.parse(c.dataset.cta);cta.innerHTML=`<div class="in"><button class="${d.ve?'ve':''}" data-next="${d.next}"><span>${esc(d.t)}</span>${d.der?`<span>${esc(d.der)}</span>`:''}</button></div>`;if(d.der){const b=cta.querySelector('button');b.innerHTML=`<span>${/^\$/.test(d.der)?'Total ':''}${esc(d.der)}</span><span>${esc(d.t)}</span>`}}else cta.innerHTML='';
@@ -370,7 +397,7 @@ function hItem(it){const o=ord(),mos=o.items.filter(i=>i.t==='mo');const T=it?(i
   $('#hdet').innerHTML=!n.trim()?'':t==='rep'?(nm?`↳ Va debajo de <b>${esc(nm)}</b>`:'Queda suelto: elige el trabajo abajo'):t==='mo'?'Mano de obra: sus repuestos van debajo':t==='ins'?'Insumo: va al final':'Servicio tercerizado';
   const h=t!=='mo'&&n.trim()?histAuto(o,n):null;$('#hhist').textContent=h||'';$('#hfrec').classList.toggle('oculto',!!n.trim()||!!it)};
  hn.oninput=upd;hd.addEventListener('change',upd);upd();setTimeout(()=>{if(!it)hn.focus()},350)}
-const FREC={mant:[['Mantención de motor',35000],['Mantención de motor con cambio de bujías',50000],['Mantención de motor con cambio de filtro de combustible',55000],['Mantención de motor con cambio de bujías y filtro de combustible',70000]],
+const FREC={mant:[['Mantención de motor con pauta de mantenimiento y scan profesional',35000],['Mantención de motor con pauta de mantenimiento, scan profesional y cambio de bujías',50000],['Mantención de motor con pauta de mantenimiento, scan profesional y cambio de filtro de combustible',55000],['Mantención de motor con pauta de mantenimiento, scan profesional, cambio de bujías y filtro de combustible',70000]],
  fren:[['Revisión y mantención del sistema de frenos delantero',30000],['Revisión y mantención del sistema de frenos trasero',30000],['Revisión y mantención del sistema de frenos trasero eléctrico',75000],['Revisión y mantención del sistema de frenos delantero y trasero',60000],['Revisión y mantención del sistema de frenos delantero y trasero eléctrico',105000]]};
 let HI={};function selT(t){$('#sheet').dataset.t=t;document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#hrep').classList.toggle('oculto',t!=='rep')}
 
@@ -440,6 +467,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],
  else if(a==='motadd'){const v=$('#motx').value.trim();if(v&&!o.motivos.includes(v)){o.motivos.push(v);save();render()}}
  else if(a==='adic'){o.adic=o.adic||[];o.adic.push('Adicional '+(o.adic.length+1));vib(15);save();toast('En la app real: armas el adicional con fotos y se lo envías');render()}
  else if(a==='link'){o.enviado=true;vib(15);save();toast('En la app real: abre WhatsApp del cliente con el link');render()}
+ else if(a==='tema'){S.tema=S.tema==='tt'?'':'tt';document.body.classList.toggle('tt',S.tema==='tt');vib(15);save();render();toast(S.tema==='tt'?'Tema Taller activado':'Tema clásico')}
  else if(a==='simple'){if(S.simple&&!confirm('¿Salir del modo simple?'))return;S.simple=!S.simple;vib(15);save();render();toast(S.simple?'Modo simple: se ocultan costos, caja y ajustes':'Modo completo')}
  else if(a==='reset'){if(confirm('¿Volver a los datos de ejemplo?')){S=JSON.parse(JSON.stringify(BASE));save();go('inicio')}}
 });

@@ -1,5 +1,5 @@
 // INNOCAR: guarda la app en el equipo para que abra sin internet.
-const C='innocar-web-4.2.5';
+const C='innocar-web-4.2.6';
 const OCR='innocar-ocr-1'; // lector de fotos: pesa ~10 MB, se guarda una vez y no se borra al actualizar
 const F=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./logo-innocar.png','./mejoras.css','./mejoras.js','./drive.js','./android-bridge.js','./web-puente.js','./vendor/html2canvas.min.js','./vendor/jspdf.umd.min.js','./vendor/qrcode.min.js','./cotizador.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});

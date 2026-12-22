@@ -282,11 +282,12 @@
       }).catch(function () {});
     });
     /* llegó una versión nueva: se recarga sola si recién abriste la app o estás en el inicio */
+    /* Nunca se recarga mientras trabajas: espera a que estés en el inicio, sin ventanas abiertas y sin escribir */
+    function puede() { try { return window.INNOCAR_PUEDE_RECARGAR ? window.INNOCAR_PUEDE_RECARGAR() : false; } catch (e) { return false; } }
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (recargado) return;
-      var ini = document.getElementById('inicio');
-      var enInicio = ini && ini.offsetParent !== null && getComputedStyle(ini).display !== 'none';
-      if (Date.now() - t0 < 15000 || enInicio) { recargado = true; location.reload(); }
+      var intento = function () { if (recargado) return true; if (puede()) { recargado = true; location.reload(); return true; } return false; };
+      if (!intento()) { var iv = setInterval(function () { if (intento()) clearInterval(iv); }, 4000); }
     });
   }
   // Pide al navegador que no borre los datos del taller

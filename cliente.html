@@ -16,8 +16,8 @@
 </head>
 <body><div id="m"><div><div class="spin"></div><b>INNOCAR</b>Cargando tu orden…</div></div>
 <script>
-/* Este archivo se sube a tu sitio una sola vez. El diseño de la página lo entrega tu script de Google,
-   así que las mejoras futuras de la página no requieren volver a subir nada al sitio. */
+/* El diseño está en pagina-cliente.html, en este mismo sitio. Si no carga, se usa la copia que está en Google.
+   Los datos de la orden siempre vienen de Google. */
 var SCRIPT = 'https://script.google.com/macros/s/AKfycby386UkXEkQfjB2QFDF4vOS5viu1jtEnXABOrsdXnbp4uLDSZudZihvn4G6fgM1EGSm/exec';
 (function(){
   var qr=(location.pathname.match(/\/q\/([A-Za-z0-9]{8})\/?$/i)||[])[1];
@@ -25,11 +25,13 @@ var SCRIPT = 'https://script.google.com/macros/s/AKfycby386UkXEkQfjB2QFDF4vOS5vi
   var qs=new URLSearchParams(location.search),o=qs.get('o')||((location.pathname.match(/\/o\/([A-Za-z0-9]+)/)||[])[1])||'';
   if(/^[A-Za-z0-9]{16,40}$/.test(o))window.__PRE=fetch(SCRIPT+'?formato=json&o='+encodeURIComponent(o)+(qs.get('yo')==='1'?'&yo=1':'')).then(function(r){return r.json()});
   var falla=function(){document.getElementById('m').innerHTML='<div><b>No pudimos cargar tu orden</b>Revisa tu conexión a internet y vuelve a abrir el link.</div>'};
-  var n=0;(function pedir(){fetch(SCRIPT+'?accion=pagina').then(function(r){return r.json()}).then(function(d){
-    if(!d||!d.html)throw 0;
-    var h=d.html.split('__SCRIPT_URL__').join(SCRIPT).replace('<?!= datosJson ?>','null').replace('<base target="_top">','');
-    document.open();document.write(h);document.close();
-  }).catch(function(){if(++n<3)setTimeout(pedir,2000);else falla()})})();
+  var poner=function(t){
+    var h=t.split('__SCRIPT_URL__').join(SCRIPT).replace('<?!= datosJson ?>','null').replace('<base target="_top">','');
+    document.open();document.write(h);document.close()};
+  var base=location.pathname.replace(/(o\/[^\/]*\/?|[^\/]*)$/,'');
+  var delSitio=function(){return fetch(base+'pagina-cliente.html',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t.indexOf('__SCRIPT_URL__')<0||!/<\/html>\s*$/.test(t))throw 0;return t})};
+  var deGoogle=function(){return fetch(SCRIPT+'?accion=pagina').then(function(r){return r.json()}).then(function(d){if(!d||!d.html)throw 0;return d.html})};
+  var n=0;(function pedir(){delSitio().catch(deGoogle).then(poner,function(){if(++n<3)setTimeout(pedir,2000);else falla()})})();
 })();
 </script>
 </body>

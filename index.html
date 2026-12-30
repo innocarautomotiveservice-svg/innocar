@@ -247,7 +247,7 @@ function dscM(d,mo){var x=d.dsc;if(!x||!(+x.v>0))return 0;if(mo==null)mo=dscMO(d
 /* El cliente aprobó solo una parte: lo demás sale de la orden, queda pendiente y el descuento se pierde */
 function dscParcial(d,no){no=no||[];var fuera=[],q=[],nom=[];(d.items||[]).forEach(function(it,i){if(no.indexOf(it.id)>=0||(it.mo&&no.indexOf(it.mo)>=0)){fuera.push({i:i,it:it});if(!it.mo||no.indexOf(it.id)>=0)nom.push(String(it.n||'').trim())}else q.push(it)});
  if(!fuera.length)return 0;d.noApr={l:fuera,dsc:d.dsc||null,pend:[]};d.items=q;delete d.dsc;d.pend=d.pend||[];nom.forEach(function(t){if(t&&d.pend.indexOf(t)<0){d.pend.push(t);d.noApr.pend.push(t)}});return nom.length}
-function dscTx(d){return dscCond(d)?'Descuento por hacer todo junto':'Descuento en mano de obra'}
+function dscTx(){return'Descuento por servicio completo'}
 function dscCond(d){return d.doc==='Presupuesto'?!/Aprobado/.test(d.estado||''):pxPorAprobar(d)}
 function dscVolver(d){var x=d.noApr;if(!x)return;x.l.forEach(function(o){if(!d.items.some(function(z){return z.id===o.it.id}))d.items.splice(Math.min(o.i,d.items.length),0,o.it)});if(x.dsc&&!d.dsc)d.dsc=x.dsc;d.pend=(d.pend||[]).filter(function(t){return x.pend.indexOf(t)<0});delete d.noApr}
 function fdate(d){var f=d.fecha||((d.updatedAt||'').slice(0,10))||todayISO(),m=f.split('-');return m.length===3?m[2]+'-'+m[1]+'-'+m[0]:f}
@@ -1072,7 +1072,8 @@ function pxDatos0(){var d=pxD();motItems(d);var D=derive(),P=D.P,cf=S.cfg,r=d.re
  var fo=function(l){return(l||[]).map(function(f){var s=phSrc(f);return s?{src:s,cap:f.cap||''}:null}).filter(Boolean)};
  var items=D.rows.map(function(x){var it=d.items[x.i]||{},pa=itPadre(it),mm=(pa&&pa.m)||it.m;return{id:it.id||'',pa:pa?pa.id:'',g:(mm&&mots.indexOf(mm)>=0)?mm:'',n:String(x.name||it.n||''),q:x.q,E:x.E,mo:!!x.mo,hijo:!!pa,c:it.t==='Tercerizado'?'ter':itCat(it),pc:!!x.pc}});
  var tel=String(cf.celTaller||cf.mov||'').match(/\+?\d[\d\s]{7,}/);
- return JSON.stringify({v:1,tok:d.portal&&d.portal.tok||'',uid:d.uid,doc:(pxPorAprobar(d)?'Presupuesto':d.doc),estado:(pxPorAprobar(d)?'Pendiente de aprobación':d.estado),listo:d.doc==='Orden de Trabajo'&&d.listo||'',num:d.num,fecha:fdate(d),actualizado:new Date().toISOString(),
+ var dsN=D.T.D?dscTx()+': valor por separado '+money(D.T.B)+', menos '+money(D.T.D)+' en mano de obra. '+(dscCond(d)?'Vale al aprobar todos los trabajos. Si prefieres hacer solo una parte, escríbenos antes de aprobar: se cobra el valor real de cada uno.':'Ya está aplicado en el total.'):'';
+ return JSON.stringify({v:1,dscN:dsN?1:0,tok:d.portal&&d.portal.tok||'',uid:d.uid,doc:(pxPorAprobar(d)?'Presupuesto':d.doc),estado:(pxPorAprobar(d)?'Pendiente de aprobación':d.estado),listo:d.doc==='Orden de Trabajo'&&d.listo||'',num:d.num,fecha:fdate(d),actualizado:new Date().toISOString(),
   taller:{nombre:cf.nombre||'INNOCAR',giro:cf.giro||'',rut:cf.rut||'',dir:cf.dir||'',dirT:cf.dirT||'',zonaDom:cf.zonaDom||'Concepción, Talcahuano, Hualpén, San Pedro de la Paz y Chiguayante',mov:cf.mov||'',wa:tel?waPhone(tel[0])||cleanPhone(tel[0]):''},
   cliente:{nombre:D.cli.name||'',cel:D.cli.cel||d.tel||'',rut:D.cli.rut||'',dir:D.cli.dir||''},
   auto:{marca:P.marca||'',modelo:P.modelo||'',anio:String(P.anio||''),patente:P.patente||'',color:P.color||'',km:d.km||r.kmi||'',vin:P.chasis||''},
@@ -1081,7 +1082,7 @@ function pxDatos0(){var d=pxD();motItems(d);var D=derive(),P=D.P,cf=S.cfg,r=d.re
   pendientes:(d.pend||[]).filter(function(t){return (d.pendFuera||[]).indexOf(t)<0}).slice(0,10),
   diagnostico:mots.map(function(m){var g=d.diag[m]||{};return{m:m,txt:g.txt||'',con:g.con||'',fotos:fo(g.fotos)}}).filter(function(x){return x.txt||x.con||x.fotos.length}),
   reparacion:fo(d.repFotos),items:items,totales:{dsc:D.T.D||0,bruto:D.T.B,neto:D.T.F,iva:D.T.G,total:D.T.E,pct:Math.round((cf.iva||0)*100)},
-  obs:(d.obs||[]).filter(function(x){return x&&x.trim()}),pago:d.pago,
+  obs:(dsN?[dsN]:[]).concat((d.obs||[]).filter(function(x){return x&&x.trim()})),pago:d.pago,
   calidad:d.doc==='Orden de Trabajo'?qcLista().map(function(q,i){return d.qc.ok[i]?{t:q[0],d:q[1]}:null}).filter(Boolean):[],
   tecnico:(d.qc||{}).tec||'',proxima:d.prox||'',garantia:d.doc===RVD?'':(cf.garantia||''),revision:d.doc===RVD?pxRev(d,fo):null})}
 function pxRev(d,fo){var sm=rvSum(d),ls=rvList(d),ev=d.evid||[];
@@ -4005,7 +4006,7 @@ function dsPinta(){var m=dscM({dsc:DS},DS.mo),mal=DS.k==='m'&&DS.v>DS.mo;[].forE
 function dscGuardar(q){var d=S.d;if(q||!DS.v)delete d.dsc;else{if(DS.k==='m'&&DS.v>DS.mo){vib(40);return}d.dsc={k:DS.k,v:DS.v}}flush();cerrarSh();vib(15);render();toast(d.dsc?'Descuento guardado':'Sin descuento')}
 /* Contestó en persona o por WhatsApp: con descuento hay que saber si aprobó todo */
 function dscPreg(d,seguir){var L=itV(d).filter(function(i){return i.t==='mo'&&!i.it.ad});if(!dscM(d)||L.length<2||!dscCond(d)){seguir();return}
- hOpc('¿Aprobó todo?','El descuento de '+money(dscM(d))+' es por hacer todo junto.',[{t:'Sí, todo',s:'Se mantiene el descuento.',f:function(){seguir()}},{t:'Solo una parte',s:'Eliges qué aprobó y se cobra el valor real.',f:function(){hParte(d,L,seguir)}}])}
+ hOpc('¿Aprobó todo?','El descuento de '+money(dscM(d))+' es por realizar el servicio completo.',[{t:'Sí, todo',s:'Se mantiene el descuento.',f:function(){seguir()}},{t:'Solo una parte',s:'Eliges qué aprobó y se cobra el valor real.',f:function(){hParte(d,L,seguir)}}])}
 function hParte(d,L,seguir){setTimeout(function(){sh('<h2>¿Qué aprobó? <button class="x" data-a="cerrar">✕</button></h2><p style="color:var(--gr);font-size:14px;margin:-4px 0 12px">Toca lo que <b>no</b> va a hacer.</p><div id="dpl">'+L.map(function(i){return '<button class="dpi on" data-dpi="'+esc(i.id)+'"><i></i><span>'+esc(i.n)+'</span></button>'}).join('')+'</div><button class="btn ve" id="dpok" style="margin-top:12px">Guardar</button>');
  $('#dpl').onclick=function(e){var b=e.target.closest('.dpi');if(b){b.classList.toggle('on');vib(10)}};
  $('#dpok').onclick=function(){var no=[].filter.call($('#dpl').children,function(b){return !b.classList.contains('on')}).map(function(b){return b.dataset.dpi});if(no.length===L.length){toast('Deja marcado al menos un trabajo');return}cerrarSh();if(no.length)dscParcial(d,no);seguir()}},0)}

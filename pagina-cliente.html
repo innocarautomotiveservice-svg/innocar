@@ -98,6 +98,7 @@ h2{margin:1px 0 0;font-size:20px;line-height:1.2;font-weight:800}
 .grupo{margin-top:12px;border-radius:16px;background:var(--suave);border:1px solid #dde1e7;overflow:hidden}
 .grupo:first-child{margin-top:0}
 .gcab{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:12px 14px;background:linear-gradient(90deg,#dfe6f1,#e7ebf2)}
+#vtal{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#ffc629;color:#1b1400;font-size:14px;line-height:1.3}#vtal b{display:block}#vtal button{border:0;border-radius:10px;min-height:44px;padding:0 14px;background:#1b1400;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .gck{flex:none;align-self:center;position:relative;width:28px;height:28px;margin:-2px 0;border-radius:9px;border:2px solid #16a34a;background:#16a34a;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}.gck:before{content:'';position:absolute;left:-12px;right:-10px;top:-11px;bottom:-11px}.gck:after{content:'';position:absolute;left:8px;top:3px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}.gck[aria-checked=false]{background:#fff;border-color:#94a3b8}.gck[aria-checked=false]:after{display:none}.grupo.nog .fila{display:none}.grupo.nog .gcab>b,.grupo.nog .gcab>span{text-decoration:line-through;opacity:.5}.elg{margin:0 0 10px;font-size:13.5px;color:var(--mut)}
 .dsp{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.2);font-size:14px}.dsp div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.dsp s{opacity:.75;white-space:nowrap}.dsp span{flex:1 1 0;min-width:0}.dsp .v b,.dsp s{white-space:nowrap;flex:none;min-width:max-content}.dsp .v{color:#86efac;font-weight:800}.dav{margin-top:10px;padding:12px 14px;border-radius:14px;background:#e7f7ed;color:#145c33;font-size:14px;line-height:1.4}.dav b,.dav span{display:block}.dav b{font-size:15.5px;margin-bottom:2px}.dav.no{background:#fff4d6;color:#7a4b00}.dav button{width:100%;min-height:46px;margin-top:10px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:inherit;font-weight:800;cursor:pointer}.noh{display:block;margin-top:6px}body.tt .dsp{color:#4c4636;border-color:#c8c1ad;padding-top:10px;margin-bottom:0}body.tt .dsp .v{color:#15803d}
 .gcab b{font-size:15.5px;font-weight:800;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
@@ -417,6 +418,13 @@ body.tt .timbre.no .tinta{color:#f87171}body.tt .timbre.pe .tinta{color:#fbbf24}
 <script>
 /* Link del script de Google: lo completa tu sitio (cliente.html) al cargar esta página */
 var SCRIPT = '__SCRIPT_URL__';
+/* Vista del taller (?yo=1): no cuenta como visto y no manda nada. El equipo queda recordado, así tampoco cuenta si después abre el link normal */
+var YO=/[?&]yo=1(&|$)/.test(location.search),TALLER=YO;try{if(YO)localStorage.setItem('innocar_taller','1');TALLER=YO||localStorage.getItem('innocar_taller')==='1'}catch(e){}
+if(YO)(function(){var F=window.fetch,A=window.alert,t0=0;
+  window.fetch=function(u,o){if(/[?&]accion=(responder|agendar|pauta|calificar)(&|$)/.test(String(u))){t0=Date.now();
+    return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:false,error:'este documento ya no es un presupuesto'})}})}return F.call(window,u,o)};
+  window.alert=function(m){A.call(window,Date.now()-t0<3000?'Estás en la vista del taller: aquí no se envía nada. Solo el cliente puede responder desde su link.':m)}})();
+function avisoTaller(){if(!TALLER||document.getElementById('vtal'))return;var d=document.createElement('div');d.id='vtal';d.innerHTML='<span><b>'+(YO?'Vista del taller':'Equipo del taller')+'</b> No cuenta como visto</span><button type="button">Actualizar</button>';d.querySelector('button').onclick=function(){location.reload()};document.body.insertBefore(d,document.body.firstChild)}
 function enviarRespuesta(tok,r,nota,a,no){
   if(window.google&&google.script&&google.script.run)return new Promise(function(ok,mal){google.script.run.withSuccessHandler(ok).withFailureHandler(mal).responderPagina(tok,r,nota||'',a||'',no||'')});
   return fetch(SCRIPT+'?accion=responder&o='+encodeURIComponent(tok)+'&r='+r+'&nota='+encodeURIComponent(nota||'')+(a?'&a='+encodeURIComponent(a):'')+(no?'&no='+encodeURIComponent(no):''),{keepalive:true}).then(function(x){return x.json()})}
@@ -814,13 +822,14 @@ $('#cerrar').onclick=cerrar;addEventListener('keydown',ev=>{if(ev.key==='Escape'
 </script>
 <script>
 var O = <?!= datosJson ?>;
+avisoTaller();
 if(O)pintar(O);else(function(){
   var app=document.getElementById('app'),qs=new URLSearchParams(location.search),o=qs.get('o')||((location.pathname.match(/\/o\/([A-Za-z0-9]+)/)||[])[1])||'';
   var msg=function(a,b){app.innerHTML='<div class="vacio"><b>'+a+'</b>'+b+'</div>'};
   if(!/^[A-Za-z0-9]{16,40}$/.test(o)||SCRIPT.indexOf('__')===0){msg('Link incompleto','Revisa que hayas abierto el link completo que te enviamos por WhatsApp.');return}
   msg('Cargando tu orden…','Un momento, por favor.');
   var intentos=0;
-  (function cargar(){var p=window.__PRE&&intentos===0?window.__PRE:fetch(SCRIPT+'?formato=json&o='+encodeURIComponent(o)+(qs.get('yo')==='1'?'&yo=1':'')).then(function(r){return r.json()});
+  (function cargar(){var p=window.__PRE&&intentos===0?window.__PRE:fetch(SCRIPT+'?formato=json&o='+encodeURIComponent(o)+(TALLER?'&yo=1':'')).then(function(r){return r.json()});
    p.then(function(d){
     // Recién enviado: el taller todavía la está subiendo. Esperamos un poco en vez de mostrar un error.
     if((!d||d.ok===false)&&intentos<20){intentos++;msg('Estamos preparando tu orden…','Se abrirá sola en unos segundos.');setTimeout(cargar,3000);return}

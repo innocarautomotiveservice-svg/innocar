@@ -194,7 +194,8 @@
       var u2 = prepararLink(); if (!u2) return;
       try { navigator.clipboard.writeText(u2).then(function () { A.toast('Link copiado'); }, function () { A.toast(u2); }); } catch (x) { A.toast(u2); }
     } else if (id === 'pxl-ver') {
-      var a3 = API.actual(); if (a3.tok && cfg.url) A.openExternal(link(a3.tok) + (sitio() ? '?yo=1' : '&yo=1'));
+      // Vista del taller: sube lo último y abre el link sin que cuente como visto
+      var u3 = prepararLink(); if (u3) A.openExternal(u3 + (sitio() ? '?yo=1' : '&yo=1'));
     } else if (id === 'dv-cliente') {
       var uu = document.getElementById('dv-url'); if (uu) { cfg.url = uu.value.trim(); grabar(KC, cfg); enviarCfg(); }
       if (!/^https:\/\/script\.google\.com\//.test(cfg.url || '')) { A.toast('Primero pega el link del script de Google'); return; }

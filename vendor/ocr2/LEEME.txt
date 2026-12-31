@@ -1,0 +1,4 @@
+Segundo lector de fotos (corre en el mismo equipo, sin internet).
+- det.onnx, rec.onnx: PP-OCRv6 small, (c) Baidu / PaddleOCR, licencia Apache 2.0 (LICENSE-modelos-apache2.txt), tomados del paquete rapidocr 3.10.1.
+  MODIFICADO: a rec.onnx se le dejaron solo las letras latinas, números y símbolos (110 clases en vez de 18.710).
+- ort.wasm.min.js, ort-wasm-simd-threaded.*: ONNX Runtime Web 1.20.1, (c) Microsoft, licencia MIT.

@@ -40,7 +40,7 @@
     im.onload = function () {
       ocrWorker().then(function (w) { return w.recognize(im); }).then(function (r) {
         var d = r && r.data, lineas = [];
-        ((d && d.lines) || []).forEach(function (l) { var t = String(l.text || '').replace(/\s+$/, ''); if (!t.trim()) return; var b = l.bbox; lineas.push({ t: t, x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }); });
+        ((d && d.lines) || []).forEach(function (l) { var t = String(l.text || '').replace(/\s+$/, ''); if (!t.trim()) return; var b = l.bbox; lineas.push({ t: t, x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0, p: (l.words || []).map(function (w) { var q = w.bbox; return { t: w.text, c: w.confidence, x: q.x0, y: q.y0, w: q.x1 - q.x0, h: q.y1 - q.y0 }; }) }); });
         fin({ lineas: lineas, ancho: im.naturalWidth, alto: im.naturalHeight });
       }).catch(function () { fin(null); });
     };

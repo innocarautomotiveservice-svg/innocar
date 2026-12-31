@@ -108,7 +108,7 @@
     var out = []; G2.forEach(function (g, i) {
       var e = act[i]; if (!e) return; var x = {}, k; for (k in e) x[k] = e[k]; x.seg = ok && (e.na > 1 ? e.ari : !g.manca && !g.l.some(function (o) { return o.raro || o.na > 1; })) && e.raro !== 2 ? (e.ari || g.l.filter(function (o) { return tot(o) === tot(e); }).length > 1 ? 2 : 1) : !ok && !casi && haypie && g.seg < 2 ? 0 : g.seg; if (!ok && !casi && haypie && !x.seg && !g.por) g.por = 'La suma no calza con el total'; if (ok && !x.seg) g.por = 'El total calza, pero revisa la cantidad'; x.por = x.seg ? '' : g.por; x.y = g.y;
       /* nombre y código: lo que más se repite; si el código cambia de una lectura a otra, avisa */
-      var co = g.l.filter(function (o) { return o.cod; }), mc = mas(co, function (o) { return o.cod; }); if (co.length) { x.cod = mc.v; x.dcod = mc.n < 2 || mc.d > 1; } var mn = mas(g.l, function (o) { return o.n; }); x.n = mn.n > 1 ? mn.v : g.l.slice().sort(function (a, b) { return (b.cn || 0) - (a.cn || 0); })[0].n; out.push(x);
+      var co = g.l.filter(function (o) { return o.cod; }), mc = mas(co, function (o) { return o.cod; }); if (co.length) { x.cod = mc.v; x.dcod = mc.n < 2 || mc.d > 1; } var mn = mas(g.l, function (o) { return o.n; }); x.n = mn.n > 1 ? mn.v : g.l.slice().sort(function (a, b) { return b.m - a.m || (b.cn || 0) - (a.cn || 0); })[0].n; out.push(x);
     });
     /* visto en una sola lectura y sin comprobar: basura del fondo o línea muy borrosa */
     out.cuadra = ok; out.nuevo = true; out.haypie = haypie;

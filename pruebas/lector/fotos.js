@@ -7,7 +7,7 @@ const srv = http.createServer((q, s) => { const f = path.join(RAIZ, decodeURICom
 (async () => {
   await new Promise(k => srv.listen(0, k)); const url = 'http://localhost:' + srv.address().port + '/index.html';
   const out = sal && fs.createWriteStream(sal, { flags: 'a' }), M = {}; let sig = desde, t0 = Date.now();
-  const suma = (k, r) => { const m = M[k] = M[k] || { fotos: 0, perfectas: 0, lineas: 0, bien: 0, mal_avisado: 0, MAL_SIN_AVISO: 0, falta_avisada: 0, FALTA_SIN_AVISO: 0, sobra: 0, seguras: 0, comprobadas: 0, MAL_COMPROBADO: 0, rechazadas: 0, ms: 0 }; m.fotos++; for (const c in r) if (c in m) m[c] += +r[c]; };
+  const suma = (k, r) => { const m = M[k] = M[k] || { fotos: 0, perfectas: 0, lineas: 0, bien: 0, mal_avisado: 0, MAL_SIN_AVISO: 0, falta_avisada: 0, FALTA_SIN_AVISO: 0, sobra: 0, SOBRA_SIN_AVISO: 0, seguras: 0, comprobadas: 0, MAL_COMPROBADO: 0, rechazadas: 0, ms: 0 }; m.fotos++; for (const c in r) if (c in m) m[c] += +r[c]; };
   await Promise.all([...Array(HILOS)].map(async () => {
     const b = await chromium.launch(), p = await (await b.newContext({ serviceWorkers: 'block' })).newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(__dirname, 'generador.js') }); await p.addScriptTag({ path: path.join(__dirname, 'evaluar.js') }); if (process.env.GRABA) await p.evaluate(() => { window.GRABA = 1; LECTOR.todo = 1; });
     while (sig < desde + N) { const s = sig++, lv = niv === 'todos' ? s % 5 : +niv; let r; try { r = await p.evaluate(([s, lv]) => EVAL(s, lv), [s, lv]); } catch (e) { console.error(s, String(e).slice(0, 300)); continue; } suma('nivel ' + lv, r); suma('TODO', r); suma('p:' + r.plant, r); if (out) out.write(JSON.stringify(r) + '\n'); }

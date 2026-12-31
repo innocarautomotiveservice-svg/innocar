@@ -31,8 +31,8 @@ if (isMainThread) {
   const G = require('./generador.js'), K = require('./nucleo.js'); globalThis.norm = K.norm; const comparar = require('./evaluar.js'), M = {}, ej = [], [a, b] = workerData, NIV = [0, .003, .015, .05, .12];
   for (let s = a; s < b; s++) {
     const nv = s % 5, D = G.datos(s), F = filas(D, G), r = G.azar(s ^ 0x5bd1e995), L = ensuciar(F, NIV[nv], 3, r).map(q => { const l = K.cotParse(q); l.motor = q.motor; return l; }); let o = K.LECTOR.fundir(L.slice(0, 2)); if (!K.LECTOR.listo(o)) o = K.LECTOR.fundir(L);
-    const R = comparar(D, o, nv); for (const k of ['TODO', 'nivel ' + nv, 'p:' + D.plant]) { const m = M[k] = M[k] || { cotiz: 0, perfectas: 0, lineas: 0, bien: 0, mal_avisado: 0, MAL_SIN_AVISO: 0, falta_avisada: 0, FALTA_SIN_AVISO: 0, sobra: 0, seguras: 0, comprobadas: 0, MAL_COMPROBADO: 0 }; m.cotiz++; for (const c in R) if (c in m && c !== 'cotiz') m[c] += +R[c]; }
-    if (ej.length < 12) { const t = R.det.filter(d => /^MAL/.test(d) || (nv < 1 && /FALTA|SOBRA|mal|dudosa/.test(d))); if (t.length) ej.push('#' + s + ' n' + nv + ' ' + D.plant + (o.cuadra ? ' [cuadra] ' : ' ') + t.join(' | ')); }
+    const R = comparar(D, o, nv); for (const k of ['TODO', 'nivel ' + nv, 'p:' + D.plant]) { const m = M[k] = M[k] || { cotiz: 0, perfectas: 0, lineas: 0, bien: 0, mal_avisado: 0, MAL_SIN_AVISO: 0, falta_avisada: 0, FALTA_SIN_AVISO: 0, sobra: 0, SOBRA_SIN_AVISO: 0, seguras: 0, comprobadas: 0, MAL_COMPROBADO: 0 }; m.cotiz++; for (const c in R) if (c in m && c !== 'cotiz') m[c] += +R[c]; }
+    if (ej.length < 12) { const t = R.det.filter(d => /^MAL|SEG$/.test(d) || (nv < 1 && /FALTA|SOBRA|mal|dudosa/.test(d))); if (t.length) ej.push('#' + s + ' n' + nv + ' ' + D.plant + (o.cuadra ? ' [cuadra] ' : ' ') + t.join(' | ')); }
   }
   parentPort.postMessage([M, ej]);
 }

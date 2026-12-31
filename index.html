@@ -989,7 +989,7 @@ function act(a,e){var p=a.split(':'),d=S.d,x;
  case'cform':$('#frm').innerHTML='';break;
  case'dform':var c=$('#fc'),k=c.getAttribute('data-k2'),id=+c.getAttribute('data-id'),L=k==='inv'?S.inv:S.cli,usado=k==='inv'&&(S.d.items||[]).some(function(it){return it.iid===id});if(confirm(usado?'Este ítem está en el presupuesto abierto y perdería su precio. ¿Eliminar igual?':'¿Eliminar este registro?')){L.splice(L.indexOf(byId(L,id)),1);save();rList(k)}break;
  case'bk':flush();var a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob([backupJson()],{type:'application/json'}));a2.download='respaldo_INNOCAR_'+todayISO()+'.json';document.body.appendChild(a2);a2.click();setTimeout(function(){document.body.removeChild(a2)},500);break;
- case'imp':$('#fi').click();break;
+ case'imp':impAbrir();break;
  case'reset':if(confirm('Se borrarán tus cambios, clientes e ítems nuevos y TODOS los presupuestos y órdenes guardados. Descarga antes un respaldo. ¿Seguir?')){S=fresh();flush();go('mas')}break}
  if(e&&e.preventDefault)e.preventDefault()}
 document.addEventListener('click',function(e){var t=e.target;while(t&&t!==document&&!t.getAttribute('data-a'))t=t.parentNode;if(t&&t.getAttribute)act(t.getAttribute('data-a'),e)});
@@ -1025,7 +1025,7 @@ document.addEventListener('change',function(e){var t=e.target,d=S.d;
   t.value='';
  }
  if((t.id==='recfile'||t.id==='recfile2')&&t.files&&t.files.length){Array.prototype.slice.call(t.files).forEach(function(f){if(d.recFotos.length>=12){toast('Máximo 12 fotos de recepción');return}compressImage(f,function(u){if(d.recFotos.length<12){d.recFotos.push(phNew(u));flush();rRecFotos();toast('Foto de recepción ('+d.recFotos.length+')')}},720)});t.value=''}
- if(t.id==='fi'&&t.files[0]){var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(o&&o.innocarHistorial&&window.impHist){window.impHist(o);return}if(o&&o.innocarOrden&&o.innocarOrden.uid){recUna(o.innocarOrden);return}if(!o.inv||!o.cli||!o.cfg||!o.d)throw 1;recElegir(o)}catch(er){toast('Ese archivo no es un respaldo válido')}};r.readAsText(t.files[0]);t.value=''}});
+ if(t.id==='fi'&&t.files[0]){impLeer(t.files[0]);t.value=''}});
 var oa=act;act=function(a,e){var p=a.split(':');if(p[0]==='pickc'){S.d.cli=+p[1];save();$('#cs').value='';$('#csr').innerHTML='';rCsel();rParsed();return}if(p[0]==='pick')e&&e.preventDefault&&0;oa(a,e)};
 document.addEventListener('mousedown',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-a')&&e.target.parentNode&&e.target.parentNode.className==='sug')e.preventDefault()});
 var started=false;function start(){if(started)return;started=true;migrarFotos();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}flush();go('pegar')}
@@ -1275,7 +1275,11 @@ var _rItems=rItems;rItems=function(){_rItems.apply(this,arguments);var box=$('#i
 function hoja(titulo,html){cerrarHoja();var o=document.createElement('div');o.id='hoja';o.innerHTML='<div class="hfondo" data-a="hojax"></div><div class="hpanel" role="dialog" aria-label="'+esc(titulo)+'"><div class="hasa"></div><div class="hcab"><b>'+esc(titulo)+'</b><button type="button" data-a="hojax" aria-label="Cerrar">✕</button></div><div class="hcuerpo">'+html+'</div></div>';document.body.appendChild(o);requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})})}
 function cerrarHoja(){var o=$('#hoja');if(!o)return;o.classList.remove('on');setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},380)}
 /* Copias de respaldo: se puede traer una sola orden o la copia completa */
-var RECU=null;
+var RECU=null,APPV='4.2.49';
+function impAbrir(){var x=$('#fi-fijo');if(x)x.remove();x=document.createElement('input');x.type='file';x.id='fi-fijo';x.accept='.json,application/json';x.style.display='none';x.addEventListener('change',function(){var f=x.files&&x.files[0];if(f)impLeer(f);else toast('No llegó el archivo. Prueba de nuevo')});document.body.appendChild(x);x.click()}
+function impLeer(f){toast('Leyendo el archivo…');var r=new FileReader();r.onerror=function(){toast('No pude leer el archivo. Descárgalo de nuevo en este equipo')};
+ r.onload=function(){var o;try{o=JSON.parse(String(r.result||'').replace(/^\uFEFF/,''))}catch(e){toast(r.result?'El archivo llegó incompleto o no es un respaldo':'El archivo está vacío. Descárgalo de nuevo');return}
+  try{if(o&&o.innocarHistorial&&window.impHist){window.impHist(o);return}if(o&&o.innocarOrden&&o.innocarOrden.uid){recUna(o.innocarOrden);return}if(!o||!o.inv||!o.cli||!o.cfg||!o.d){toast('Ese archivo no es un respaldo de INNOCAR');return}recElegir(o)}catch(e){toast('No se pudo abrir: '+(e&&e.message||'error'))}};r.readAsText(f)}
 function copiaCompleta(o){if(o.photos){Object.keys(o.photos).forEach(function(k){phPut(k,o.photos[k])});delete o.photos}var syA=SY.on;if(syA){clearTimeout(SY.t);SY.on=false;SY.ini=false;SY.rev=0;SY.h={};syGuardar()}S=o;migrar();migrarFotos();flush();toast(syA?'Copia cargada solo en este equipo. Apagué la sincronización para no tocar los otros':'Respaldo cargado');go('mas')}
 function recTot(d){return money(Math.round(deriveFrom(d).T.E||0))}
 function recNom(d){var P=deriveFrom(d).P;return [P.marca,P.modelo].filter(Boolean).map(proper).join(' ')||'Sin auto'}
@@ -4066,7 +4070,7 @@ V.mas=function(){var tt=S.cfg.tema==='taller';
  +'<button data-a="simple"><i><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5a4 4 0 0 0 7 0"/></svg></i><span>Modo simple<small style="display:block;color:var(--gr);font-weight:500;font-size:12.5px">Para pasarle el celular a otra persona: oculta costos, caja y ajustes</small></span><span class="sw '+(simple()?'on':'')+'"></span></button>'
  +(simple()?'':lstB('cfg','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>','Ajustes y Drive')
  +lstB('adm','<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>','Modo administrador'))
- +lstB('ayuda','<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>','Ayuda')+'</div></div>'};
+ +lstB('ayuda','<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>','Ayuda')+'</div><p style="text-align:center;color:var(--gr);font-size:13px;margin:18px 0 4px">INNOCAR '+APPV+'</p></div>'};
 
 /* ---------- orden ---------- */
 V.orden=function(){var d=S.d;if(!d)return V.inicio();var D=DV(d),e=chip(d),p=patDe(d),k=paso(d),ps=pasos(d);

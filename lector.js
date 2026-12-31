@@ -143,6 +143,95 @@
     return Promise.all([dos(20, -1), uno(24, 0)]).then(function () { if (!todo && listo(fundir(L))) return; return (L.some(function (l) { return l.motor === 2; }) ? dos(26, 1) : uno(30, 1)).then(function () { if (!todo && (listo(fundir(L)) || L.some(function (l) { return l.motor === 2; }))) return; return uno(32, 2); }); })
       .then(function () { if (!L.length) return null; L.sort(function (a, b) { return b.motor - a.motor; }); var o = fundir(L); o.foto = f.base; o.lecturas = L; return o; });
   }
-  G.LECTOR = { motor2: motor2, det: 0.55, /* cuánto se achica la foto solo para buscar los renglones */ MODOS: MODOS, leer: leer, fundir: fundir, listo: listo, preparar: preparar };
+  /* === número de chasis (VIN): metal grabado, punteado, etiqueta, papel, con flash, a oscuras o girado === */
+  var VT = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9, S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9 }, VP = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+  /* el 9º carácter es un verificador calculado con los otros 16 (lo usan casi todas las marcas de América y China; Europa y Japón no siempre) */
+  function vinChk(v) { var s = 0, i; for (i = 0; i < 17; i++) s += (VT[v[i]] || +v[i] || 0) * VP[i]; s %= 11; return (s === 10 ? 'X' : String(s)) === v[8]; }
+  function vinForma(v) { var d = v.replace(/\D/g, '').length; return /^[A-HJ-NPR-Z0-9]{17}$/.test(v) && d >= 4 && d <= 15 && /[A-Z]/.test(v.slice(0, 3)) && /\d{3}$/.test(v) && !/(.)\1{5}/.test(v); }
+  function vinLimpia(t) { return String(t).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(VIN|CHASIS|CHASSIS|NRO|NO|N|SERIE|NUMERO)\b\s*[°º.:\/#]*/g, ' ').replace(/[^A-Z0-9]/g, '').replace(/[OQ]/g, '0').replace(/I/g, '1'); }
+  function vinDe(r) { /* candidatos de una lectura: cada renglón, y los trozos de un mismo renglón juntos */
+    var L = (r && r.lineas) || [], T = [], C = {}; L.forEach(function (l) { T.push([l.t, l]); var f = L.filter(function (m) { return Math.abs((m.y + m.h / 2) - (l.y + l.h / 2)) < Math.min(l.h, m.h) * .6; }).sort(function (a, b) { return a.x - b.x; }); if (f.length > 1 && f[0] === l) T.push([f.map(function (m) { return m.t; }).join(' '), l]); });
+    T.forEach(function (o) { var t = vinLimpia(o[0]), i, c = 100; if (t.length < 17 || t.length > 40) return; (o[1].p || []).forEach(function (w) { if (w.c != null) c = Math.min(c, w.c); }); for (i = 0; i + 17 <= t.length; i++) { var v = t.substr(i, 17); if (v.slice(11).replace(/\D/g, '').length < 3 || v.slice(13).replace(/\D/g, '').length < 2) continue; /* las 4 últimas son siempre números */ v = v.slice(0, 13) + v.slice(13).replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/G/g, '6').replace(/D/g, '0').replace(/[LT]/g, '1').replace(/A/g, '4'); if (!vinForma(v)) continue; if (t.length > 19 && !vinChk(v) && i && i + 17 < t.length) continue; if (!C[v] || C[v].c < c) C[v] = { v: v, c: c, x: t.length === 17 ? 1 : 0, l: o[1] }; } });
+    return Object.keys(C).map(function (k) { return C[k]; }).sort(function (a, b) { return (vinChk(b.v) ? 2 : 0) + b.x - (vinChk(a.v) ? 2 : 0) - a.x || b.c - a.c; }).slice(0, 3); }
+  /* nivel 2 = verificador correcto y leído igual en dos preparaciones · 1 = leído igual dos veces, sin verificador · 0 = compáralo */
+  function vinFunde(R) {
+    var N = {}, m = null; R.forEach(function (l, i) { l.forEach(function (c, j) { var o = N[c.v] = N[c.v] || { v: c.v, n: 0, c: 0, ok: vinChk(c.v) }; o.n += j ? .3 : 1; o.c = Math.max(o.c, c.c); }); });
+    var A = Object.keys(N).map(function (k) { return N[k]; }), pt = function (o) { return o.n * 2 + (o.ok ? 2.5 : 0) + o.c / 60; }; if (!A.length) return null; A.sort(function (a, b) { return pt(b) - pt(a); }); m = A[0];
+    /* si ninguna lectura pasa el verificador, prueba mezclar las letras vistas en cada posición: si calza una sola mezcla, la propone (igual hay que mirarla) */
+    if (!m.ok) { var pos = [], tot = 1, q; for (q = 0; q < 17; q++) { var ls = {}; A.forEach(function (o) { if (o.n >= 1 && difer(o.v, m.v) < 6) ls[o.v[q]] = 1; }); ls[m.v[q]] = 1; pos.push(Object.keys(ls)); tot *= pos[q].length; } if (tot > 1 && tot <= 64) { var S = ['']; pos.forEach(function (l) { var T = []; S.forEach(function (a) { l.forEach(function (b) { T.push(a + b); }); }); S = T; }); S = S.filter(vinChk); if (S.length === 1 && m.n < 2.9) { var cm = S[0], du0 = []; for (q = 0; q < 17; q++) if (pos[q].length > 1) du0.push(q); return { v: cm, ok: true, seg: 0, dud: du0, n: 1 }; } } }
+    /* dónde difieren las lecturas: esas letras se muestran marcadas */
+    var du = [], i; for (i = 0; i < 17; i++) if (A.some(function (o) { return o !== m && o.n >= 1 && o.v[i] !== m.v[i] && difer(o.v, m.v) < 5; })) du.push(i);
+    var rival = A.some(function (o) { return o !== m && o.ok && o.n >= 1; }); return { v: m.v, ok: m.ok, seg: m.ok && m.n >= 1.9 && !rival ? 2 : m.n >= 1.9 && m.n >= (R.filter(function (l) { return l.length; }).length) - 1 && m.c > 60 && !A.some(function (o) { return o !== m && o.n >= m.n; }) ? 1 : 0, dud: du, n: m.n };
+  }
+  function difer(a, b) { var n = 0, i; for (i = 0; i < 17; i++) if (a[i] !== b[i]) n++; return n; }
+  /* foto en 4 giros y 4 preparaciones: 0 tal cual con luz pareja, 1 relieve (marca hendida: brillo y sombra pasan a tinta), 2 emparejada, 3 invertida */
+  function vinPrep(im, giro, modo, ang, zona, lado) {
+    var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, z = zona || [0, 0, W, H], k = Math.min(zona ? 4 : 2, (lado || 1500) / Math.max(z[2], z[3])), w = z[2] * k, h = z[3] * k, rot = giro % 180, c = lienzo(rot ? h : w, rot ? w : h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.translate(c.width / 2, c.height / 2); x.rotate((giro + (ang || 0)) * Math.PI / 180); x.drawImage(im, z[0], z[1], z[2], z[3], -w / 2, -h / 2, w, h); x.setTransform(1, 0, 0, 1, 0, 0);
+    var g = gris(c), CW = c.width, CH = c.height, i, v; if (modo === 2) return aLienzo(emparejar(filtro(g, CW, CH, 0), CW, CH, Math.max(40, CW / 22), 250), CW, CH);
+    var ig = function (a) { var I = new Float64Array((CW + 1) * (CH + 1)), y, q, f; for (y = 0; y < CH; y++)for (f = 0, q = 0; q < CW; q++) { f += a[y * CW + q]; I[(y + 1) * (CW + 1) + q + 1] = I[y * (CW + 1) + q + 1] + f; } return I; }, med = function (I, R) { var o = new Float32Array(g.length), y, q; for (y = 0; y < CH; y++) { var y0 = Math.max(0, y - R), y1 = Math.min(CH, y + R + 1); for (q = 0; q < CW; q++) { var x0 = Math.max(0, q - R), x1 = Math.min(CW, q + R + 1); o[y * CW + q] = (I[y1 * (CW + 1) + x1] - I[y0 * (CW + 1) + x1] - I[y1 * (CW + 1) + x0] + I[y0 * (CW + 1) + x0]) / ((x1 - x0) * (y1 - y0)); } } return o; };
+    var s = filtro(g, CW, CH, 0), R = Math.max(12, Math.round(CW / 32)), m = med(ig(s), R), d = new Float32Array(g.length); for (i = 0; i < d.length; i++) d[i] = Math.abs(s[i] - m[i]); var sd = med(ig(d), R * 2), o = new Uint8Array(g.length);
+    for (i = 0; i < o.length; i++) { var e = (s[i] - m[i]) / (sd[i] + 2.5); v = modo === 1 || modo === 4 ? 235 - Math.max(0, Math.abs(e) - .5) * 75 : 135 + (modo === 3 ? -e : e) * 38; o[i] = v < 0 ? 0 : v > 255 ? 255 : v; } if (modo === 1 || modo === 4) o = filtro(o, CW, CH, 0); /* 4: une los puntos del grabado punteado */ if (modo === 4) for (v = 0; v < 4; v++) o = filtro(o, CW, CH, 0); return aLienzo(o, CW, CH);
+  }
+  function pedazo(c, z) { var k = Math.min(2, Math.max(1, 60 / z[3])), m = z[3] * .9, x = Math.max(0, z[0] - m), y = Math.max(0, z[1] - m * .6), w = Math.min(c.width - x, z[2] + m * 2), h = Math.min(c.height - y, z[3] + m * 1.2), o = lienzo(w * k, h * k), g = o.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(c, x, y, w, h, 0, 0, o.width, o.height); return o; }
+  function leerVin(im, ocr) {
+    var R = [], t0 = Date.now(), tope = 40000, buscar = [[0, 0], [0, 1], [180, 0], [90, 0], [270, 0], [0, 2], [180, 1], [90, 1], [270, 1], [0, 3]], zona = null, mejor = null, vistas = 0, dado = {}, giro = 0, res = null, uno = 0, trozo = null;
+    var lee = function (c, m) { return m === 2 ? motor2(c) : new Promise(function (ok) { if (!ocr) return ok(null); ocr(c.toDataURL('image/jpeg', .92), ok); }); };
+    /* mejor pista: un VIN completo, o el renglón que más se le parece (11 a 22 letras y números) */
+    var pista = function (r) { var m = null, mp = 0; r.lineas.forEach(function (l) { var t = vinLimpia(l.t), d = t.replace(/\D/g, '').length, p = t.length < 11 || t.length > 24 || d < 4 || t.length - d < 3 ? 0 : 20 - Math.abs(17 - t.length); if (p > mp) { mp = p; m = l; } }); return m && { z: [m.x, m.y, m.w, m.h], p: mp }; };
+    var fin = function () { res = vinFunde(R); if (res) res.trozo = trozo; return res; };
+    /* 1) ubicar el número: distintos giros y preparaciones */
+    var ubica = function () {
+      if (!buscar.length || Date.now() - t0 > tope) { if (!mejor) return null; zona = mejor.z; giro = mejor.o[0]; if (mejor.v.length) R.push(mejor.v); trozo = pedazo(vinPrep(im, giro, 0, 0), zona).toDataURL('image/jpeg', .85); return mejor.o; } var o = buscar.shift(), c = vinPrep(im, o[0], o[1], 0);
+      return lee(c, 2).then(function (r) {
+        if (!r) { uno = 1; return lee(c, 1); } return r;
+      }).then(function (r) {
+        if (!r || !r.lineas) return ubica(); var v = vinDe(r), q = pista(r); var nota = v.length ? (vinChk(v[0].v) ? 100 : 0) + v[0].c : q && q.p >= 17 ? 10 + q.p : 0; if (nota > (mejor ? mejor.n : 0)) mejor = { n: nota, o: o, v: v, z: v.length ? [v[0].l.x, v[0].l.y, v[0].l.w, v[0].l.h] : q.z };
+        /* al revés también "se lee" algo: si no convence, mira los otros giros antes de quedarse con este */
+        var contra = (o[0] + 180) % 360; if (nota > 0 && nota <= 100 && !dado[contra]) { dado[contra] = 1; dado[o[0]] = 1; buscar = [[contra, o[1]]].concat(buscar.filter(function (q) { return !(q[0] === contra && q[1] === o[1]); })); return ubica(); }
+        if (mejor && (mejor.n > 82 || ++vistas > 5 || !buscar.length)) { zona = mejor.z; o = mejor.o; if (mejor.v.length) R.push(mejor.v); }
+        if (zona) { giro = o[0]; trozo = pedazo(vinPrep(im, giro, 0, 0), zona).toDataURL('image/jpeg', .85); return o; }
+        if (o[0] === 0 && o[1] === 0) { var al = 0, tt = 0; r.lineas.forEach(function (l) { tt += l.w * l.h; if (l.h > l.w * 1.8) al += l.w * l.h; }); if (al > tt * .4) buscar.sort(function (a, b) { return (a[0] % 180 ? 0 : 1) - (b[0] % 180 ? 0 : 1); }); }
+        return ubica();
+      });
+    };
+    /* 2) releer solo ese pedazo, preparado de varias formas y con los dos motores */
+    var releer = [[1, 2], [2, 2], [4, 2], [2, 1], [0, 2], [3, 2], [1, 1]], repasa = function () {
+      fin(); if (res && (res.seg === 2 || (res.seg === 1 && res.n >= 3))) return res; if (!releer.length || Date.now() - t0 > tope) return res; var o = releer.shift(); if (uno && o[1] === 2) o = [o[0], 1];
+      return lee(pedazo(vinPrep(im, giro, o[0], 0), zona), o[1]).then(function (r) { if (r && r.lineas) R.push(vinDe(r)); return repasa(); });
+    };
+    return Promise.resolve(ubica()).then(function (o) { if (!o) return null; releer = releer.filter(function (q) { return !(q[0] === o[1] && q[1] === 2) || !R.length; }); return repasa(); }).then(function () { if (zona && !res) { var c = null; return { v: '', seg: 0, dud: [], n: 0, trozo: trozo }; } return res; });
+  }
+
+  /* === cualquier texto y qué documento es === */
+  function sinAc(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function patenteDe(t) { /* chilenas: BBBB12 (desde 2007), AB1234, motos BBB12 */ var T = sinAc(t).replace(/[^A-Z0-9 \n]/g, ' ').replace(/CHILE/g, ' '), m = T.match(/(?:^|[^A-Z0-9])([BCDFGHJKLPRSTVWXYZ]{2} ?[BCDFGHJKLPRSTVWXYZ]{2} ?\d{2})(?![A-Z0-9])/) || T.match(/(?:^|[^A-Z0-9])([A-Z]{2} ?\d{2} ?\d{2})(?![A-Z0-9])/); return m ? m[1].replace(/ /g, '') : ''; }
+  /* lee todo el texto de una foto; si sale poco o malo, la gira o la prepara de otra forma y se queda con la mejor */
+  function texto(im, ocr) {
+    var P = [[0, 0], [180, 0], [90, 0], [270, 0], [0, 1], [0, 2]], M = null, t0 = Date.now();
+    var nota = function (r) { var n = 0, s = 0; r.lineas.forEach(function (l) { (l.p || []).forEach(function (w) { var k = String(w.t).replace(/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/g, '').length; n += k; s += k * Math.max(0, w.c - 45); }); }); return { s: s, m: n ? s / n + 45 : 0, n: n }; };
+    var sigue = function () {
+      if (!P.length || (M && M.n.m > 84 && M.n.n > 4) || Date.now() - t0 > 40000) return M; var o = P.shift(), c = vinPrep(im, o[0], o[1], 0, null, 1900);
+      return motor2(c).then(function (r) { return r || (ocr ? new Promise(function (ok) { ocr(c.toDataURL('image/jpeg', .92), ok); }) : null); }).then(function (r) {
+        if (r && r.lineas) { var q = nota(r); if (!M || q.s > M.n.s) M = { lineas: r.lineas, n: q, giro: o[0], modo: o[1] }; if (o[0] === 0 && o[1] === 0) { var a = 0, b = 0; r.lineas.forEach(function (l) { b += l.w * l.h; if (l.h > l.w * 1.8) a += l.w * l.h; }); if (a > b * .4) P.sort(function (x, y) { return (x[0] % 180 ? 0 : 1) - (y[0] % 180 ? 0 : 1); }); } } return sigue();
+      });
+    };
+    return Promise.resolve(sigue()).then(function (m) { if (!m) return null; m.conf = m.n.m; m.txt = renglones(m.lineas); return m; });
+  }
+  /* junta los trozos de cada renglón, de izquierda a derecha, aunque la hoja esté un poco chueca */
+  function renglones(L) {
+    var F = []; L.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (l) { var c = l.y + l.h / 2, m = null, md = 1e9; F.forEach(function (f) { var u = f[f.length - 1], d = Math.abs(u.y + u.h / 2 - c); if (d < Math.min(u.h, l.h) * .55 && l.x > u.x + u.w * .8 && d < md) { md = d; m = f; } }); if (m) m.push(l); else F.push([l]); });
+    return F.sort(function (a, b) { return a[0].y - b[0].y; }).map(function (f) { return f.map(function (l) { return l.t; }).join('  '); }).join('\n');
+  }
+  function girada(im, g) { var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = lienzo(g % 180 ? H : W, g % 180 ? W : H), x = c.getContext('2d', { willReadFrequently: true }); x.translate(c.width / 2, c.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(im, -W / 2, -H / 2); return c; }
+  function clase(txt, precios) {
+    var T = sinAc(txt), n = (T.match(/[A-Z]{3,}/g) || []).length, h = function (r) { return r.test(T); }, pal = T.replace(/[^A-Z0-9]/g, '').length, vins = [], P = { factura: 0, cotizacion: 0, auto: 0, vin: 0, patente: 0 };
+    txt.split('\n').forEach(function (l) { vinDe({ lineas: [{ t: l, x: 0, y: 0, w: 1, h: 1 }] }).forEach(function (c) { if (vinChk(c.v) || /VIN|CHAS+IS/.test(sinAc(l)) || c.x) vins.push(c.v); }); });
+    if (h(/FACTURA|FACTUR[A-Z]|ACTURA ELEC/)) P.factura += 4; if (h(/BOLETA/)) P.factura += 4; if (h(/ELECTRONICA/)) P.factura += 1; if (h(/\bS\.?\s?I\.?\s?I\b|TIMBRE|RES\.? *(EX)?\.? *(N|\d)|ACUSE/)) P.factura += 2; if (h(/GIRO|SE[NÑ]OR(ES)?|FOLIO/)) P.factura += 1; if (h(/\bNETO\b/) && h(/I\.?V\.?A/)) P.factura += 1;
+    if (h(/COTIZA|PRESUPUESTO|PROFORMA|NOTA DE VENTA/)) P.cotizacion += 5; if (h(/VALIDEZ|VIGENCIA|SUJETO A STOCK|C\/U|EN LINEA|ULT\. ?VEZ|SKU/)) P.cotizacion += 2; if (precios) P.cotizacion += precios > 1 ? 2.5 : 2;
+    if (h(/PADRON|REGISTRO CIVIL|INSCRIPCION|PERMISO DE CIRCULACION|REVISION TECNICA|VEHICULOS MOTORIZADOS|HOMOLOGA/)) P.auto += 5; ['PATENTE|PPU|PLACA', 'MOTOR', 'CHAS+IS|VIN', 'MARCA', 'MODELO', 'COLOR', 'COMBUSTIBLE'].forEach(function (k) { if (h(new RegExp('(^|[^A-Z])(' + k + ')([^A-Z]|$)'))) P.auto += .8; }); if (P.auto < 2.4) P.auto = 0;
+    if (vins.length) { P.vin += n < 9 ? 6 : 1; P.auto += n < 9 ? 0 : 1.5; } var pa = patenteDe(txt); if (pa && pal < 16) P.patente = 5;
+    var k = Object.keys(P).sort(function (a, b) { return P[b] - P[a]; })[0]; return { tipo: P[k] >= 2 ? k : 'texto', vin: vins[0] || '', patente: pa, puntos: P };
+  }
+  G.LECTOR = { vin: leerVin, texto: texto, renglones: renglones, girada: girada, vinFunde: vinFunde, vinDe: vinDe, vinChk: vinChk, vinPrep: vinPrep, clase: clase, patenteDe: patenteDe, motor2: motor2, det: 0.55, /* cuánto se achica la foto solo para buscar los renglones */ MODOS: MODOS, leer: leer, fundir: fundir, listo: listo, preparar: preparar };
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module !== 'undefined') module.exports = globalThis.LECTOR;

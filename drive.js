@@ -81,6 +81,9 @@
     if (!cfg.url) return;
     var a; try { a = API.actual(); } catch (e) { return; }
     if (!a.tok) return;
+    // Con varios equipos: no publica una copia que todavía no se pone al día
+    var sy = window.INNOCAR_SYNC ? window.INNOCAR_SYNC() : null;
+    if (sy && sy.on && !sy.err && Date.now() - sy.tOk > 90000) return;
     if (a.firma !== pFirma) { pFirma = a.firma; pCambio = Date.now(); return; }
     if (leer(KP, {})[a.uid] === a.firma) return;
     if (Date.now() - pCambio < 3000 || escribiendo()) return;
@@ -212,14 +215,32 @@
     }
   });
   // ---------- Respuestas de clientes (vio / aprobó / rechazó) ----------
-  var KN = 'innocar_novedades_desde', nTrabajando = false;
+  var KN = 'innocar_novedades_desde', nTrabajando = false, nFallas = 0;
+  // Una sola vez: confirma con Google lo que aprobó cada cliente
+  function repasoUnaVez() {
+    if (!cfg.url || !API.repasarSel || leer('innocar_repaso_sel', 0)) return;
+    fetch(cfg.url + '?accion=novedades&clave=' + encodeURIComponent(cfg.clave)).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) return;
+      return (window.INNOCAR_SYNC_PREVIA ? window.INNOCAR_SYNC_PREVIA() : Promise.resolve(true)).then(function (ok) { if (!ok) return; API.repasarSel(d.lista || []); grabar('innocar_repaso_sel', 1); });
+    }).catch(function () {});
+  }
+  setTimeout(repasoUnaVez, 9000);
+  setInterval(repasoUnaVez, 120000);
   function revisarNovedades() {
     if (!cfg.url || nTrabajando || document.hidden || !API.aplicarNovedades) return;
     nTrabajando = true;
     var desde = leer(KN, '');
     fetch(cfg.url + '?accion=novedades&clave=' + encodeURIComponent(cfg.clave) + (desde ? '&desde=' + encodeURIComponent(desde) : ''))
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.ok) { if (d.lista && d.lista.length) API.aplicarNovedades(d.lista); grabar(KN, d.ahora); } })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        if (!d.lista || !d.lista.length) { grabar(KN, d.ahora); return; }
+        // Primero este equipo se pone al día con los otros; si no, anotaría la respuesta en una copia vieja
+        return (window.INNOCAR_SYNC_PREVIA ? window.INNOCAR_SYNC_PREVIA() : Promise.resolve(true)).then(function (ok) {
+          if (!ok && ++nFallas < 3) return;
+          nFallas = 0; API.aplicarNovedades(d.lista); grabar(KN, d.ahora);
+        });
+      })
       .catch(function () {}).then(function () { nTrabajando = false; });
   }
   setTimeout(revisarNovedades, 2500);

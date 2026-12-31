@@ -38,7 +38,14 @@
     var src = /^data:/.test(img) ? img : 'data:image/jpeg;base64,' + img;
     var im = new Image();
     im.onload = function () {
-      ocrWorker().then(function (w) { return w.recognize(im); }).then(function (r) {
+      ocrWorker().then(function (w) {
+        // El chasis se lee solo con letras y números; al terminar el lector vuelve a como estaba
+        var o = window.INNOCAR_OCR_OPC;
+        if (!o) return w.recognize(im);
+        var normal = function () { return w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); };
+        return w.setParameters({ tessedit_char_whitelist: o.lista || '', tessedit_pageseg_mode: o.psm || '6' }).then(function () { return w.recognize(im); })
+          .then(function (r) { return normal().then(function () { return r; }); }, function (e) { return normal().then(function () { throw e; }); });
+      }).then(function (r) {
         var d = r && r.data, lineas = [];
         ((d && d.lines) || []).forEach(function (l) { var t = String(l.text || '').replace(/\s+$/, ''); if (!t.trim()) return; var b = l.bbox; lineas.push({ t: t, x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }); });
         fin({ lineas: lineas, ancho: im.naturalWidth, alto: im.naturalHeight });

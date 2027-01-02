@@ -490,6 +490,7 @@ let ev=estadoVis();if(vencido)ev=['⌛ Vencido','rech','Hola '+nombre1+', este p
 const RA=O.respAdic||{},ADS=(O.adicionales||[]).map(x=>Object.assign({},x,{est:RA[x.id]&&RA[x.id].decision?RA[x.id].decision:x.est,resp:RA[x.id]||null,pend:x.pend||!!(RA[x.id]||{}).pend,ag:(RA[x.id]||{}).ag||null}));
 const CAL=!REV&&!pres&&(O.estado==='Finalizada'||O.estado==='Entregada');
 const adPend=ADS.filter(x=>x.est==='enviado');
+if(O.espera&&O.estado==='En proceso'&&!O.listo)ev=['Esperando repuestos','proc','Hola '+nombre1+', estamos consiguiendo los repuestos de tu '+marcaBonita,ev[3]];
 if(adPend.length)ev=['Necesitamos tu respuesta','pend','Hola '+nombre1+', encontramos algo durante la reparación',ev[3]];
 /* En plena reparación se muestra solo el adicional. La orden entera va en la cotización y en la entrega */
 const FOCO=!REV&&!pres&&!CAL&&!LISTO&&ADS.some(x=>x.est!=='borrador'),FOCOS=!FOCO?[]:adPend.length?adPend:ADS.filter(x=>x.est!=='borrador').sort((x,y)=>String((y.resp||{}).fecha||'').localeCompare(String((x.resp||{}).fecha||''))).slice(0,1);

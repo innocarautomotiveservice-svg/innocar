@@ -1276,7 +1276,7 @@ var _rItems=rItems;rItems=function(){_rItems.apply(this,arguments);var box=$('#i
 function hoja(titulo,html){cerrarHoja();var o=document.createElement('div');o.id='hoja';o.innerHTML='<div class="hfondo" data-a="hojax"></div><div class="hpanel" role="dialog" aria-label="'+esc(titulo)+'"><div class="hasa"></div><div class="hcab"><b>'+esc(titulo)+'</b><button type="button" data-a="hojax" aria-label="Cerrar">✕</button></div><div class="hcuerpo">'+html+'</div></div>';document.body.appendChild(o);requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})})}
 function cerrarHoja(){var o=$('#hoja');if(!o)return;o.classList.remove('on');setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},380)}
 /* Copias de respaldo: se puede traer una sola orden o la copia completa */
-var RECU=null,APPV='4.2.51';
+var RECU=null,APPV='4.2.52';
 function impAbrir(){var x=$('#fi-fijo');if(x)x.remove();x=document.createElement('input');x.type='file';x.id='fi-fijo';x.accept='.json,application/json';x.style.display='none';x.addEventListener('change',function(){var f=x.files&&x.files[0];if(f)impLeer(f);else toast('No llegó el archivo. Prueba de nuevo')});document.body.appendChild(x);x.click()}
 function impLeer(f){toast('Leyendo el archivo…');var r=new FileReader();r.onerror=function(){toast('No pude leer el archivo. Descárgalo de nuevo en este equipo')};
  r.onload=function(){var o;try{o=JSON.parse(String(r.result||'').replace(/^\uFEFF/,''))}catch(e){toast(r.result?'El archivo llegó incompleto o no es un respaldo':'El archivo está vacío. Descárgalo de nuevo');return}
@@ -3956,11 +3956,11 @@ function agPost(body){var c=agDrive();body.tipo='agenda';body.clave=c.clave||'';
 var agOcup=false;
 function agSync(){if(!agDrive()||agOcup)return;agOcup=true;
  (function sig(){var op=AG.pend[0];if(!op){agPost({op:'leer'}).then(function(o){agOcup=false;if(o&&o.ok){AG.citas=o.citas||[];AG.conf=o.conf;AG.t=Date.now();agSave();if(R.v==='agenda'||R.v==='inicio')render()}}).catch(function(){agOcup=false});return}
-  agPost(op).then(function(o){AG.pend.shift();agSave();if(o&&o.ok===false&&o.ocupada&&op.cita){AG.citas=AG.citas.filter(function(x){return x.id!==op.cita.id});agSave();toast(o.error+'. Elige otra hora.')}sig()}).catch(function(){agOcup=false})})()}
+  agPost(op).then(function(o){AG.pend.shift();agSave();if(o&&o.ok===false&&o.ocupada&&op.cita){AG.citas=AG.citas.filter(function(x){return x.id!==op.cita.id});agMarca(op.cita,0);agSave();if(R.v!=='agenda'&&R.v!=='inicio'&&!$('#sheet').classList.contains('on'))render();toast(o.error+'. Elige otra hora.')}sig()}).catch(function(){agOcup=false})})()}
 window.__agLeer=agSync;setTimeout(agSync,3000);setInterval(function(){if(R.v==='agenda'||R.v==='inicio')agSync()},60000);
 function agGuardar(c){var ch=AG.citas.filter(function(x){return x.f===c.f&&x.h===c.h&&x.id!==c.id})[0];if(ch){toast('Esa hora ya es de '+(ch.nombre||'otro cliente'));return false}
- AG.citas=AG.citas.filter(function(x){return x.id!==c.id});AG.citas.push(c);if(agDrive())AG.pend.push({op:'guardar',cita:c});agSave();agSync();return true}
-function agBorrar(id){AG.citas=AG.citas.filter(function(x){return x.id!==id});if(agDrive())AG.pend.push({op:'borrar',id:id});agSave();agSync()}
+ AG.citas=AG.citas.filter(function(x){return x.id!==c.id});AG.citas.push(c);agMarca(c,1);if(agDrive())AG.pend.push({op:'guardar',cita:c});agSave();agSync();return true}
+function agBorrar(id){agMarca(AG.citas.filter(function(x){return x.id===id})[0],0);AG.citas=AG.citas.filter(function(x){return x.id!==id});if(agDrive())AG.pend.push({op:'borrar',id:id});agSave();agSync()}
 function agCerrarDia(f,cerrar){var c=agConf();c.cerrados=c.cerrados.filter(function(x){return x!==f&&x>=todayISO()});if(cerrar)c.cerrados.push(f);AG.conf=c;if(agDrive())AG.pend.push({op:'conf',conf:c});agSave();agSync()}
 function agDias(){var o=[],f=todayISO();for(var i=0;o.length<10&&i<30;i++){var x=agSum(f,i);if(agLaboral(x))o.push(x)}return o}
 function agRow(c){var cl=c.tipo==='link'?'l':c.tipo==='dom'?'m':'t';return '<button class="agc '+cl+'" data-agcita="'+esc(c.id)+'"><span class="agh">'+esc(c.h)+'</span><span class="agi"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+(c.patente?'<span class="pat" style="font-size:10.5px;padding:0 4px;margin-right:5px">'+patF(plN(c.patente))+'</span>':'')+esc([c.auto,c.motivo].filter(Boolean).join(' · ')||'')+'</small></span><em>'+(c.tipo==='dom'&&c.pc?'Domicilio · por confirmar':c.luego?'Por aprobar':agTipoN(c.tipo))+'</em></button>'}
@@ -3976,8 +3976,15 @@ V.agenda=function(){setTimeout(function(){var o=SR.querySelector('.agw .on'),w=o
   +'<p class="agpie">Lun a vie · 9:00–14:00 y 15:00–17:30 · un auto cada 30 min'+(agDrive()?'':' · <b>Sin Drive: la agenda queda solo en este equipo y los clientes no pueden agendar por link</b>')+'</p>'
   +'<button class="pplink" data-agcer="1">Cerrar este día (feriado o vacaciones)</button>')
  +'</div>'};
+/* hora tomada para un presupuesto: por el cliente desde su link o por el taller */
+function agDoc(d){var h=todayISO(),t=(d.portal||{}).tok;return AG.citas.filter(function(c){return !c.ad&&c.f>=h&&(c.uid===d.uid||t&&c.tok===t)}).sort(function(a,b){return a.f+a.h<b.f+b.h?-1:1})[0]||null}
+function agMarca(c,si){if(!c||c.ad||!(c.uid||c.tok))return;docs().forEach(function(d){if(d.uid===c.uid||c.tok&&(d.portal||{}).tok===c.tok){pxP(d);if(si)d.portal.agenda={f:c.f,h:c.h};else delete d.portal.agenda;if(d.uid===S.d.uid&&d!==S.d){pxP(S.d);if(si)S.d.portal.agenda={f:c.f,h:c.h};else delete S.d.portal.agenda}}});save()}
+function agLlega(d){var c=agDoc(d);
+ if(!c)return '<div class="card abt"><b>¿Qué día lo trae?</b><p class="avt" style="margin:4px 0 10px">Déjale la hora tomada en tu agenda.</p><button class="btn" data-a="agllega">Agendar hora</button></div>';
+ return '<div class="card abt"><b>Viene el '+esc(agFecha(c.f,true).toLowerCase())+' a las '+esc(c.h)+'</b><p class="avt" style="margin:4px 0 10px">'+(c.tipo==='dom'?(c.pc?'Visita a domicilio, por confirmar.':'Visita a domicilio.'):c.tipo==='link'?'La eligió desde su link.':'Ya está en tu agenda.')+'</p><div class="acts"><button class="btn l" data-agcambiar="'+esc(c.id)+'">Cambiar hora</button>'+(waPhone(c.cel||'')?'<button class="btn wa" data-agrec="'+esc(c.id)+'" data-agcf="1">Avisarle la hora</button>':'')+'</div></div>'}
+function hLlega(d){var D=DV(d),ds=agDias(),f=ds.filter(function(x){return agLibres(x).length})[0]||ds[0],o={tipo:'tel',patente:patDe(d),nombre:proper(D.cli.name||''),cel:D.cli.cel||'',motivo:docMOs(d).slice(0,3).join(', '),uid:d.uid,num:d.num};if((d.portal||{}).tok)o.tok=d.portal.tok;hAgendar(f,'',null,o)}
 var AGF={};
-function hAgendar(f,h,id){var c=id?AG.citas.filter(function(x){return x.id===id})[0]:null;AGF=c?JSON.parse(JSON.stringify(c)):{f:f,h:h||'',tipo:'tel'};
+function hAgendar(f,h,id,pre){var c=id?AG.citas.filter(function(x){return x.id===id})[0]:null;AGF=c?JSON.parse(JSON.stringify(c)):{f:f,h:h||'',tipo:'tel'};if(pre)for(var kp in pre)AGF[kp]=pre[kp];
  var lib=function(){var l=agLibres(AGF.f);if(c&&c.f===AGF.f&&l.indexOf(c.h)<0)l.push(c.h);return l.sort()};
  sh('<h2>'+(c?'Cambiar hora':'Agendar hora')+' <button class="x" data-a="cerrar">✕</button></h2>'
  +'<div class="agsd" id="agsd"></div>'
@@ -3991,7 +3998,7 @@ function hAgendar(f,h,id){var c=id?AG.citas.filter(function(x){return x.id===id}
  function pintaHoras(){var ds=agDias(),hs=lib();SR.getElementById('agsd').innerHTML='<div class="agsdd">'+ds.map(function(x){var d=new Date(x+'T12:00:00');return '<button data-agsf="'+x+'" class="'+(x===AGF.f?'on':'')+'">'+['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][d.getDay()]+' '+d.getDate()+'</button>'}).join('')+'</div><div class="agsdh">'+(hs.length?hs.map(function(x){return '<button data-agsh="'+x+'" class="'+(x===AGF.h?'on':'')+'">'+x+'</button>'}).join(''):'<span>Sin horas libres este día</span>')+'</div>';
   var on=SR.querySelector('.agsdd .on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});var oh=SR.querySelector('.agsdh .on');if(oh)oh.scrollIntoView({inline:'center',block:'nearest'})}
  AGF.pintaHoras=pintaHoras;pintaHoras();
- var p=SR.getElementById('agp');p.oninput=function(){p.value=p.value.toUpperCase().replace(/[^A-Z0-9]/g,'');AGF.patente=p.value;agBuscar(p.value)};if(AGF.patente)agBuscar(AGF.patente,true);if(!c)setTimeout(function(){p.focus()},350)}
+ var p=SR.getElementById('agp');p.oninput=function(){p.value=p.value.toUpperCase().replace(/[^A-Z0-9]/g,'');AGF.patente=p.value;agBuscar(p.value)};if(AGF.patente)agBuscar(AGF.patente,true);if(!c&&!pre)setTimeout(function(){p.focus()},350)}
 function agCar(h,ok){var e=SR.getElementById('agcar');if(e)e.innerHTML=h?'<div class="agcar'+(ok?' ok':'')+'">'+h+'</div>':''}
 function agBuscar(pat,quieto){var n=plN(pat);AGF.auto=AGF.auto||'';if(n.length<6){agCar('');return}
  var v=findVeh(n),cl=v&&v.cliId?byId(S.cli,v.cliId):null,u=!v?ultimoDe(n,null):null;
@@ -4254,7 +4261,7 @@ function ganCaja(d){if(simple())return '';var g=ganaDe(d);if(!g.t)return '';retu
 /* ----- Para hacer hoy ----- */
 function hoyMas(n){var x=new Date(todayISO()+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)}
 function hoyL(){var o=[],now=Date.now(),s0=simple(),hoy=todayISO(),dd=function(f){return Math.floor((now-new Date(f))/864e5)};
- docs().forEach(function(d){if(d.hist||d.pvArch||cerrado(d)||esR(d))return;var D=DV(d),n=proper(String(D.cli.name||'').split(' ')[0])||'El cliente',p=d.portal||{},r=p.resp||{},ag=p.agenda&&p.agenda.f>=hoy?p.agenda:null,
+ docs().forEach(function(d){if(d.hist||d.pvArch||cerrado(d)||esR(d))return;var D=DV(d),n=proper(String(D.cli.name||'').split(' ')[0])||'El cliente',p=d.portal||{},r=p.resp||{},ag=agDoc(d)||(p.agenda&&p.agenda.f>=hoy?p.agenda:null),
   pon=function(k,pr,f,t,sb,b){if((d.hoyNo||{})[k]>hoy)return;o.push({u:d.uid,k:k,pr:pr,f:f||'',t:t,s:sb,b:b,p:patDe(d)})};
   if(esOT(d)&&apOk(d)&&!d.listo&&faseT(d)==='rep'){var L=itV(d).filter(function(i){return i.t==='rep'&&!i.it.cmp});if(L.length)pon('comp',1,r.fecha,L.length===1?'Falta comprar 1 repuesto':'Falta comprar '+L.length+' repuestos',n+' ya aprobó',['Ver la lista',''])}
   if(esP(d)&&aprob(d)&&!(r.fecha&&dd(r.fecha)>45))pon('pasa',2,r.fecha,n+' aprobó el presupuesto',ag?'Viene el '+fechaL(ag.f):'Falta que traiga el auto · '+money(total(d)),ag?null:['Coordinar la hora','wa']);
@@ -4475,7 +4482,7 @@ function pCot(d){return '<div class="sec">Lo que cotiza '+help('Cada mano de obr
 function pEnv(d){if(vencido(d))return pVenc(d);var st=aprob(d)?'ap':rech(d)?'no':enviado(d)?'pe':'bo',est={bo:['Aún no lo envías','c-gr'],pe:['Esperando respuesta del cliente','c-pe'],ap:['El cliente lo aprobó','c-ok'],no:['El cliente no lo aprobó','c-no']}[st];
  var r=(d.portal||{}).resp||{};
  return '<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--gr);margin-bottom:6px">Total del presupuesto</div><div style="font-size:30px;font-weight:800">'+money(total(d))+'</div><span class="chip '+est[1]+'" style="display:inline-block;margin-top:10px;font-size:13px">'+est[0]+'</span>'+(st==='pe'&&venceDe(d)?'<div style="font-size:12.5px;color:var(--gr);margin-top:8px">Vale hasta el '+fechaL(venceDe(d))+'</div>':'')+'</div>'
- +(st==='ap'?apCard(d):'')+'<div class="sec">Enviar al cliente</div><div class="card">'
+ +(st==='ap'?(d.pvOt?'':agLlega(d))+apCard(d):'')+'<div class="sec">Enviar al cliente</div><div class="card">'
  +'<button class="btn wa" data-a="envlink">'+(st==='bo'?'Enviar link para aprobar':'Reenviar link')+'</button>'
  +'<p style="font-size:13px;color:var(--gr);margin:8px 2px 12px">Lo ve en su celular y lo aprueba deslizando. Te avisa cuando responde.</p>'
  +'<div class="acts"><button class="btn l" data-a="envpdf">PDF por WhatsApp</button><button class="btn l" data-a="pdfloc">Guardar PDF</button></div></div>'
@@ -4784,7 +4791,7 @@ SR.addEventListener('click',function(e){var b=e.target.closest('button,[data-a],
  if(dt.agok){agOk();return}
  if(dt.agconf){var c5=AG.citas.filter(function(x){return x.id===dt.agconf})[0];if(!c5)return;var n5=JSON.parse(JSON.stringify(c5));n5.pc=false;AG.citas=AG.citas.map(function(x){return x.id===n5.id?n5:x});if(agDrive())AG.pend.push({op:'guardar',cita:n5});agSave();agSync();cerrarSh();render();vib(20);toast('Visita confirmada');
   if(waPhone(n5.cel))openWhatsAppUrl('https://wa.me/'+waPhone(n5.cel)+'?text='+encodeURIComponent('Hola '+proper(String(n5.nombre||'').split(' ')[0])+', confirmamos la visita a domicilio de '+(S.cfg.nombre||'INNOCAR')+' el '+agFecha(n5.f,true).toLowerCase()+' a las '+n5.h+' en '+(n5.dir||'tu dirección')+'. ¡Nos vemos!'));return}
- if(dt.agrec){var c=AG.citas.filter(function(x){return x.id===dt.agrec})[0];if(!c)return;var dr=S.cfg.dirT||S.cfg.dir||'';openWhatsAppUrl('https://wa.me/'+waPhone(c.cel)+'?text='+encodeURIComponent('Hola '+proper(String(c.nombre||'').split(' ')[0])+', te recordamos tu hora en '+(S.cfg.nombre||'INNOCAR')+': '+agFecha(c.f,true).toLowerCase()+' a las '+c.h+'.'+(c.tipo==='dom'?' Vamos a tu domicilio: '+(c.dir||'')+'.':(dr?' Dirección: '+dr+'.':''))+' Si no puedes, avísanos por aquí. ¡Gracias!'));return}
+ if(dt.agrec){var c=AG.citas.filter(function(x){return x.id===dt.agrec})[0];if(!c)return;var dr=S.cfg.dirT||S.cfg.dir||'';openWhatsAppUrl('https://wa.me/'+waPhone(c.cel)+'?text='+encodeURIComponent('Hola '+proper(String(c.nombre||'').split(' ')[0])+''+(dt.agcf?', te confirmamos':', te recordamos')+' tu hora en '+(S.cfg.nombre||'INNOCAR')+': '+agFecha(c.f,true).toLowerCase()+' a las '+c.h+'.'+(c.tipo==='dom'?' Vamos a tu domicilio: '+(c.dir||'')+'.':(dr?' Dirección: '+dr+'.':''))+' Si no puedes, avísanos por aquí. ¡Gracias!'));return}
  if(dt.agrecibir){var c2=AG.citas.filter(function(x){return x.id===dt.agrecibir})[0];if(!c2)return;cerrarSh();if(c2.uid&&docDe(c2.uid)){abrirOrden(c2.uid);return}recibirPat(c2.patente||'',function(d2){if(c2.nombre&&!(d2.ov&&d2.ov.nombre))d2.ov.nombre=c2.nombre;if(c2.cel&&!d2.cel)d2.cel=c2.cel;if(c2.motivo){d2.rec=d2.rec||{};d2.rec.mot=d2.rec.mot||[];if(!d2.rec.mot.length)d2.rec.mot.push(c2.motivo)}flush();render()});return}
  if(dt.agcambiar){var c3=AG.citas.filter(function(x){return x.id===dt.agcambiar})[0];if(c3)hAgendar(c3.f,c3.h,c3.id);return}
  if(dt.agdel){if(!confirm('¿Eliminar esta hora? Queda libre para otros clientes.'))return;agBorrar(dt.agdel);cerrarSh();render();toast('Hora eliminada');return}
@@ -4856,6 +4863,7 @@ if(dt.f){R.f=dt.f;R.lim=60;render();return}
  else if(a==='copiar'){var pt=patDe(d);if(pt){try{copiar(pt)}catch(er){try{navigator.clipboard.writeText(pt)}catch(x){}}}vib(15);b.animate&&b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})}
  else if(a==='additem'){R.adCtx=null;hItem(null)}
  else if(a==='abono'){hAbono()}
+ else if(a==='agllega'){vib(10);hLlega(d)}
  else if(a==='pex'){R.open.pex=!R.open.pex;vib(8);render()}
  else if(a==='avrep'){d.avRep=ahoraISO();vib(15);listoMsg(d,'ya empezamos a trabajar en tu '+autoN(d)+'. Te escribo cuando esté listo. Puedes ver cómo va aquí:');render()}
  else if(a==='compra'){vib(8);CMU=R.v==='orden'&&S.d?S.d.uid:'';hCompra()}
